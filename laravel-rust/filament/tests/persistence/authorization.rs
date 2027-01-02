@@ -37,20 +37,23 @@ fn owned_fields() -> Vec<Component> {
 async fn root_authorization_alone_allows_default_nested_creates_updates_and_recursive_deletes() {
     let selected = Arc::new(AtomicU64::new(0));
     let editing = Arc::clone(&selected);
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("create")
-            .persistence(mapping())
-            .schema(owned_fields()),
-        Form::new("edit")
-            .subject(Subject::of::<Article>().resolve_using(move |_| {
-                let selected = editing.load(Ordering::SeqCst);
-                async move { Article::find_or_fail(selected).await }
-            }))
-            .persistence(mapping())
-            .schema(owned_fields()),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([
+                Form::new("create")
+                    .persistence(mapping())
+                    .schema(owned_fields()),
+                Form::new("edit")
+                    .subject(Subject::of::<Article>().resolve_using(move |_| {
+                        let selected = editing.load(Ordering::SeqCst);
+                        async move { Article::find_or_fail(selected).await }
+                    }))
+                    .persistence(mapping())
+                    .schema(owned_fields()),
+            ])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         app.post(METHODS)
             .json(common::submit_to(
@@ -142,13 +145,14 @@ async fn a_create_that_cannot_be_read_back_returns_only_the_save_confirmation() 
             _ => Err(laravel::abort(403)),
         }
     });
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .persistence(persistence)
-            .schema([TextInput::new(Article::title)]),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .persistence(persistence)
+                .schema([TextInput::new(Article::title)])])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         app.post(METHODS)
             .json(common::submit(json!({"title":"Created"})))
@@ -216,20 +220,23 @@ async fn root_denials_protect_all_descendant_writes_despite_permissive_custom_ch
             .schema([TextInput::new(Details::summary)])
             .into(),
     ];
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("create")
-            .persistence(persistence.clone())
-            .schema(fields.clone()),
-        Form::new("edit")
-            .subject(Subject::of::<Article>().resolve_using(move |_| {
-                let selected = editing.load(Ordering::SeqCst);
-                async move { Article::find_or_fail(selected).await }
-            }))
-            .persistence(persistence)
-            .schema(fields),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([
+                Form::new("create")
+                    .persistence(persistence.clone())
+                    .schema(fields.clone()),
+                Form::new("edit")
+                    .subject(Subject::of::<Article>().resolve_using(move |_| {
+                        let selected = editing.load(Ordering::SeqCst);
+                        async move { Article::find_or_fail(selected).await }
+                    }))
+                    .persistence(persistence)
+                    .schema(fields),
+            ])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         let article = Article::create()
             .title("Original")
@@ -298,40 +305,41 @@ async fn root_denials_protect_all_descendant_writes_despite_permissive_custom_ch
 async fn optional_child_checks_roll_back_root_and_sibling_writes_for_each_denied_operation() {
     let selected = Arc::new(AtomicU64::new(0));
     let editing = Arc::clone(&selected);
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .subject(Subject::of::<Article>().resolve_using(move |_| {
-                let selected = editing.load(Ordering::SeqCst);
-                async move { Article::find_or_fail(selected).await }
-            }))
-            .persistence(mapping())
-            .schema((
-                TextInput::new(Article::title),
-                Section::new("Details")
-                    .state_path("details")
-                    .relationship(Article::details)
-                    .schema([TextInput::new(Details::summary)]),
-                Repeater::new("notes")
-                    .relationship(Article::notes)
-                    .relationship_persistence(ModelPersistence::<Note>::new().authorize_using(
-                        |context: Context, operation| async move {
-                            let denied = match operation {
-                                Operation::Read => "read",
-                                Operation::Create => "create",
-                                Operation::Update => "update",
-                                Operation::Delete => "delete",
-                            };
-                            if context.request().header("x-deny") == Some(denied) {
-                                return Err(laravel::abort(403));
-                            }
-                            Ok(())
-                        },
-                    ))
-                    .schema([TextInput::new(Note::body)]),
-            )),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .subject(Subject::of::<Article>().resolve_using(move |_| {
+                    let selected = editing.load(Ordering::SeqCst);
+                    async move { Article::find_or_fail(selected).await }
+                }))
+                .persistence(mapping())
+                .schema((
+                    TextInput::new(Article::title),
+                    Section::new("Details")
+                        .state_path("details")
+                        .relationship(Article::details)
+                        .schema([TextInput::new(Details::summary)]),
+                    Repeater::new("notes")
+                        .relationship(Article::notes)
+                        .relationship_persistence(ModelPersistence::<Note>::new().authorize_using(
+                            |context: Context, operation| async move {
+                                let denied = match operation {
+                                    Operation::Read => "read",
+                                    Operation::Create => "create",
+                                    Operation::Update => "update",
+                                    Operation::Delete => "delete",
+                                };
+                                if context.request().header("x-deny") == Some(denied) {
+                                    return Err(laravel::abort(403));
+                                }
+                                Ok(())
+                            },
+                        ))
+                        .schema([TextInput::new(Note::body)]),
+                ))])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         let article = Article::create()
             .title("Original")
@@ -385,39 +393,46 @@ async fn optional_child_checks_roll_back_root_and_sibling_writes_for_each_denied
 async fn child_custom_saves_without_an_authorizer_do_not_grant_reused_or_standalone_root_policies()
 {
     let child = ModelPersistence::<Note>::new().save_using(custom_note_save);
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Section::new("Editor").schema(move |context: Context| {
-            let child = child.clone();
-            async move {
-                let form = match context.request().header("x-root") {
-                    Some("reused") => Form::new("settings")
-                        .persistence(child)
-                        .schema([TextInput::new(Note::body)]),
-                    Some("standalone") => Form::new("settings")
-                        .persistence(ModelPersistence::<Article>::new())
-                        .schema([TextInput::new(Article::title)]),
-                    _ => Form::new("settings").persistence(mapping()).schema((
-                        TextInput::new(Article::title),
-                        Repeater::new("notes")
-                            .relationship(Article::notes)
-                            .relationship_persistence(child)
-                            .schema([TextInput::new(Note::body)]),
-                        Section::new("Details")
-                            .state_path("details")
-                            .relationship(Article::details)
-                            .relationship_persistence(
-                                ModelPersistence::new()
-                                    .value(Details::summary, "Server summary".to_owned()),
-                            )
-                            .schema([TextInput::new(Details::summary)]),
-                    )),
-                };
-                Ok([form])
-            }
-        }),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([
+                Page::new("settings").content([Section::new("Editor").schema(
+                    move |context: Context| {
+                        let child = child.clone();
+                        async move {
+                            let form = match context.request().header("x-root") {
+                                Some("reused") => Form::new("settings")
+                                    .persistence(child)
+                                    .schema([TextInput::new(Note::body)]),
+                                Some("standalone") => Form::new("settings")
+                                    .persistence(ModelPersistence::<Article>::new())
+                                    .schema([TextInput::new(Article::title)]),
+                                _ => Form::new("settings").persistence(mapping()).schema((
+                                    TextInput::new(Article::title),
+                                    Repeater::new("notes")
+                                        .relationship(Article::notes)
+                                        .relationship_persistence(child)
+                                        .schema([TextInput::new(Note::body)]),
+                                    Section::new("Details")
+                                        .state_path("details")
+                                        .relationship(Article::details)
+                                        .relationship_persistence(
+                                            ModelPersistence::new().value(
+                                                Details::summary,
+                                                "Server summary".to_owned(),
+                                            ),
+                                        )
+                                        .schema([TextInput::new(Details::summary)]),
+                                )),
+                            };
+                            Ok([form])
+                        }
+                    },
+                )]),
+            ])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         for root in [None, Some("reused"), Some("standalone")] {
             let request = app.post(METHODS).json(common::submit(json!({
@@ -446,8 +461,9 @@ async fn child_custom_saves_without_an_authorizer_do_not_grant_reused_or_standal
 }
 
 fn passive_relationship_app(editing: Arc<AtomicU64>) -> Application {
-    common::configure([
-        Panel::new("admin").guest_access(true).pages([Page::new("settings").content([Form::new("settings")
+    common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([Form::new("settings")
             .subject(
                 Subject::of::<Article>().resolve_using(move |context: Context| {
                     let selected = editing.load(Ordering::SeqCst);
@@ -497,8 +513,7 @@ fn passive_relationship_app(editing: Arc<AtomicU64>) -> Application {
                         },
                     ))
                     .schema([TextInput::new(Details::summary)]),
-            ))])]),
-    ])
+            ))])])])
     .with_migrations(migrations())
     .create()
 }

@@ -90,7 +90,9 @@ async fn header_and_toolbar_actions_refresh_the_filtered_table_without_a_row() {
             };
             async move { Ok(actions) }
         });
-    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([table])])]);
     page(&app, PAGE)
         .await
         .table("projects.header.tasks")
@@ -181,7 +183,9 @@ async fn record_actions_target_the_rendered_key_throughout_a_dialog_and_refresh_
             edit.into(),
             ActionGroup::new("more").actions([archive]).into(),
         ]);
-    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([table])])]);
     let edit = TestAction::new("edit").table("p.7");
     page(&app, PAGE)
         .await
@@ -234,7 +238,9 @@ fn projects() -> Application {
         .key("closed")
         .columns([TextColumn::new("name")])
         .records(|_, _| async { Ok(Vec::new()) });
-    common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([open, closed])])])
+    common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([open, closed])])])
 }
 
 #[laravel::test]
@@ -396,7 +402,9 @@ async fn only_applying_a_filter_drops_server_hidden_defaults_and_keeps_filter_fo
                 options.page,
             ))
         });
-    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([table])])]);
     let defaults = json!({"private":true,"cost":{"from":30}});
     let projects = page(&app, PAGE)
         .await

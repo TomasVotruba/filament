@@ -29,33 +29,35 @@ async fn flex_rejects_grid_breakpoints_including_in_inactive_expression_branches
 #[laravel::test]
 async fn native_shortcuts_replace_callbacks_and_restore_defaults_without_placeholder_arguments() {
     let empty = || Schema::default();
-    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("home").content([
-        Flex::new(empty()).align_start(),
-        Flex::new(empty()).align_center(),
-        Flex::new(empty()).align_end(),
-        Flex::new(empty()).align_between(),
-        Flex::new(empty()).align_justify(),
-        Flex::new(empty()).align_left(),
-        Flex::new(empty()).align_right(),
-        Flex::new(empty()).vertically_align_center(),
-        Flex::new(empty()).vertically_align_end(),
-        Flex::new(empty())
-            .from(|_| async { Err(laravel::Error::msg("replaced breakpoint ran")) })
-            .without_from()
-            .alignment(|_| async { Err(laravel::Error::msg("replaced alignment ran")) })
-            .align_start()
-            .vertical_alignment(|_| async {
-                Err(laravel::Error::msg("replaced vertical alignment ran"))
-            })
-            .vertically_align_start(),
-        Flex::new(empty())
-            .align_start()
-            .alignment(|_| async { Ok(Alignment::End) })
-            .vertically_align_start()
-            .vertical_alignment(|_| async { Ok(VerticalAlignment::Center) })
-            .without_from()
-            .from(|_| async { Ok(Breakpoint::Md) }),
-    ])])]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("home").content([
+            Flex::new(empty()).align_start(),
+            Flex::new(empty()).align_center(),
+            Flex::new(empty()).align_end(),
+            Flex::new(empty()).align_between(),
+            Flex::new(empty()).align_justify(),
+            Flex::new(empty()).align_left(),
+            Flex::new(empty()).align_right(),
+            Flex::new(empty()).vertically_align_center(),
+            Flex::new(empty()).vertically_align_end(),
+            Flex::new(empty())
+                .from(|_| async { Err(laravel::Error::msg("replaced breakpoint ran")) })
+                .without_from()
+                .alignment(|_| async { Err(laravel::Error::msg("replaced alignment ran")) })
+                .align_start()
+                .vertical_alignment(|_| async {
+                    Err(laravel::Error::msg("replaced vertical alignment ran"))
+                })
+                .vertically_align_start(),
+            Flex::new(empty())
+                .align_start()
+                .alignment(|_| async { Ok(Alignment::End) })
+                .vertically_align_start()
+                .vertical_alignment(|_| async { Ok(VerticalAlignment::Center) })
+                .without_from()
+                .from(|_| async { Ok(Breakpoint::Md) }),
+        ])])]);
 
     let response = app.get("/admin/home").await;
     response.assert_ok();
@@ -82,8 +84,9 @@ async fn native_shortcuts_replace_callbacks_and_restore_defaults_without_placeho
 
 #[laravel::test]
 async fn growth_is_shared_by_custom_components_fields_entries_and_forms_and_can_be_cleared() {
-    let app = common::app([
-        Panel::new("admin").guest_access(true).pages([Page::new("home").content([Flex::new((
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("home").content([Flex::new((
             CustomComponent::new("custom", ()).grow(false),
             TextInput::new("name").grow(false),
             TextEntry::new("name").grow(false),
@@ -95,8 +98,7 @@ async fn growth_is_shared_by_custom_components_fields_entries_and_forms_and_can_
             TextInput::new("other").grow(false).without_grow(),
             TextEntry::new("entry").grow(false).without_grow(),
             Form::new("form").grow(false).without_grow(),
-        ))])]),
-    ]);
+        ))])])]);
 
     let response = app.get("/admin/home").await;
     response.assert_ok();
@@ -119,8 +121,9 @@ async fn growth_is_shared_by_custom_components_fields_entries_and_forms_and_can_
 
 #[laravel::test]
 async fn local_item_templates_allow_expressions_but_do_not_evaluate_growth_callbacks() {
-    let app = common::app([
-        Panel::new("admin").guest_access(true).pages([Page::new("home").content([Form::new("profile").schema((
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("home").content([Form::new("profile").schema((
             Repeater::new("local").default_items(0).schema([Flex::new([
                 TextInput::new("name").grow(state("enabled").is_true())
             ])
@@ -136,8 +139,7 @@ async fn local_item_templates_allow_expressions_but_do_not_evaluate_growth_callb
                         "item templates evaluated a growth callback",
                     ))
                 })])]),
-        ))])]),
-    ]);
+        ))])])]);
 
     let response = app.get("/admin/home").await;
     response.assert_ok();
@@ -155,12 +157,12 @@ async fn local_item_templates_allow_expressions_but_do_not_evaluate_growth_callb
 
 #[laravel::test]
 async fn forms_in_a_callback_schema_keep_growth_in_their_parent_state_scope() {
-    let app = common::app([
-        Panel::new("admin").guest_access(true).pages([Page::new("home").content([Flex::new(|_| async {
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("home").content([Flex::new(|_| async {
             Ok([Form::new("profile").grow(state("enabled").is_true())])
         })
-        .state_path("details")])]),
-    ]);
+        .state_path("details")])])]);
 
     app.get("/admin/home")
         .await

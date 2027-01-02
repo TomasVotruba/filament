@@ -1134,8 +1134,9 @@ async fn a_mounted_editor_refills_from_the_saved_subject_or_its_explicit_replace
         });
         let action =
             Action::new("edit").modal(Modal::new().close_after_submit(false).schema([form]));
-        let app =
-            common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([action])])]);
+        let app = common::app([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([action])])]);
         let prepared = app
             .post(METHODS)
             .json(common::call(

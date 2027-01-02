@@ -86,9 +86,11 @@ fn form(layout: impl Into<Component>, edit: bool) -> Form {
 }
 
 fn app(form: Form) -> Application {
-    common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-        .with_migrations(migrations())
-        .create()
+    common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create()
 }
 
 async fn props(app: &Application) -> Value {
@@ -447,7 +449,9 @@ async fn an_edit_action_cannot_read_a_buyer_without_both_link_columns() -> larav
             .form((TextInput::new(Order::title), section))
             .actions([&edit]);
         let page = Page::route("/{record}").content([orders.action("edit").unwrap()]);
-        let panel = Panel::new("admin").guest_access(true).resources([orders.pages([("view", page)])]);
+        let panel = Panel::new("admin")
+            .guest_access(true)
+            .resources([orders.pages([("view", page)])]);
         let app = common::configure([panel])
             .with_auth(|auth, _| {
                 auth.session::<Users<User>>();
@@ -590,9 +594,9 @@ async fn silently_rejected_links_roll_back_both_inserts() -> laravel::Result<()>
             ModelPersistence::<Individual>::new().authorize_using(|_, _| async { Ok(()) }),
         )
         .schema([TextInput::new(Individual::name)]);
-    let app = common::configure([
-        Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form(layout, false)])])
-    ])
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form(layout, false)])])])
     .with_env("DATABASE_URL", "sqlite::memory:")
     .with_migrations(migrations())
     .create();

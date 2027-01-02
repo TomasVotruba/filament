@@ -43,9 +43,11 @@ fn application(form: Form) -> Application {
         Subject::of::<Article>()
             .resolve_using(|_| async { Article::query().first_or_fail().await }),
     );
-    common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-        .with_migrations(migrations())
-        .create()
+    common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create()
 }
 
 async fn article() -> Article {
@@ -1186,9 +1188,9 @@ async fn a_shared_repeater_checks_changed_json_only_when_the_attribute_submits()
                     .authorize_using(|_, _| async { Ok(()) }),
             )
             .schema((TextInput::new("mode").live(true).submitted(false), editor));
-        let app = common::without_test_transaction([
-            Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])
-        ])
+        let app = common::without_test_transaction([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([form])])])
         .with_env("DATABASE_URL", "sqlite::memory:")
         .create();
         app.scope(async || {

@@ -150,7 +150,9 @@ async fn ternary_filters_match_stored_booleans_and_filled_values_on_a_joined_que
                 .false_label("Not verified users"),
         ]);
     let app = app(
-        Panel::new("admin").guest_access(true).pages([Page::new("products").content([table])]),
+        Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("products").content([table])]),
         None,
     );
     app.scope(seed).await.expect("seed products");
@@ -235,7 +237,9 @@ async fn a_default_choice_applies_on_the_first_load_and_after_resetting() {
                 [TernaryFilter::new(Product::is_featured).default(move |_: &Context| default)],
             );
         let app = app(
-            Panel::new("admin").guest_access(true).pages([Page::new("products").content([table])]),
+            Panel::new("admin")
+                .guest_access(true)
+                .pages([Page::new("products").content([table])]),
             None,
         );
         app.scope(seed).await.expect("seed products");
@@ -271,7 +275,9 @@ async fn a_default_choice_applies_on_the_first_load_and_after_resetting() {
             .default(true)
             .without_default()]);
     let app = app(
-        Panel::new("admin").guest_access(true).pages([Page::new("products").content([table])]),
+        Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("products").content([table])]),
         None,
     );
     app.scope(seed).await.expect("seed products");
@@ -306,7 +312,9 @@ async fn a_base_query_joins_a_table_for_the_chosen_and_blank_queries() {
                 query.filter(db::col("categories.is_featured").eq(false))
             })]);
     let app = app(
-        Panel::new("admin").guest_access(true).pages([Page::new("products").content([table])]),
+        Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("products").content([table])]),
         None,
     );
     app.scope(seed).await.expect("seed products");
@@ -507,7 +515,10 @@ async fn a_list_narrows_the_resource_lists_ternary_filter_only_with_the_same_mod
                     narrowed
                 }])),
             );
-        let app = app(Panel::new("staff").guest_access(true).resources([products]), None);
+        let app = app(
+            Panel::new("staff").guest_access(true).resources([products]),
+            None,
+        );
         app.scope(seed).await.expect("seed products");
 
         let response = app

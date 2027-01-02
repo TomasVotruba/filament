@@ -24,18 +24,19 @@ use common::{METHODS, PAGE};
 /// An app at 10:40 whose `public`, `local` and private `photos` disks are fakes with a few
 /// files, and whose `archive` disk has no mount, so it can't sign URLs.
 async fn app(content: impl Into<Schema>) -> Application {
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content(content)])])
-            .with_config(|config, _| {
-                config
-                    .filesystems
-                    .add_disk(
-                        "photos",
-                        LocalDisk::new("storage/app/photos").mount("/photos"),
-                    )
-                    .add_disk("archive", LocalDisk::new("storage/app/archive"));
-            })
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content(content)])])
+    .with_config(|config, _| {
+        config
+            .filesystems
+            .add_disk(
+                "photos",
+                LocalDisk::new("storage/app/photos").mount("/photos"),
+            )
+            .add_disk("archive", LocalDisk::new("storage/app/archive"));
+    })
+    .create();
     app.travel_to("2027-01-01T10:40:00Z".parse::<Timestamp>().expect("time"));
     app.scope(async || -> laravel::Result<()> {
         let public = storage::fake("public")?;

@@ -146,11 +146,13 @@ fn app(resource: Resource<Project, Editor>) -> Application {
 }
 
 fn app_builder(resource: Resource<Project, Editor>) -> ApplicationBuilder {
-    common::configure([Panel::new("studio").guest_access(true).resources([resource])])
-        .with_auth(|auth, _| {
-            auth.session::<Users<Editor>>();
-        })
-        .with_migrations(migrations())
+    common::configure([Panel::new("studio")
+        .guest_access(true)
+        .resources([resource])])
+    .with_auth(|auth, _| {
+        auth.session::<Users<Editor>>();
+    })
+    .with_migrations(migrations())
 }
 
 /// An app whose project list has `replicate` on each row.
@@ -1701,7 +1703,10 @@ async fn boot_source(
             .attributes([Attribute::new("name")])
             .table(|table| table.columns([TextColumn::new("name")])),
     );
-    let app = common::configure([Panel::new("studio").guest_access(true).resources([countries])]).create();
+    let app = common::configure([Panel::new("studio")
+        .guest_access(true)
+        .resources([countries])])
+    .create();
     app.get("/studio/countries").await;
 }
 

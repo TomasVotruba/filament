@@ -19,14 +19,14 @@ use crate::common::PAGE;
 async fn malformed_batches_fail_before_rendering_and_limits_count_utf8_bytes() {
     let renders = Arc::new(AtomicUsize::new(0));
     let count = Arc::clone(&renders);
-    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Text::new(move |_| {
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([Text::new(move |_| {
             count.fetch_add(1, Ordering::Relaxed);
             async { Ok("Revenue".to_owned()) }
         })
         .key("total")
-        .poll(Duration::from_secs(1)),
-    ])])]);
+        .poll(Duration::from_secs(1))])])]);
     let oversized = std::iter::once("total".to_owned())
         .chain((1..=50).map(|index| format!("missing{index}")))
         .collect::<Vec<_>>();
@@ -137,14 +137,15 @@ async fn batches_preserve_native_statuses_and_application_mappings_without_error
             .poll(Duration::from_secs(1)),
         );
     }
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content(components)])])
-            .with_errors(move |errors, _| {
-                errors.status::<io::Error>(425).report_all(move |_| {
-                    count.fetch_add(1, Ordering::Relaxed);
-                });
-            })
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content(components)])])
+    .with_errors(move |errors, _| {
+        errors.status::<io::Error>(425).report_all(move |_| {
+            count.fetch_add(1, Ordering::Relaxed);
+        });
+    })
+    .create();
     let response = app
         .post(PAGE)
         .json(common::call(
@@ -175,28 +176,33 @@ async fn batches_preserve_native_statuses_and_application_mappings_without_error
 async fn a_target_panic_does_not_discard_healthy_results_or_skip_later_access_refusals() {
     let reports = Arc::new(AtomicUsize::new(0));
     let count = Arc::clone(&reports);
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content((
-        Text::new("Revenue")
-            .key("total")
-            .poll(Duration::from_secs(1)),
-        Text::new("Pending").key("interval").poll(
-            async |_: Context| -> laravel::Result<Option<Duration>> {
-                panic!("private interval panic")
-            },
-        ),
-        Text::new(async |_: Context| -> laravel::Result<String> { panic!("private render panic") })
-            .key("content")
-            .poll(Duration::from_secs(1)),
-        Text::new(|_| async { Err::<String, _>(laravel::abort(403)) })
-            .key("denied")
-            .poll(Duration::from_secs(1)),
-    ))])])
-    .with_errors(move |errors, _| {
-        errors.report_all(move |_| {
-            count.fetch_add(1, Ordering::Relaxed);
-        });
-    })
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content((
+                Text::new("Revenue")
+                    .key("total")
+                    .poll(Duration::from_secs(1)),
+                Text::new("Pending").key("interval").poll(
+                    async |_: Context| -> laravel::Result<Option<Duration>> {
+                        panic!("private interval panic")
+                    },
+                ),
+                Text::new(async |_: Context| -> laravel::Result<String> {
+                    panic!("private render panic")
+                })
+                .key("content")
+                .poll(Duration::from_secs(1)),
+                Text::new(|_| async { Err::<String, _>(laravel::abort(403)) })
+                    .key("denied")
+                    .poll(Duration::from_secs(1)),
+            ))])])
+        .with_errors(move |errors, _| {
+            errors.report_all(move |_| {
+                count.fetch_add(1, Ordering::Relaxed);
+            });
+        })
+        .create();
     let response = app
         .post(PAGE)
         .json(common::call(

@@ -94,9 +94,11 @@ fn app(editing: bool, components: impl IntoIterator<Item = Component>) -> Applic
     } else {
         form
     };
-    common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-        .with_migrations(migrations())
-        .create()
+    common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create()
 }
 
 #[laravel::test]

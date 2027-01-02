@@ -25,7 +25,9 @@ use serde_json::{Map, Value};
 use crate::common::{METHODS, PAGE, Submission, Submitted};
 
 fn app(schema: impl Into<Schema>) -> Application {
-    common::app([Panel::new("admin").guest_access(true).pages([Page::new("home").content(schema)])])
+    common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("home").content(schema)])])
 }
 
 #[laravel::test]
@@ -616,18 +618,21 @@ impl From<Callout> for Component {
 #[laravel::test]
 async fn a_component_built_outside_the_crate_reports_its_problems_at_startup_or_on_the_request_that_resolves_it()
  {
-    let error = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("home").content((
-        Callout::new().tone(""),
-        Callout::new().key("keyed").tone(""),
-        Callout::new().tone("info"),
-        Callout::new().tone("danger"),
-        Callout::new().key("alert").tone("danger"),
-    ))])])
-    .create()
-    .boot()
-    .await
-    .expect_err("booting fails")
-    .to_string();
+    let error =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("home").content((
+                Callout::new().tone(""),
+                Callout::new().key("keyed").tone(""),
+                Callout::new().tone("info"),
+                Callout::new().tone("danger"),
+                Callout::new().key("alert").tone("danger"),
+            ))])])
+        .create()
+        .boot()
+        .await
+        .expect_err("booting fails")
+        .to_string();
     assert!(
         error.ends_with(
             "panel \"admin\", page \"home\": a \"callout\" component: its tone() is empty\n\
@@ -1295,34 +1300,36 @@ async fn a_section_hides_or_disables_everything_inside_it() {
     let company = |context: Context| async move {
         Ok(context.get_string("type").as_deref() == Some("company"))
     };
-    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content((
-        submitted
-            .form()
-            .fill_using(|_| async { Ok(json!({ "plan": "free" })) })
-            .schema((
-                Select::new("type")
-                    .options([("person", "Person"), ("company", "Company")])
-                    .default("person"),
-                Section::new("Company")
-                    .key("company")
-                    .visible(company)
-                    .schema((
-                        TextInput::new("vat").required(true),
-                        Repeater::new("directors")
-                            .required(true)
-                            .schema([TextInput::new("name")]),
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content((
+            submitted
+                .form()
+                .fill_using(|_| async { Ok(json!({ "plan": "free" })) })
+                .schema((
+                    Select::new("type")
+                        .options([("person", "Person"), ("company", "Company")])
+                        .default("person"),
+                    Section::new("Company")
+                        .key("company")
+                        .visible(company)
+                        .schema((
+                            TextInput::new("vat").required(true),
+                            Repeater::new("directors")
+                                .required(true)
+                                .schema([TextInput::new("name")]),
+                        )),
+                    Section::new("Billing").disabled(true).schema((
+                        TextInput::new("plan"),
+                        Repeater::new("seats").schema([TextInput::new("email")]),
                     )),
-                Section::new("Billing").disabled(true).schema((
-                    TextInput::new("plan"),
-                    Repeater::new("seats").schema([TextInput::new("email")]),
                 )),
-            )),
-        Section::new("Hidden")
-            .hidden(true)
-            .schema([CustomComponent::new("shown", json!({}))
-                .key("shown")
-                .method("show", |_: Context, _: IgnoredAny| async { Ok("shown") })]),
-    ))])]);
+            Section::new("Hidden")
+                .hidden(true)
+                .schema([CustomComponent::new("shown", json!({}))
+                    .key("shown")
+                    .method("show", |_: Context, _: IgnoredAny| async { Ok("shown") })]),
+        ))])]);
 
     app.get(PAGE)
         .await
@@ -1370,15 +1377,18 @@ async fn a_section_hides_or_disables_everything_inside_it() {
 #[laravel::test]
 async fn a_form_inside_a_disabled_component_is_disabled() {
     let submitted = Submitted::default();
-    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Section::new("Locked").disabled(true).schema([submitted
-            .form()
-            .fill_using(|_| async { Ok(json!({ "plan": "free" })) })
-            .schema((
-                TextInput::new("plan"),
-                Repeater::new("seats").schema([TextInput::new("email")]),
-            ))]),
-    ])])]);
+    let app =
+        common::app([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Section::new("Locked")
+                .disabled(true)
+                .schema([submitted
+                    .form()
+                    .fill_using(|_| async { Ok(json!({ "plan": "free" })) })
+                    .schema((
+                        TextInput::new("plan"),
+                        Repeater::new("seats").schema([TextInput::new("email")]),
+                    ))])])])]);
 
     app.get(PAGE)
         .await

@@ -22,21 +22,23 @@ async fn durations_replace_callbacks_and_support_the_full_millisecond_range() {
     let replaced = Text::new("Replaced")
         .key("replaced")
         .poll(|_: Context| async { panic!("the replaced interval callback ran") });
-    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Text::new("Off").key("off"),
-        Text::new("Minimum")
-            .key("minimum")
-            .poll(Duration::from_millis(1)),
-        Text::new("Maximum")
-            .key("maximum")
-            .poll(Duration::from_millis(2_147_483_647)),
-        replaced.clone().poll(Duration::from_secs(10)),
-        replaced.clone().key("removed").without_polling(),
-        replaced
-            .key("restored")
-            .without_polling()
-            .poll(Duration::from_millis(2)),
-    ])])]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([
+            Text::new("Off").key("off"),
+            Text::new("Minimum")
+                .key("minimum")
+                .poll(Duration::from_millis(1)),
+            Text::new("Maximum")
+                .key("maximum")
+                .poll(Duration::from_millis(2_147_483_647)),
+            replaced.clone().poll(Duration::from_secs(10)),
+            replaced.clone().key("removed").without_polling(),
+            replaced
+                .key("restored")
+                .without_polling()
+                .poll(Duration::from_millis(2)),
+        ])])]);
     let page = app
         .get(PAGE)
         .header("X-Inertia", "true")
@@ -61,8 +63,9 @@ async fn durations_replace_callbacks_and_support_the_full_millisecond_range() {
 
 #[laravel::test]
 async fn contextual_intervals_can_stop_without_removing_the_current_content() {
-    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Text::new("Revenue")
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([Text::new("Revenue")
             .key("total")
             .poll(|context: Context| async move {
                 Ok(if context.request().header("x-paused").is_some() {
@@ -73,8 +76,7 @@ async fn contextual_intervals_can_stop_without_removing_the_current_content() {
             })
             .hidden(|context: Context| async move {
                 Ok(context.request().header("x-hidden").is_some())
-            }),
-    ])])]);
+            })])])]);
     let read = || {
         app.post(PAGE).json(common::call(
             "total",
@@ -155,18 +157,20 @@ async fn invalid_native_durations_are_rejected_without_evaluating_callbacks_at_s
         Duration::from_millis(2_147_483_648),
         Duration::MAX,
     ] {
-        let app = common::app([Panel::new("admin").guest_access(true).pages([
-            Page::new("settings").content([Text::new("Invalid").key("total").poll(interval)])
-        ])]);
+        let app = common::app([Panel::new("admin")
+            .guest_access(true)
+            .pages([
+                Page::new("settings").content([Text::new("Invalid").key("total").poll(interval)])
+            ])]);
         let error = app.boot().await.expect_err("invalid duration");
         assert!(error.to_string().contains("whole milliseconds"), "{error}");
     }
 
-    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Text::new("Invalid")
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([Text::new("Invalid")
             .key("total")
-            .poll(|_: Context| async { Ok(Some(Duration::ZERO)) }),
-    ])])]);
+            .poll(|_: Context| async { Ok(Some(Duration::ZERO)) })])])]);
     app.boot()
         .await
         .expect("the callback is not run at startup");
@@ -223,8 +227,9 @@ async fn polling_checks_keys_read_only_descendants_and_direct_submission_at_star
             .into(),
     ];
     for component in invalid {
-        let app =
-            common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([component])])]);
+        let app = common::app([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([component])])]);
         let error = app.boot().await.expect_err("invalid polling target");
         assert!(error.to_string().contains("polling"), "{error}");
     }
@@ -240,7 +245,9 @@ async fn refreshes_recheck_dynamic_read_only_descendants_before_evaluating_the_i
                 .key("editor")
                 .write_method("save", |_, _: Value| async { Ok(()) })])
         });
-    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([summary])])]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([summary])])]);
     app.post(PAGE)
         .json(common::call(
             "summary",
@@ -293,8 +300,9 @@ async fn polling_and_realtime_reject_upload_owners_in_dynamic_display_items() {
                     .realtime(true)
                     .realtime(false),
             };
-            let app =
-                common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([target])])]);
+            let app = common::app([Panel::new("admin")
+                .guest_access(true)
+                .pages([Page::new("settings").content([target])])]);
             app.get(PAGE).await.assert_ok();
             app.get(PAGE)
                 .header("x-upload", "1")

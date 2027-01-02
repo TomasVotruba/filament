@@ -4595,7 +4595,10 @@ async fn resource_pages_prefer_static_siblings_and_preserve_label_capitalization
         let projects = Resource::<_, User>::new(Project::query)
             .plural_model_label("API keys")
             .pages(pages);
-        let app = common::app([Panel::new("staff").guest_access(true).pages([]).resources([projects])]);
+        let app = common::app([Panel::new("staff")
+            .guest_access(true)
+            .pages([])
+            .resources([projects])]);
         for (slug, title) in [("browse", "API Keys"), ("11", "Show")] {
             app.get(format!("/staff/projects/{slug}"))
                 .acting_as(&member())

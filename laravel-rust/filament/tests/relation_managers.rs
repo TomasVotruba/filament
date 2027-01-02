@@ -111,7 +111,12 @@ fn editor() -> Editor {
 }
 
 fn app(projects: Resource<Project, Editor>, tasks: Resource<Task, Editor>) -> Application {
-    panel_app(Panel::new("admin").guest_access(true).resources([projects]).resources([tasks]))
+    panel_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([projects])
+            .resources([tasks]),
+    )
 }
 
 fn panel_app(panel: Panel) -> Application {
@@ -1275,7 +1280,12 @@ async fn a_polymorphic_owner_shows_sorts_and_searches_only_its_own_links() -> la
             ))
         });
     let posts = Resource::<Post, Editor>::new(Post::query).pages([("tags", page.into())]);
-    let app = panel_app(Panel::new("admin").guest_access(true).resources([posts]).resources([tags]));
+    let app = panel_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([posts])
+            .resources([tags]),
+    );
     app.scope(async || {
         for owners in ["posts", "videos"] {
             db::table(owners)

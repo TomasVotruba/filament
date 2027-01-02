@@ -300,7 +300,11 @@ async fn rejects_other_record_destinations_but_prefers_static_pages() -> laravel
     let other = Resource::<_, User>::new(Project::query)
         .slug("other")
         .pages([("edit", Page::route("/{record}/edit"))]);
-    let app = table_app(Panel::new("staff").guest_access(true).resources([projects, other]));
+    let app = table_app(
+        Panel::new("staff")
+            .guest_access(true)
+            .resources([projects, other]),
+    );
     app.scope(seed).await?;
     let response = app
         .post("/staff/dashboard")
@@ -375,26 +379,31 @@ async fn hides_the_field_and_method_without_an_accessible_opted_in_resource() {
                 .record_title_attribute(Project::name)
                 .attributes([Attribute::new(Project::name).searchable(true)])
         };
-        let app = table_app(Panel::new("staff").guest_access(true).global_search(enabled).resources(vec![
-                resource(),
-                resource()
-                    .slug("disabled")
-                    .globally_searchable(true)
-                    .globally_searchable(false),
-                resource()
-                    .slug("denied")
-                    .globally_searchable(true)
-                    .authorize_resource_using(move |_: &User| !enabled),
-                resource()
-                    .slug("restricted")
-                    .globally_searchable(true)
-                    .list(RecordList::new().only([Project::status])),
-                resource()
-                    .slug("related")
-                    .globally_searchable(true)
-                    .relationships([Project::organization])
-                    .attributes([Attribute::new("organization.name").searchable(true)]),
-            ]));
+        let app = table_app(
+            Panel::new("staff")
+                .guest_access(true)
+                .global_search(enabled)
+                .resources(vec![
+                    resource(),
+                    resource()
+                        .slug("disabled")
+                        .globally_searchable(true)
+                        .globally_searchable(false),
+                    resource()
+                        .slug("denied")
+                        .globally_searchable(true)
+                        .authorize_resource_using(move |_: &User| !enabled),
+                    resource()
+                        .slug("restricted")
+                        .globally_searchable(true)
+                        .list(RecordList::new().only([Project::status])),
+                    resource()
+                        .slug("related")
+                        .globally_searchable(true)
+                        .relationships([Project::organization])
+                        .attributes([Attribute::new("organization.name").searchable(true)]),
+                ]),
+        );
         app.get("/staff/dashboard")
             .acting_as(&editor())
             .await

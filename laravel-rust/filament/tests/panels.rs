@@ -61,7 +61,9 @@ async fn page_headers_keep_content_keys_and_only_dispatch_the_visible_actions() 
         .breadcrumb("Join")
         .header([export("Hidden")])
         .footer([Text::new("Help")]);
-    let app = common::app([Panel::new("admin").guest_access(true).pages([reports, custom, simple])]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([reports, custom, simple])]);
     app.get("/admin/reports")
         .await
         .assert_ok()
@@ -158,7 +160,9 @@ async fn page_breadcrumbs_replace_the_default_trail_for_the_current_request() {
         .breadcrumb("Help")
         .breadcrumbs([])
         .footer([Action::new("contact").url("/support")]);
-    let app = common::app([Panel::new("admin").guest_access(true).pages([reports, summary, help])]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([reports, summary, help])]);
     for year in ["2025", "2026"] {
         app.get("/admin/reports")
             .header("X-Year", year)
@@ -264,7 +268,10 @@ async fn simple_pages_only_appear_in_navigation_when_registered() {
 
 #[laravel::test]
 async fn a_panel_path_gets_a_leading_slash_and_loses_a_trailing_one() {
-    let app = common::app([Panel::new("admin").guest_access(true).path("backend/").pages(pages())]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .path("backend/")
+        .pages(pages())]);
 
     app.get("/backend")
         .await
@@ -279,7 +286,10 @@ async fn a_panel_path_gets_a_leading_slash_and_loses_a_trailing_one() {
 
 #[laravel::test]
 async fn a_panel_at_the_root_has_no_double_slashes() {
-    let app = common::app([Panel::new("admin").guest_access(true).path("/").pages(pages())]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .path("/")
+        .pages(pages())]);
 
     app.get("/").await.assert_redirect_to("/dashboard");
     app.get("/settings")
@@ -289,14 +299,20 @@ async fn a_panel_at_the_root_has_no_double_slashes() {
         .equals("panel.path", "/")
         .equals("panel.navigation.0.items.0.url", "/dashboard");
 
-    let app = common::app([Panel::new("admin").guest_access(true).path("").pages(pages())]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .path("")
+        .pages(pages())]);
 
     app.get("/").await.assert_redirect_to("/dashboard");
 }
 
 #[laravel::test]
 async fn a_panel_page_sends_its_panel_and_navigation() {
-    let app = common::app([Panel::new("admin").guest_access(true).brand_name("Acme").pages(pages())]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .brand_name("Acme")
+        .pages(pages())]);
 
     app.get("/admin/settings")
         .await
@@ -352,7 +368,9 @@ async fn a_panel_has_a_default_dashboard_and_the_app_name_as_its_brand_name() {
 
 #[laravel::test]
 async fn a_page_title_defaults_to_its_slug_as_a_headline() {
-    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("weekly-reports")])]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("weekly-reports")])]);
 
     app.get("/admin/weekly-reports")
         .await
@@ -365,36 +383,41 @@ async fn a_page_title_defaults_to_its_slug_as_a_headline() {
 #[laravel::test]
 async fn a_panel_sorts_groups_and_hides_navigation_items_and_sends_page_headings() {
     let app = common::configure([
-        Panel::new("admin").guest_access(true).brand_name("").pages([
-            Page::new("site-settings")
-                .title("")
-                .heading("")
-                .navigation_label("")
-                .navigation_group("Settings")
-                .navigation_icon("heroicon-o-cog")
-                .active_navigation_icon("heroicon-s-cog"),
-            Page::new("billing")
-                .navigation_group("Settings")
-                .navigation_sort(-2),
-            Page::new("reports")
-                .navigation_label("All reports")
-                .navigation_icon(Heroicon::ChartBar)
-                .active_navigation_icon("")
-                .navigation_group("")
-                .navigation_sort(2),
-            Page::new("audit").register_navigation(false),
-            Page::new("home")
-                .title("Overview")
-                .heading("Welcome back")
-                .subheading("Here is what changed.")
-                .navigation_sort(1),
-            Page::new("help").subheading("").navigation_icon(""),
-        ]),
+        Panel::new("admin")
+            .guest_access(true)
+            .brand_name("")
+            .pages([
+                Page::new("site-settings")
+                    .title("")
+                    .heading("")
+                    .navigation_label("")
+                    .navigation_group("Settings")
+                    .navigation_icon("heroicon-o-cog")
+                    .active_navigation_icon("heroicon-s-cog"),
+                Page::new("billing")
+                    .navigation_group("Settings")
+                    .navigation_sort(-2),
+                Page::new("reports")
+                    .navigation_label("All reports")
+                    .navigation_icon(Heroicon::ChartBar)
+                    .active_navigation_icon("")
+                    .navigation_group("")
+                    .navigation_sort(2),
+                Page::new("audit").register_navigation(false),
+                Page::new("home")
+                    .title("Overview")
+                    .heading("Welcome back")
+                    .subheading("Here is what changed.")
+                    .navigation_sort(1),
+                Page::new("help").subheading("").navigation_icon(""),
+            ]),
         Panel::new("staff").guest_access(true).pages([
             Page::new("audit").register_navigation(false),
             Page::new("reports"),
         ]),
-        Panel::new("hidden").guest_access(true).pages([Page::new("audit").register_navigation(false)]),
+        Panel::new("hidden")
+            .guest_access(true)
+            .pages([Page::new("audit").register_navigation(false)]),
     ])
     .with_env("APP_NAME", "Acme")
     .create();
@@ -580,22 +603,31 @@ async fn navigation_home_skips_custom_links_and_denials_but_propagates_policy_fa
     let denied = Page::new("billing").authorize_access(Access::deny_as_not_found());
     let help = NavigationItem::new("Help").url("/admin");
     let app = common::app([
-        Panel::new("admin").guest_access(true).navigation_items([help.clone()]).pages([
-            denied.clone(),
-            Page::new("archive")
-                .authorize_access(Access::deny_as_not_found())
-                .without_authorize_access()
-                .register_navigation(false),
-        ]),
-        Panel::new("staff").guest_access(true).navigation_items([help]).pages([denied]),
+        Panel::new("admin")
+            .guest_access(true)
+            .navigation_items([help.clone()])
+            .pages([
+                denied.clone(),
+                Page::new("archive")
+                    .authorize_access(Access::deny_as_not_found())
+                    .without_authorize_access()
+                    .register_navigation(false),
+            ]),
+        Panel::new("staff")
+            .guest_access(true)
+            .navigation_items([help])
+            .pages([denied]),
         Panel::new("news").guest_access(true).pages([
             Page::new("reports")
                 .register_navigation(false)
                 .authorize_access(|_: Context| async { Err(laravel::Error::msg("policy failed")) }),
             Page::new("latest"),
         ]),
-        Panel::new("broken").guest_access(true).pages([Page::new("reports")
-            .authorize_access(|_: Context| async { Err(laravel::Error::msg("policy failed")) })]),
+        Panel::new("broken")
+            .guest_access(true)
+            .pages([Page::new("reports").authorize_access(|_: Context| async {
+                Err(laravel::Error::msg("policy failed"))
+            })]),
     ]);
     app.get("/news").await.assert_redirect_to("/news/latest");
     app.get("/news/latest").await.assert_ok();
@@ -695,7 +727,9 @@ async fn navigation_resolves_badges_attributes_and_activity_only_on_their_own_it
 async fn a_panel_page_loads_the_default_theme_or_its_own() {
     let app = common::app([
         Panel::new("admin").guest_access(true).pages(pages()),
-        Panel::new("app").guest_access(true).vite_theme("resources/css/filament/app/theme.css"),
+        Panel::new("app")
+            .guest_access(true)
+            .vite_theme("resources/css/filament/app/theme.css"),
     ]);
 
     let response = app.get("/admin/dashboard").await;
@@ -809,21 +843,22 @@ async fn a_panel_preserves_page_query_inputs_for_method_record_resolution() {
             ..Default::default()
         })
     });
-    let app = common::app([Panel::new("admin")
-        .guest_access(true)
-        .path("staff")
-        .pages([
-            Page::new("edit").content([Form::new("form").subject(subject).schema((
-                TextInput::new("title"),
-                Text::new(|context: Context| async move {
-                    Ok(context
-                        .subject::<RoutedRecord>()?
-                        .expect("record")
-                        .id
-                        .clone())
-                }),
-            ))]),
-        ])]);
+    let app =
+        common::app([Panel::new("admin")
+            .guest_access(true)
+            .path("staff")
+            .pages([
+                Page::new("edit").content([Form::new("form").subject(subject).schema((
+                    TextInput::new("title"),
+                    Text::new(|context: Context| async move {
+                        Ok(context
+                            .subject::<RoutedRecord>()?
+                            .expect("record")
+                            .id
+                            .clone())
+                    }),
+                ))]),
+            ])]);
     let url = "/staff/edit?record=project%2F42&filters%5B%5D=open&filters%5B%5D=mine";
     app.get(url)
         .await
@@ -1127,7 +1162,9 @@ async fn simple_pages_keep_navigation_items_without_resolving_layout_callbacks()
 #[test]
 #[should_panic(expected = "navigation settings do not support form expressions")]
 fn panel_navigation_rejects_form_expressions() {
-    let _ = Panel::new("admin").guest_access(true).sidebar_collapsible_on_desktop(state("compact").is_true());
+    let _ = Panel::new("admin")
+        .guest_access(true)
+        .sidebar_collapsible_on_desktop(state("compact").is_true());
 }
 
 #[test]
@@ -1154,7 +1191,9 @@ async fn pages_get_their_error_notifications_by_status_code_outside_debug_mode()
                     .disabled_error_notification(403),
                 Page::new("audit").error_notifications(false),
             ]),
-        Panel::new("office").guest_access(true).error_notifications(false),
+        Panel::new("office")
+            .guest_access(true)
+            .error_notifications(false),
     ])
     .with_env("APP_DEBUG", "false")
     .create();

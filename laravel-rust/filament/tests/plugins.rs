@@ -169,7 +169,9 @@ async fn a_plugin_keeps_its_pages_whether_the_panel_sets_its_own_before_or_after
             .guest_access(true)
             .plugin(Reports::new())
             .pages([Page::new("settings")]),
-        Panel::new("guest").guest_access(true).plugin(Reports::new()),
+        Panel::new("guest")
+            .guest_access(true)
+            .plugin(Reports::new()),
     ]);
 
     assert_eq!(
@@ -205,16 +207,22 @@ async fn plugin_pages_come_before_resource_pages_in_the_navigation() {
 #[laravel::test]
 async fn each_panel_reads_its_own_plugin_settings_on_its_requests() {
     let app = common::app([
-        Panel::new("admin").guest_access(true).plugin(Reports::new().currency("GBP")),
-        Panel::new("staff").guest_access(true).plugin(Reports::new()),
-        Panel::new("guest").guest_access(true).pages([Page::new("dashboard").content([Text::new(
-            |context: Context| async move {
-                Ok(format!(
-                    "Has reports: {}",
-                    context.plugin::<Reports>().is_some()
-                ))
-            },
-        )])]),
+        Panel::new("admin")
+            .guest_access(true)
+            .plugin(Reports::new().currency("GBP")),
+        Panel::new("staff")
+            .guest_access(true)
+            .plugin(Reports::new()),
+        Panel::new("guest")
+            .guest_access(true)
+            .pages([
+                Page::new("dashboard").content([Text::new(|context: Context| async move {
+                    Ok(format!(
+                        "Has reports: {}",
+                        context.plugin::<Reports>().is_some()
+                    ))
+                })]),
+            ]),
     ]);
 
     assert_eq!(content(app.get("/admin/revenue")).await, "Revenue in GBP");
@@ -260,7 +268,9 @@ async fn a_tenant_panel_page_reads_its_plugin() -> laravel::Result<()> {
 async fn middleware_that_a_plugin_adds_runs_only_on_its_panel() {
     let requests = Arc::new(AtomicUsize::new(0));
     let app = common::app([
-        Panel::new("admin").guest_access(true).plugin(Reports::new().count_requests(&requests)),
+        Panel::new("admin")
+            .guest_access(true)
+            .plugin(Reports::new().count_requests(&requests)),
         Panel::new("guest").guest_access(true),
     ]);
 

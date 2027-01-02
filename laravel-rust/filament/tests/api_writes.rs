@@ -377,18 +377,20 @@ async fn retryable_create_tools_require_a_request_id_and_replay_the_same_change(
             async { Ok(()) }
         });
     let resource = projects().actions([&create]).api(Api::new().create(true));
-    let app = common::without_test_transaction([Panel::new("staff").guest_access(true).resources([resource])])
-        .with_env("DATABASE_URL", "sqlite::memory:")
-        .with_auth(|auth, _| {
-            auth.session::<Users<User>>();
-        })
-        .with_routing(|routing, _| {
-            routing.web(|route| {
-                route.post("/assistant", assistant);
-            });
-        })
-        .with_migrations(migrations())
-        .create();
+    let app = common::without_test_transaction([Panel::new("staff")
+        .guest_access(true)
+        .resources([resource])])
+    .with_env("DATABASE_URL", "sqlite::memory:")
+    .with_auth(|auth, _| {
+        auth.session::<Users<User>>();
+    })
+    .with_routing(|routing, _| {
+        routing.web(|route| {
+            route.post("/assistant", assistant);
+        });
+    })
+    .with_migrations(migrations())
+    .create();
     app.scope(async || {
         db::migrate().await?;
         db::default_connection()?.transaction(ActionReceipts::migrate).await?;
@@ -827,7 +829,11 @@ async fn unique_constraints_confirm_failure_only_for_builtin_saves() {
         .slug("custom")
         .actions([&create.using(|_, builder| builder.into_future())])
         .api(Api::new().create(true));
-    let app = receipt_app(Panel::new("staff").guest_access(true).resources([builtin, custom]));
+    let app = receipt_app(
+        Panel::new("staff")
+            .guest_access(true)
+            .resources([builtin, custom]),
+    );
     app.scope(async || {
         db::migrate().await?;
         let connection = db::default_connection()?;

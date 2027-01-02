@@ -415,7 +415,9 @@ async fn inline_source_create_actions_use_the_page_and_table_host_not_the_api_ac
             "index",
             ListRecords::route("/").header_actions([CreateAction::<Record<String>>::new()]),
         )]);
-    let app = app(Panel::new("admin").guest_access(true).resources([countries]));
+    let app = app(Panel::new("admin")
+        .guest_access(true)
+        .resources([countries]));
     let member = User {
         id: 7,
         ..Default::default()
@@ -488,7 +490,9 @@ async fn registered_source_creates_refresh_only_their_own_list_page_header() {
                 .header_actions([placement.clone()])
         })
         .pages([("index", index)]);
-    let app = app(Panel::new("admin").guest_access(true).resources([countries, archived]));
+    let app = app(Panel::new("admin")
+        .guest_access(true)
+        .resources([countries, archived]));
     let member = User {
         id: 7,
         ..Default::default()
@@ -564,7 +568,10 @@ async fn source_attributes_limit_local_overrides_and_hidden_columns_keep_the_ser
         ])
     });
     let page = Page::new("countries").content([resource.get_table()]);
-    let app = app(Panel::new("admin").guest_access(true).resources([resource]).pages([page]));
+    let app = app(Panel::new("admin")
+        .guest_access(true)
+        .resources([resource])
+        .pages([page]));
     let read = async |arguments: Value| {
         app.post("/admin/countries")
             .json(json!({"component":"countries","method":"getRecords","arguments":arguments}))
@@ -601,7 +608,9 @@ async fn manual_attributes_narrow_explicit_source_search_once_per_request() {
                 .searchable(move |_: &Context| checked.fetch_add(1, Ordering::SeqCst) != 0),
         ])
         .data_source(true);
-    let app = app(Panel::new("admin").guest_access(true).resources([countries]));
+    let app = app(Panel::new("admin")
+        .guest_access(true)
+        .resources([countries]));
     let member = User {
         id: 7,
         ..Default::default()
@@ -697,7 +706,9 @@ async fn inherited_source_choices_are_intersected_before_consumers_narrow_the_li
         .attributes([Attribute::new("rank").sortable(false)])
         .lists([("expanded", RecordList::new().sorts(["rank"]))])
         .data_source(DataSource::default().lists(["expanded"]));
-    let app = app(Panel::new("admin").guest_access(true).resources([countries]));
+    let app = app(Panel::new("admin")
+        .guest_access(true)
+        .resources([countries]));
     let member = User {
         id: 7,
         ..Default::default()
@@ -784,7 +795,9 @@ async fn source_api_rechecks_the_original_record_and_rejects_stale_or_unexpected
                 .update(true)
                 .update_only(["name", "secret", "id"]),
         );
-    let app = app(Panel::new("admin").guest_access(true).resources([countries]));
+    let app = app(Panel::new("admin")
+        .guest_access(true)
+        .resources([countries]));
     let member = User {
         id: 7,
         ..Default::default()
@@ -926,7 +939,10 @@ async fn a_create_only_source_applies_the_modal_field_transform_once() {
         .attributes([Attribute::new("name")])
         .actions([&action]);
     let page = Page::new("new").content([resource.action("create").unwrap()]);
-    let app = app(Panel::new("admin").guest_access(true).resources([resource]).pages([page]));
+    let app = app(Panel::new("admin")
+        .guest_access(true)
+        .resources([resource])
+        .pages([page]));
     let request = common::call("form", "submit", json!({}), json!({"name":"Japan"}));
     let submit = common::call(
         "create",
@@ -966,7 +982,10 @@ async fn clearing_resource_attributes_restores_provider_write_authorization_for_
         .without_attributes()
         .actions([&action]);
     let page = Page::new("new").content([resource.action("create").unwrap()]);
-    let app = app(Panel::new("admin").guest_access(true).resources([resource]).pages([page]));
+    let app = app(Panel::new("admin")
+        .guest_access(true)
+        .resources([resource])
+        .pages([page]));
     let request = common::call(
         "form",
         "submit",
@@ -1003,7 +1022,10 @@ async fn a_create_only_api_exposes_no_reads_and_enforces_source_rules() {
         .authorize_resource_using(|_: &Context| ALLOWED.load(Ordering::SeqCst))
         .actions([&CreateAction::new()])
         .api(Api::new().create(true));
-    let app = app(Panel::new("admin").guest_access(true).resources([resource]).open_api(true));
+    let app = app(Panel::new("admin")
+        .guest_access(true)
+        .resources([resource])
+        .open_api(true));
     let member = User {
         id: 7,
         ..Default::default()
@@ -1069,16 +1091,18 @@ fn invoices_app(source: DataSource, writes: bool) -> Application {
     } else {
         resource
     };
-    common::configure([Panel::new("staff").guest_access(true).resources([resource.api(true)])])
-        .with_auth(|auth, _| {
-            auth.session::<Users<User>>();
-        })
-        .with_routing(|routing, _| {
-            routing.web(|route| {
-                route.post("/assistant", assistant);
-            });
-        })
-        .create()
+    common::configure([Panel::new("staff")
+        .guest_access(true)
+        .resources([resource.api(true)])])
+    .with_auth(|auth, _| {
+        auth.session::<Users<User>>();
+    })
+    .with_routing(|routing, _| {
+        routing.web(|route| {
+            route.post("/assistant", assistant);
+        });
+    })
+    .create()
 }
 
 #[cfg(feature = "agents")]

@@ -40,8 +40,11 @@ async fn a_slot_gives_its_default_triggers_only_to_the_actions_and_groups_direct
             ("SESSION_DRIVER", "memory"),
         ])
         .with_providers(move |providers| {
-            providers
-                .add(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([slot.clone()])]));
+            providers.add(
+                Panel::new("admin")
+                    .guest_access(true)
+                    .pages([Page::new("settings").content([slot.clone()])]),
+            );
         })
         .with_middleware(|middleware, _| {
             middleware.web(|web| {

@@ -34,18 +34,18 @@ async fn duplicate_relationship_paths_are_rejected_independently_of_schema_order
         if reversed {
             sections.reverse();
         }
-        let app =
-            common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-                Form::new("form")
-                    .subject(Subject::of::<Article>().resolve_using(move |_| {
-                        let identifier = editing.load(Ordering::SeqCst);
-                        async move { Article::find_or_fail(identifier).await }
-                    }))
-                    .persistence(mapping())
-                    .schema(sections),
-            ])])])
-            .with_migrations(migrations())
-            .create();
+        let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new(
+            "settings",
+        )
+        .content([Form::new("form")
+            .subject(Subject::of::<Article>().resolve_using(move |_| {
+                let identifier = editing.load(Ordering::SeqCst);
+                async move { Article::find_or_fail(identifier).await }
+            }))
+            .persistence(mapping())
+            .schema(sections)])])])
+        .with_migrations(migrations())
+        .create();
         app.scope(async || {
             let article = Article::create()
                 .title("Original")
@@ -81,26 +81,29 @@ async fn duplicate_relationship_paths_are_rejected_independently_of_schema_order
 
 #[laravel::test]
 async fn hidden_relationship_alternates_fail_before_creating_any_records() {
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("create").persistence(mapping()).schema((
-            TextInput::new(Article::title),
-            TextInput::new("mode").submitted(false),
-            Section::new("First")
-                .key("first")
-                .state_path("details")
-                .relationship(Article::details)
-                .hidden(state("mode").is_not("a"))
-                .schema([TextInput::new(Details::summary)]),
-            Section::new("Second")
-                .key("second")
-                .state_path("details")
-                .relationship(Article::details)
-                .hidden(state("mode").is_not("b"))
-                .schema([TextInput::new(Details::summary)]),
-        )),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("create")
+                .persistence(mapping())
+                .schema((
+                    TextInput::new(Article::title),
+                    TextInput::new("mode").submitted(false),
+                    Section::new("First")
+                        .key("first")
+                        .state_path("details")
+                        .relationship(Article::details)
+                        .hidden(state("mode").is_not("a"))
+                        .schema([TextInput::new(Details::summary)]),
+                    Section::new("Second")
+                        .key("second")
+                        .state_path("details")
+                        .relationship(Article::details)
+                        .hidden(state("mode").is_not("b"))
+                        .schema([TextInput::new(Details::summary)]),
+                ))])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         for mode in ["a", "b"] {
             app.post(METHODS)
@@ -119,33 +122,36 @@ async fn hidden_relationship_alternates_fail_before_creating_any_records() {
 
 #[laravel::test]
 async fn singular_conditions_accept_fixed_values_and_expressions_on_public_components() {
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("fixed").persistence(mapping()).schema((
-            TextInput::new(Article::title),
-            CustomComponent::new("section", ())
-                .state_path("details")
-                .relationship_condition(|_: Context| async { Err(laravel::abort(500)) })
-                .relationship_condition(false)
-                .relationship(Article::details)
-                .relationship_persistence(
-                    ModelPersistence::<Details>::new()
-                        .authorize_using(|_, _| async { Err(laravel::abort(403)) }),
-                )
-                .schema([TextInput::new(Details::summary)]),
-        )),
-        Form::new("expression").persistence(mapping()).schema((
-            TextInput::new(Article::title),
-            TextInput::new("keep").submitted(false),
-            Section::new("Details")
-                .state_path("details")
-                .relationship(Article::details)
-                .relationship_condition(false)
-                .relationship_condition(state("keep").is("yes"))
-                .schema([TextInput::new(Details::summary)]),
-        )),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([
+                Form::new("fixed").persistence(mapping()).schema((
+                    TextInput::new(Article::title),
+                    CustomComponent::new("section", ())
+                        .state_path("details")
+                        .relationship_condition(|_: Context| async { Err(laravel::abort(500)) })
+                        .relationship_condition(false)
+                        .relationship(Article::details)
+                        .relationship_persistence(
+                            ModelPersistence::<Details>::new()
+                                .authorize_using(|_, _| async { Err(laravel::abort(403)) }),
+                        )
+                        .schema([TextInput::new(Details::summary)]),
+                )),
+                Form::new("expression").persistence(mapping()).schema((
+                    TextInput::new(Article::title),
+                    TextInput::new("keep").submitted(false),
+                    Section::new("Details")
+                        .state_path("details")
+                        .relationship(Article::details)
+                        .relationship_condition(false)
+                        .relationship_condition(state("keep").is("yes"))
+                        .schema([TextInput::new(Details::summary)]),
+                )),
+            ])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         app.get(PAGE).await.assert_ok();
         for (form, keep) in [
@@ -218,10 +224,11 @@ async fn condition_callbacks_read_server_only_helpers_before_new_owners_exist_bu
                 .schema([TextInput::new(Details::summary)]),
         ))
     });
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content(forms)])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content(forms)])])
+    .with_migrations(migrations())
+    .create();
     app.scope(async || {
         app.get(PAGE).await.assert_ok();
         assert_eq!(calls.load(Ordering::SeqCst), 0);
@@ -260,69 +267,73 @@ async fn singular_conditions_use_validated_full_source_only_for_submitted_relati
     let excluding = Arc::clone(&excluded);
     let disabled = Arc::new(AtomicBool::new(false));
     let disabling = Arc::clone(&disabled);
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .subject(Subject::of::<Article>().resolve_using(move |_| {
-                let selected = editing.load(Ordering::SeqCst);
-                async move { Article::find_or_fail(selected).await }
-            }))
-            .persistence(mapping())
-            .schema((
-                TextInput::new(Article::title).submit_using(move |_, _: Value| {
-                    transforming.store(true, Ordering::SeqCst);
-                    async { Ok(json!("Transformed")) }
-                }),
-                TextInput::new("mode").default("drop").submitted(false),
-                Section::new("Details")
-                    .state_path("details")
-                    .relationship(Article::details)
-                    .relationship_condition(move |context: Context| {
-                        let calls = Arc::clone(&deciding);
-                        let transformed = Arc::clone(&checking_transform);
-                        async move {
-                            calls.fetch_add(1, Ordering::SeqCst);
-                            assert!(
-                                !transformed.load(Ordering::SeqCst),
-                                "conditions run before field transforms"
-                            );
-                            assert_eq!(context.get_string("title").as_deref(), Some("Submitted"));
-                            let parent = context
-                                .parent_subject::<Article>()?
-                                .expect("owning article");
-                            if let Some(record) = context.subject::<Details>()? {
-                                assert_eq!(record.article_id, parent.id);
-                            }
-                            if context.get_string("mode").as_deref() == Some("error") {
-                                return Err(laravel::abort(403));
-                            }
-                            Ok(context.get_string("mode").as_deref() == Some("keep"))
-                        }
-                    })
-                    .schema(move |context: Context| {
-                        let excluded = Arc::clone(&excluding);
-                        let disabled = Arc::clone(&disabling);
-                        async move {
-                            if context.get_string("mode").as_deref() == Some("absent") {
-                                return Ok(Vec::new());
-                            }
-                            Ok(vec![
-                                TextInput::new(Details::summary)
-                                    .required(true)
-                                    .submitted(move |_: Context| {
-                                        let submitted = !excluded.load(Ordering::SeqCst);
-                                        async move { Ok(submitted) }
-                                    })
-                                    .disabled(move |_: Context| {
-                                        let disabled = disabled.load(Ordering::SeqCst);
-                                        async move { Ok(disabled) }
-                                    }),
-                            ])
-                        }
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .subject(Subject::of::<Article>().resolve_using(move |_| {
+                    let selected = editing.load(Ordering::SeqCst);
+                    async move { Article::find_or_fail(selected).await }
+                }))
+                .persistence(mapping())
+                .schema((
+                    TextInput::new(Article::title).submit_using(move |_, _: Value| {
+                        transforming.store(true, Ordering::SeqCst);
+                        async { Ok(json!("Transformed")) }
                     }),
-            )),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+                    TextInput::new("mode").default("drop").submitted(false),
+                    Section::new("Details")
+                        .state_path("details")
+                        .relationship(Article::details)
+                        .relationship_condition(move |context: Context| {
+                            let calls = Arc::clone(&deciding);
+                            let transformed = Arc::clone(&checking_transform);
+                            async move {
+                                calls.fetch_add(1, Ordering::SeqCst);
+                                assert!(
+                                    !transformed.load(Ordering::SeqCst),
+                                    "conditions run before field transforms"
+                                );
+                                assert_eq!(
+                                    context.get_string("title").as_deref(),
+                                    Some("Submitted")
+                                );
+                                let parent = context
+                                    .parent_subject::<Article>()?
+                                    .expect("owning article");
+                                if let Some(record) = context.subject::<Details>()? {
+                                    assert_eq!(record.article_id, parent.id);
+                                }
+                                if context.get_string("mode").as_deref() == Some("error") {
+                                    return Err(laravel::abort(403));
+                                }
+                                Ok(context.get_string("mode").as_deref() == Some("keep"))
+                            }
+                        })
+                        .schema(move |context: Context| {
+                            let excluded = Arc::clone(&excluding);
+                            let disabled = Arc::clone(&disabling);
+                            async move {
+                                if context.get_string("mode").as_deref() == Some("absent") {
+                                    return Ok(Vec::new());
+                                }
+                                Ok(vec![
+                                    TextInput::new(Details::summary)
+                                        .required(true)
+                                        .submitted(move |_: Context| {
+                                            let submitted = !excluded.load(Ordering::SeqCst);
+                                            async move { Ok(submitted) }
+                                        })
+                                        .disabled(move |_: Context| {
+                                            let disabled = disabled.load(Ordering::SeqCst);
+                                            async move { Ok(disabled) }
+                                        }),
+                                ])
+                            }
+                        }),
+                ))])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         let article = Article::create()
             .title("Original")
@@ -427,60 +438,65 @@ async fn false_singular_conditions_recursively_authorize_deletion_and_roll_back_
     let checking_note = Arc::clone(&deny_note);
     let deny_annotation = Arc::new(AtomicBool::new(false));
     let checking_annotation = Arc::clone(&deny_annotation);
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .subject(Subject::of::<Article>().resolve_using(move |_| {
-                let selected = editing.load(Ordering::SeqCst);
-                async move { Article::find_or_fail(selected).await }
-            }))
-            .persistence(mapping())
-            .protect_against_conflicts(true)
-            .schema((
-                TextInput::new(Article::title),
-                Section::new("Featured note")
-                    .state_path("featured")
-                    .relationship(Article::featured_note)
-                    .relationship_persistence(ModelPersistence::<Note>::new().authorize_using(
-                        move |context: Context, operation| {
-                            let denied = deny_note.load(Ordering::SeqCst);
-                            async move {
-                                context
-                                    .parent_subject::<Article>()?
-                                    .expect("owning article");
-                                if operation == Operation::Delete && denied {
-                                    return Err(laravel::abort(403));
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .subject(Subject::of::<Article>().resolve_using(move |_| {
+                    let selected = editing.load(Ordering::SeqCst);
+                    async move { Article::find_or_fail(selected).await }
+                }))
+                .persistence(mapping())
+                .protect_against_conflicts(true)
+                .schema((
+                    TextInput::new(Article::title),
+                    Section::new("Featured note")
+                        .state_path("featured")
+                        .relationship(Article::featured_note)
+                        .relationship_persistence(ModelPersistence::<Note>::new().authorize_using(
+                            move |context: Context, operation| {
+                                let denied = deny_note.load(Ordering::SeqCst);
+                                async move {
+                                    context
+                                        .parent_subject::<Article>()?
+                                        .expect("owning article");
+                                    if operation == Operation::Delete && denied {
+                                        return Err(laravel::abort(403));
+                                    }
+                                    Ok(())
                                 }
-                                Ok(())
-                            }
-                        },
-                    ))
-                    .relationship_condition(false)
-                    .schema((
-                        TextInput::new(Note::body),
-                        Section::new("Annotation")
-                            .state_path("annotation")
-                            .relationship(Note::annotation)
-                            .relationship_persistence(
-                                ModelPersistence::<Annotation>::new().authorize_using(
-                                    move |context: Context, operation| {
-                                        let denied = deny_annotation.load(Ordering::SeqCst);
-                                        async move {
-                                            context.parent_subject::<Note>()?.expect("owning note");
-                                            if operation == Operation::Delete && denied {
-                                                return Err(laravel::abort(403));
+                            },
+                        ))
+                        .relationship_condition(false)
+                        .schema((
+                            TextInput::new(Note::body),
+                            Section::new("Annotation")
+                                .state_path("annotation")
+                                .relationship(Note::annotation)
+                                .relationship_persistence(
+                                    ModelPersistence::<Annotation>::new().authorize_using(
+                                        move |context: Context, operation| {
+                                            let denied = deny_annotation.load(Ordering::SeqCst);
+                                            async move {
+                                                context
+                                                    .parent_subject::<Note>()?
+                                                    .expect("owning note");
+                                                if operation == Operation::Delete && denied {
+                                                    return Err(laravel::abort(403));
+                                                }
+                                                Ok(())
                                             }
-                                            Ok(())
-                                        }
-                                    },
-                                ),
-                            )
-                            .relationship_condition(|_: Context| async { Err(laravel::abort(500)) })
-                            .schema([TextInput::new(Annotation::content)]),
-                    )),
-            )),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+                                        },
+                                    ),
+                                )
+                                .relationship_condition(|_: Context| async {
+                                    Err(laravel::abort(500))
+                                })
+                                .schema([TextInput::new(Annotation::content)]),
+                        )),
+                ))])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         let article = Article::create()
             .title("Original")
@@ -534,37 +550,38 @@ async fn false_singular_conditions_recursively_authorize_deletion_and_roll_back_
 
 #[laravel::test]
 async fn deleting_a_nested_singular_record_resolves_its_schema_beside_its_own_siblings() {
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .subject(
-                Subject::of::<Article>()
-                    .resolve_using(|_| async { Article::query().first_or_fail().await }),
-            )
-            .persistence(mapping())
-            .protect_against_conflicts(true)
-            .schema([Section::new("Editor").state_path("editor").schema((
-                TextInput::new("mode").submitted(false),
-                Section::new("Featured note")
-                    .state_path("featured")
-                    .relationship(Article::featured_note)
-                    .relationship_condition(false)
-                    .schema(|context: Context| async move {
-                        let mut fields = vec![Component::from(TextInput::new(Note::body))];
-                        if context.get_string("mode").as_deref() == Some("annotated") {
-                            fields.push(
-                                Section::new("Annotation")
-                                    .state_path("annotation")
-                                    .relationship(Note::annotation)
-                                    .schema([TextInput::new(Annotation::content)])
-                                    .into(),
-                            );
-                        }
-                        Ok(fields)
-                    }),
-            ))]),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .subject(
+                    Subject::of::<Article>()
+                        .resolve_using(|_| async { Article::query().first_or_fail().await }),
+                )
+                .persistence(mapping())
+                .protect_against_conflicts(true)
+                .schema([Section::new("Editor").state_path("editor").schema((
+                    TextInput::new("mode").submitted(false),
+                    Section::new("Featured note")
+                        .state_path("featured")
+                        .relationship(Article::featured_note)
+                        .relationship_condition(false)
+                        .schema(|context: Context| async move {
+                            let mut fields = vec![Component::from(TextInput::new(Note::body))];
+                            if context.get_string("mode").as_deref() == Some("annotated") {
+                                fields.push(
+                                    Section::new("Annotation")
+                                        .state_path("annotation")
+                                        .relationship(Note::annotation)
+                                        .schema([TextInput::new(Annotation::content)])
+                                        .into(),
+                                );
+                            }
+                            Ok(fields)
+                        }),
+                ))])])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         let article = Article::create()
             .title("Original")

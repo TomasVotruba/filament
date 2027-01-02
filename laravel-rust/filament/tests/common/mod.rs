@@ -130,7 +130,9 @@ pub const METHODS: &str = PAGE;
 
 /// An app with one panel page that holds `form`, whose key should be `settings`.
 pub fn form_app(form: Form) -> Application {
-    app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
+    app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
 }
 
 /// Renders the entries on a panel page and returns its schema.

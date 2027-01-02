@@ -193,10 +193,11 @@ async fn conflict_protection_is_off_by_default_and_can_be_turned_back_off() {
         form.protect_against_conflicts(true)
             .protect_against_conflicts(false),
     ] {
-        let app =
-            common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-                .with_migrations(migrations())
-                .create();
+        let app = common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([form])])])
+        .with_migrations(migrations())
+        .create();
         app.scope(async || {
             let article = Article::create()
                 .title("Original")
@@ -280,10 +281,11 @@ async fn direct_forms_authorize_and_save_only_transformed_submitted_attributes()
                 }),
             TextInput::new(Article::owner).submitted(false),
         ]);
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create();
     app.scope(async || {
         let article = Article::create()
             .title("Original")
@@ -381,10 +383,11 @@ async fn refreshing_moved_rows_keeps_local_deletions_and_conflicting_edits() -> 
                 .order_column(Note::position)
                 .schema([TextInput::new(Note::body)]),
         ));
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create();
     app.scope(async || {
         let mut article = Article::create().title("Original").owner("server").await?;
         let mut first = article.notes().create().body("First").position(1).await?;
@@ -455,10 +458,11 @@ async fn refresh_preserves_item_keys_when_another_editor_reorders_and_adds_rows(
             .relationship(Article::notes)
             .order_column(Note::position)
             .schema([TextInput::new(Note::body)])]);
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create();
     app.scope(async || {
         let article = Article::create().title("Original").owner("server").await?;
         let mut first = article.notes().create().body("First").position(1).await?;
@@ -504,10 +508,11 @@ async fn refreshing_whole_relationships_allows_deleting_the_adopted_versions() -
                 .relationship_condition(state("brief.summary").is_filled())
                 .schema([TextInput::new(Details::summary)]),
         ));
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create();
     app.scope(async || {
         let article = Article::create().title("Original").owner("server").await?;
         let mut note = article.notes().create().body("First").await?;
@@ -564,10 +569,11 @@ async fn repeated_refreshes_keep_raw_changes_hidden_by_a_lossy_fill() -> laravel
                     TextInput::new(Details::subtitle),
                 ]),
         ));
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create();
     app.scope(async || {
         let mut article = Article::create().title("Example").owner("server").await?;
         let mut details = Details::create()
@@ -631,10 +637,11 @@ async fn refreshing_a_driver_compares_the_newly_displayed_attribute() -> laravel
                 })
             }),
         ));
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create();
     app.scope(async || {
         let mut article = Article::create().title("Original").owner("Ada").await?;
         let mut request = edit(&app).await(json!({"title":"Original"}));
@@ -663,25 +670,26 @@ async fn refreshing_a_driver_compares_the_newly_displayed_attribute() -> laravel
 #[laravel::test]
 async fn persistence_loads_and_saves_separate_attributes_with_the_same_name_in_form_slots() {
     let selected = Arc::new(AtomicU64::new(0));
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .subject(selected_article(&selected))
-            .persistence(
-                ModelPersistence::<Article>::new().authorize_using(|_, _| async { Ok(()) }),
-            )
-            .header(
-                TextInput::new("text")
-                    .attribute(Article::title)
-                    .required(true),
-            )
-            .footer(
-                TextInput::new("text")
-                    .attribute(Article::owner)
-                    .required(true),
-            ),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .subject(selected_article(&selected))
+                .persistence(
+                    ModelPersistence::<Article>::new().authorize_using(|_, _| async { Ok(()) }),
+                )
+                .header(
+                    TextInput::new("text")
+                        .attribute(Article::title)
+                        .required(true),
+                )
+                .footer(
+                    TextInput::new("text")
+                        .attribute(Article::owner)
+                        .required(true),
+                )])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         let article = Article::create()
             .title("Original")
@@ -749,25 +757,25 @@ async fn persistence_loads_and_writes_fields_in_root_section_slots_and_related_l
     ] {
         let selected = Arc::new(AtomicU64::new(0));
         let editing = Arc::clone(&selected);
-        let app =
-            common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-                Form::new("settings")
-                    .subject(Subject::of::<Article>().resolve_using(move |_| {
-                        let selected = editing.load(Ordering::SeqCst);
-                        async move { Article::find_or_fail(selected).await }
-                    }))
-                    .persistence(
-                        ModelPersistence::<Article>::new().authorize_using(|_, _| async { Ok(()) }),
-                    )
-                    .schema([Section::new("Billing")
-                        .key("billing")
-                        .after_header([TextInput::new("headline")
-                            .attribute(Article::title)
-                            .required(true)])
-                        .footer([details])]),
-            ])])])
-            .with_migrations(migrations())
-            .create();
+        let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new(
+            "settings",
+        )
+        .content([Form::new("settings")
+            .subject(Subject::of::<Article>().resolve_using(move |_| {
+                let selected = editing.load(Ordering::SeqCst);
+                async move { Article::find_or_fail(selected).await }
+            }))
+            .persistence(
+                ModelPersistence::<Article>::new().authorize_using(|_, _| async { Ok(()) }),
+            )
+            .schema([Section::new("Billing")
+                .key("billing")
+                .after_header([TextInput::new("headline")
+                    .attribute(Article::title)
+                    .required(true)])
+                .footer([details])])])])])
+        .with_migrations(migrations())
+        .create();
         app.scope(async || {
             let article = Article::create()
                 .title("Original")
@@ -848,10 +856,11 @@ async fn repeater_wrapper_fields_load_and_save_on_the_parent_record() {
                 .subject(json!({"showOwner": true}))
                 .schema([notes]),
         ));
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create();
     app.scope(async || {
         let article = Article::create()
             .title("Original")
@@ -923,10 +932,11 @@ async fn conditional_row_slots_apply_fill_mutations_and_remove_relationships_wit
         .subject(selected_article(&selected))
         .persistence(mapping())
         .schema([notes]);
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create();
     app.scope(async || {
         let article = Article::create()
             .title("Article")
@@ -993,10 +1003,11 @@ async fn relationship_item_selectors_are_visible_only_to_the_item_schema_and_its
         )
         .persistence(mapping())
         .schema([notes]);
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create();
 
     app.scope(async || {
         let article = Article::create()
@@ -1046,10 +1057,11 @@ async fn repeatable_entries_display_native_relationship_results_without_mapping_
         )
         .persistence(mapping())
         .schema([notes]);
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create();
 
     app.scope(async || {
         let article = Article::create()
@@ -1088,14 +1100,17 @@ async fn repeatable_entries_reject_owned_relationship_mappings_at_startup() {
 
 #[laravel::test]
 async fn a_key_value_field_rejects_a_relationship_at_startup() {
-    let error = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings").schema([KeyValue::new("notes").relationship(Article::notes)]),
-    ])])])
-    .create()
-    .boot()
-    .await
-    .expect_err("booting fails")
-    .to_string();
+    let error =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings")
+                .content([Form::new("settings")
+                    .schema([KeyValue::new("notes").relationship(Article::notes)])])])])
+        .create()
+        .boot()
+        .await
+        .expect_err("booting fails")
+        .to_string();
 
     assert!(
         error.contains("it has relationship(), which it doesn't support"),
@@ -1156,9 +1171,9 @@ async fn create_using_replaces_only_a_root_insert() {
             "Submitted",
         ),
     ] {
-        let app = common::configure([
-            Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form(persistence)])])
-        ])
+        let app = common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([form(persistence)])])])
         .with_migrations(migrations())
         .create();
         app.post(METHODS)
@@ -1240,15 +1255,15 @@ async fn relationship_persistence_works_in_either_order_and_a_mismatch_fails_at_
             .relationship_persistence(denied())
             .relationship(Article::notes),
     ] {
-        let app =
-            common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-                form().schema([
-                    Component::from(TextInput::new(Article::title)),
-                    notes.schema([TextInput::new(Note::body)]).into(),
-                ]),
-            ])])])
-            .with_migrations(migrations())
-            .create();
+        let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new(
+            "settings",
+        )
+        .content([form().schema([
+            Component::from(TextInput::new(Article::title)),
+            notes.schema([TextInput::new(Note::body)]).into(),
+        ])])])])
+        .with_migrations(migrations())
+        .create();
         app.scope(async || {
             app.post(METHODS)
                 .json(common::submit(json!({
@@ -1334,10 +1349,11 @@ async fn retained_relationships_keep_record_ownership_and_scope_slot_and_body_su
         )
         .persistence(mapping())
         .schema(schema);
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create();
 
     app.scope(async || {
         let article = Article::create().title("Original").owner("server").await.expect("article");
@@ -1380,10 +1396,11 @@ async fn type_only_item_schemas_keep_each_related_record_as_their_parent_when_lo
         )
         .persistence(mapping())
         .schema([notes]);
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create();
 
     app.scope(async || {
         let article = Article::create()
@@ -1449,10 +1466,11 @@ async fn hidden_relationship_repeaters_fill_from_stored_rows_without_exposing_th
         )
         .persistence(mapping())
         .schema([notes]);
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create();
 
     app.scope(async || {
         let article = Article::create()
@@ -1518,10 +1536,11 @@ async fn loading_a_newly_revealed_relationship_defers_field_previews() {
         )
         .persistence(mapping())
         .schema(schema);
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create();
 
     app.scope(async || {
         let article = Article::create()
@@ -1550,48 +1569,49 @@ async fn persistence_loads_fixed_hidden_slots_without_resolving_dynamic_slots_ac
         Err::<Vec<Component>, _>(laravel::Error::msg("a hidden dynamic slot ran"))
     };
     let summary = TextInput::new(Details::summary).submitted_when_hidden(true);
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .subject(Subject::of::<Article>().resolve_using(move |_| {
-                let selected = editing.load(Ordering::SeqCst);
-                async move { Article::find_or_fail(selected).await }
-            }))
-            .persistence(
-                ModelPersistence::<Article>::new().authorize_using(|_, _| async { Ok(()) }),
-            )
-            .schema((
-                Section::new("Billing")
-                    .key("billing")
-                    .hidden(true)
-                    .after_header([TextInput::new("headline")
-                        .attribute(Article::title)
-                        .submitted_when_hidden(true)])
-                    .footer(dynamic)
-                    .schema([Section::new("Details")
-                        .key("details")
-                        .state_path("details")
-                        .relationship(Article::details)
-                        .after_header([summary])
-                        .footer(dynamic)]),
-                filament::schemas::Text::new("Witness").content(move |context: Context| {
-                    let witnesses = Arc::clone(&witnessing);
-                    async move {
-                        assert_eq!(
-                            context.get_string("afterHeader.headline").as_deref(),
-                            Some("Trusted title")
-                        );
-                        assert_eq!(
-                            context.get_string("details.afterHeader.summary").as_deref(),
-                            Some("Trusted summary")
-                        );
-                        witnesses.fetch_add(1, Ordering::SeqCst);
-                        Ok("Loaded".to_owned())
-                    }
-                }),
-            )),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .subject(Subject::of::<Article>().resolve_using(move |_| {
+                    let selected = editing.load(Ordering::SeqCst);
+                    async move { Article::find_or_fail(selected).await }
+                }))
+                .persistence(
+                    ModelPersistence::<Article>::new().authorize_using(|_, _| async { Ok(()) }),
+                )
+                .schema((
+                    Section::new("Billing")
+                        .key("billing")
+                        .hidden(true)
+                        .after_header([TextInput::new("headline")
+                            .attribute(Article::title)
+                            .submitted_when_hidden(true)])
+                        .footer(dynamic)
+                        .schema([Section::new("Details")
+                            .key("details")
+                            .state_path("details")
+                            .relationship(Article::details)
+                            .after_header([summary])
+                            .footer(dynamic)]),
+                    filament::schemas::Text::new("Witness").content(move |context: Context| {
+                        let witnesses = Arc::clone(&witnessing);
+                        async move {
+                            assert_eq!(
+                                context.get_string("afterHeader.headline").as_deref(),
+                                Some("Trusted title")
+                            );
+                            assert_eq!(
+                                context.get_string("details.afterHeader.summary").as_deref(),
+                                Some("Trusted summary")
+                            );
+                            witnesses.fetch_add(1, Ordering::SeqCst);
+                            Ok("Loaded".to_owned())
+                        }
+                    }),
+                ))])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         let article = Article::create()
             .title("Trusted title")
@@ -1708,40 +1728,43 @@ async fn persistence_isolates_forms_and_atomically_saves_their_owned_trees() {
     let details_disabled = Arc::new(AtomicBool::new(false));
     let created = Arc::clone(&selected);
     let editing = Arc::clone(&selected);
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("create")
-            .persistence(mapping().after_save(move |context: Context| {
-                let created = Arc::clone(&created);
-                async move {
-                    created.store(
-                        context.subject::<Article>()?.expect("saved record").id,
-                        Ordering::SeqCst,
-                    );
-                    Ok(())
-                }
-            }))
-            .schema(fields(
-                Arc::clone(&details_disabled),
-                Arc::clone(&deny_delete),
-            )),
-        Form::new("edit")
-            .subject(Subject::of::<Article>().resolve_using(move |_| {
-                let selected = editing.load(Ordering::SeqCst);
-                async move { Article::find_or_fail(selected).await }
-            }))
-            .persistence(mapping())
-            .schema(fields(
-                Arc::clone(&details_disabled),
-                Arc::clone(&deny_delete),
-            )),
-        Form::new("sibling").persistence(mapping()).schema(fields(
-            Arc::clone(&details_disabled),
-            Arc::clone(&deny_delete),
-        )),
-        Form::new("data").schema([TextInput::new("headline")]),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([
+                Form::new("create")
+                    .persistence(mapping().after_save(move |context: Context| {
+                        let created = Arc::clone(&created);
+                        async move {
+                            created.store(
+                                context.subject::<Article>()?.expect("saved record").id,
+                                Ordering::SeqCst,
+                            );
+                            Ok(())
+                        }
+                    }))
+                    .schema(fields(
+                        Arc::clone(&details_disabled),
+                        Arc::clone(&deny_delete),
+                    )),
+                Form::new("edit")
+                    .subject(Subject::of::<Article>().resolve_using(move |_| {
+                        let selected = editing.load(Ordering::SeqCst);
+                        async move { Article::find_or_fail(selected).await }
+                    }))
+                    .persistence(mapping())
+                    .schema(fields(
+                        Arc::clone(&details_disabled),
+                        Arc::clone(&deny_delete),
+                    )),
+                Form::new("sibling").persistence(mapping()).schema(fields(
+                    Arc::clone(&details_disabled),
+                    Arc::clone(&deny_delete),
+                )),
+                Form::new("data").schema([TextInput::new("headline")]),
+            ])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         app.post(METHODS)
             .json(common::submit_to(
@@ -1897,10 +1920,11 @@ async fn persistent_modal_baselines_belong_to_their_full_surface_path() {
         Action::new("first").modal(outer.clone()),
         Action::new("second").modal(outer),
     ];
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content(actions)])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content(actions)])])
+    .with_migrations(migrations())
+    .create();
     app.scope(async || {
         Article::create()
             .title("Original")
@@ -1965,10 +1989,11 @@ async fn a_mounted_form_reloads_new_related_record_selectors_before_the_next_sav
             .relationship(Article::notes)
             .schema([TextInput::new(Note::body)])]);
     let action = Action::new("edit").modal(Modal::new().close_after_submit(false).schema([editor]));
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([action])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([action])])])
+    .with_migrations(migrations())
+    .create();
     app.scope(async || {
         Article::create()
             .title("Original")
@@ -2088,10 +2113,11 @@ async fn cloning_owned_rows_creates_new_children_through_authorized_writes() {
                             .schema([TextInput::new(Annotation::content)]),
                     )),
             ));
-        let app =
-            common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-                .with_migrations(migrations())
-                .create();
+        let app = common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([form])])])
+        .with_migrations(migrations())
+        .create();
         app.scope(async || {
             let article = Article::create()
                 .title("Original")
@@ -2223,29 +2249,29 @@ async fn persistence_retains_related_row_order_and_rolls_it_back_on_denial() {
         if custom_save {
             policy = policy.save_using(save_note);
         }
-        let app =
-            common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-                Form::new("settings")
-                    .subject(Subject::of::<Article>().resolve_using(move |_| {
-                        let selected = editing.load(Ordering::SeqCst);
-                        async move { Article::find_or_fail(selected).await }
-                    }))
-                    .persistence(mapping())
-                    .schema((
-                        TextInput::new(Article::title),
-                        Repeater::new("notes")
-                            .relationship(Article::notes)
-                            .relationship_persistence(policy)
-                            .order_column(Note::position)
-                            .submit_using(|_, mut value: Value| async move {
-                                value.as_array_mut().expect("submitted items").reverse();
-                                Ok(value)
-                            })
-                            .schema([TextInput::new(Note::body), TextInput::new(Note::position)]),
-                    )),
-            ])])])
-            .with_migrations(migrations())
-            .create();
+        let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new(
+            "settings",
+        )
+        .content([Form::new("settings")
+            .subject(Subject::of::<Article>().resolve_using(move |_| {
+                let selected = editing.load(Ordering::SeqCst);
+                async move { Article::find_or_fail(selected).await }
+            }))
+            .persistence(mapping())
+            .schema((
+                TextInput::new(Article::title),
+                Repeater::new("notes")
+                    .relationship(Article::notes)
+                    .relationship_persistence(policy)
+                    .order_column(Note::position)
+                    .submit_using(|_, mut value: Value| async move {
+                        value.as_array_mut().expect("submitted items").reverse();
+                        Ok(value)
+                    })
+                    .schema([TextInput::new(Note::body), TextInput::new(Note::position)]),
+            ))])])])
+        .with_migrations(migrations())
+        .create();
         app.scope(async || {
             let article = Article::create()
                 .title("Original")
@@ -2350,10 +2376,11 @@ async fn filtered_sibling_repeaters_only_delete_originally_matching_records() {
             .subject(selected_article(&selected))
             .persistence(mapping())
             .schema(fields);
-        let app =
-            common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-                .with_migrations(migrations())
-                .create();
+        let app = common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([form])])])
+        .with_migrations(migrations())
+        .create();
         app.scope(async || {
             let article = Article::create()
                 .title("Original")
@@ -2398,13 +2425,14 @@ async fn a_wrong_model_order_column_is_a_configuration_error() {
             .relationship(Article::notes)
             .order_column(Article::id)
             .schema([TextInput::new(Note::body)])]);
-    let error =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create()
-            .boot()
-            .await
-            .expect_err("wrong model");
+    let error = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create()
+    .boot()
+    .await
+    .expect_err("wrong model");
     assert!(
         error
             .to_string()
@@ -2421,10 +2449,11 @@ async fn persistence_rejects_primary_key_order_columns() {
             .order_column(Note::id)
             .schema([TextInput::new(Note::body)]),
     ));
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create();
     app.scope(async || {
         let article = Article::create()
             .title("Original")
@@ -2453,24 +2482,25 @@ async fn persistence_rejects_primary_key_order_columns() {
 
 #[laravel::test]
 async fn persistence_replaces_values_for_the_same_column_without_running_replaced_callbacks() {
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .persistence(
-                ModelPersistence::<Article>::new()
-                    .authorize_using(|_, _| async { Ok(()) })
-                    .value(Article::owner, |_: Context| async {
-                        Err::<String, _>(laravel::Error::msg("replaced value callback"))
-                    })
-                    .value(Article::title, "Superseded title".to_owned())
-                    .value(Article::owner, "server".to_owned())
-                    .value(Article::title, |_: Context| async {
-                        Ok("Server title".to_owned())
-                    }),
-            )
-            .schema([TextInput::new("headline").attribute(Article::title)]),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .persistence(
+                    ModelPersistence::<Article>::new()
+                        .authorize_using(|_, _| async { Ok(()) })
+                        .value(Article::owner, |_: Context| async {
+                            Err::<String, _>(laravel::Error::msg("replaced value callback"))
+                        })
+                        .value(Article::title, "Superseded title".to_owned())
+                        .value(Article::owner, "server".to_owned())
+                        .value(Article::title, |_: Context| async {
+                            Ok("Server title".to_owned())
+                        }),
+                )
+                .schema([TextInput::new("headline").attribute(Article::title)])])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         app.post(METHODS)
             .json(common::submit(
@@ -2507,8 +2537,9 @@ async fn enclosing_transaction(request: Request, next: Next) -> laravel::Result<
 #[laravel::test]
 async fn a_failed_after_save_hook_does_not_invite_another_insert() {
     for deferred in [false, true] {
-        let mut panel =
-            Panel::new("admin").guest_access(true).pages([Page::new("settings").content([Form::new("settings")
+        let mut panel = Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
                 .persistence(mapping().after_save(|_| async {
                     Err(io::Error::other("private continuation failure").into())
                 }))
@@ -2549,10 +2580,11 @@ async fn a_direct_form_reports_a_failed_after_save_hook_without_rolling_back_the
             Err(InvalidInput::new().with("title", "Already saved.").into())
         }))
         .schema([TextInput::new(Article::title)]);
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create();
     app.post(PAGE)
         .header("X-Filament-Form", "settings")
         .json(json!({"title":"Saved"}))
@@ -2621,23 +2653,24 @@ async fn persistence_defers_continuation_until_the_outermost_commit() {
 
 #[laravel::test]
 async fn persistence_rejects_records_from_another_database_connection() {
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .subject(Subject::of::<Article>().resolve_using(|_| async {
-                Article::query().connection("tenant").first_or_fail().await
-            }))
-            .persistence(
-                ModelPersistence::<Article>::new().authorize_using(|_, _| async { Ok(()) }),
-            )
-            .schema([TextInput::new("headline").attribute(Article::title)]),
-    ])])])
-    .with_config(|config, _| {
-        config.database.connections.insert(
-            "tenant".to_owned(),
-            ConnectionConfig::new("sqlite::memory:"),
-        );
-    })
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .subject(Subject::of::<Article>().resolve_using(|_| async {
+                    Article::query().connection("tenant").first_or_fail().await
+                }))
+                .persistence(
+                    ModelPersistence::<Article>::new().authorize_using(|_, _| async { Ok(()) }),
+                )
+                .schema([TextInput::new("headline").attribute(Article::title)])])])])
+        .with_config(|config, _| {
+            config.database.connections.insert(
+                "tenant".to_owned(),
+                ConnectionConfig::new("sqlite::memory:"),
+            );
+        })
+        .create();
     app.scope(async || {
         db::connection("tenant")
             .expect("tenant connection")
@@ -2678,31 +2711,40 @@ async fn native_field_constructors_infer_typed_attributes_and_fill_without_submi
     let selected = Arc::new(AtomicU64::new(0));
     let editing = Arc::clone(&selected);
     let options = Arc::clone(&selected);
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("edit")
-            .subject(Subject::of::<Article>().resolve_using(move |_| {
-                let selected = editing.load(Ordering::SeqCst);
-                async move { Article::find_or_fail(selected).await }
-            }))
-            .persistence(
-                ModelPersistence::<Article>::new().authorize_using(|_, _| async { Ok(()) }),
-            )
-            .schema([Section::new("Editor").state_path("editor").schema((
-                ApplicationField::new(Article::title),
-                TextInput::new(Article::owner).submitted(false),
-            ))]),
-        Form::new("note")
-            .persistence(ModelPersistence::<Note>::new().authorize_using(|_, _| async { Ok(()) }))
-            .schema((
-                Select::new(Note::article_id).options(move |_: Context| {
-                    let selected = options.load(Ordering::SeqCst);
-                    async move { Ok(vec![SelectOption::new(selected.to_string(), "Article")]) }
-                }),
-                TextInput::new(Note::body),
-            )),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([
+                Form::new("edit")
+                    .subject(Subject::of::<Article>().resolve_using(move |_| {
+                        let selected = editing.load(Ordering::SeqCst);
+                        async move { Article::find_or_fail(selected).await }
+                    }))
+                    .persistence(
+                        ModelPersistence::<Article>::new().authorize_using(|_, _| async { Ok(()) }),
+                    )
+                    .schema([Section::new("Editor").state_path("editor").schema((
+                        ApplicationField::new(Article::title),
+                        TextInput::new(Article::owner).submitted(false),
+                    ))]),
+                Form::new("note")
+                    .persistence(
+                        ModelPersistence::<Note>::new().authorize_using(|_, _| async { Ok(()) }),
+                    )
+                    .schema(
+                        (
+                            Select::new(Note::article_id).options(move |_: Context| {
+                                let selected = options.load(Ordering::SeqCst);
+                                async move {
+                                    Ok(vec![SelectOption::new(selected.to_string(), "Article")])
+                                }
+                            }),
+                            TextInput::new(Note::body),
+                        ),
+                    ),
+            ])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         let article = Article::create()
             .title("Original")
@@ -2743,47 +2785,50 @@ async fn native_field_constructors_infer_typed_attributes_and_fill_without_submi
 async fn persistence_freezes_the_validated_dynamic_schema_before_projection_and_transforms() {
     let requested = Arc::new(AtomicBool::new(false));
     let resolving = Arc::clone(&requested);
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings").persistence(mapping()).schema((
-            TextInput::new("driver").submitted(false),
-            TextInput::new("mode").submit_using(|_, _| async { Ok(json!("hidden")) }),
-            Section::new("Dynamic").schema(move |context: Context| {
-                assert!(
-                    resolving.load(Ordering::SeqCst),
-                    "schemas must not run at startup"
-                );
-                async move {
-                    Ok(
-                        if context.get_string("driver").as_deref() == Some("shown")
-                            && context.get_string("mode").as_deref() == Some("shown")
-                        {
-                            vec![TextInput::new(Article::title).required(true)]
-                        } else {
-                            Vec::new()
-                        },
-                    )
-                }
-            }),
-            Repeater::new("notes").relationship(Article::notes).schema((
-                TextInput::new("driver").submitted(false),
-                Section::new("Per item").schema(|context: Context| async move {
-                    context.subject::<Note>()?;
-                    context.parent_subject::<Article>()?;
-                    Ok(
-                        if context.get_string("driver").as_deref() == Some("alias") {
-                            [TextInput::new("caption")
-                                .attribute(Note::body)
-                                .required(true)]
-                        } else {
-                            [TextInput::new(Note::body).required(true)]
-                        },
-                    )
-                }),
-            )),
-        )),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .persistence(mapping())
+                .schema((
+                    TextInput::new("driver").submitted(false),
+                    TextInput::new("mode").submit_using(|_, _| async { Ok(json!("hidden")) }),
+                    Section::new("Dynamic").schema(move |context: Context| {
+                        assert!(
+                            resolving.load(Ordering::SeqCst),
+                            "schemas must not run at startup"
+                        );
+                        async move {
+                            Ok(
+                                if context.get_string("driver").as_deref() == Some("shown")
+                                    && context.get_string("mode").as_deref() == Some("shown")
+                                {
+                                    vec![TextInput::new(Article::title).required(true)]
+                                } else {
+                                    Vec::new()
+                                },
+                            )
+                        }
+                    }),
+                    Repeater::new("notes").relationship(Article::notes).schema((
+                        TextInput::new("driver").submitted(false),
+                        Section::new("Per item").schema(|context: Context| async move {
+                            context.subject::<Note>()?;
+                            context.parent_subject::<Article>()?;
+                            Ok(
+                                if context.get_string("driver").as_deref() == Some("alias") {
+                                    [TextInput::new("caption")
+                                        .attribute(Note::body)
+                                        .required(true)]
+                                } else {
+                                    [TextInput::new(Note::body).required(true)]
+                                },
+                            )
+                        }),
+                    )),
+                ))])])])
+        .with_migrations(migrations())
+        .create();
     requested.store(true, Ordering::SeqCst);
     app.scope(async || {
         app.post(METHODS).json(common::submit(json!({
@@ -2839,25 +2884,26 @@ fn dynamic_notes(policy: Arc<AtomicBool>) -> Section {
 #[laravel::test]
 async fn revealing_an_owned_collection_loads_stored_rows_and_only_an_explicit_list_replaces_them() {
     let deny = Arc::new(AtomicBool::new(false));
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .protect_against_conflicts(true)
-            .subject(
-                Subject::of::<Article>()
-                    .resolve_using(|_| async { Article::query().first_or_fail().await }),
-            )
-            .persistence(mapping())
-            .schema((
-                TextInput::new(Article::title),
-                TextInput::new("mode")
-                    .default("hide")
-                    .live(true)
-                    .submitted(false),
-                dynamic_notes(Arc::clone(&deny)),
-            )),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .protect_against_conflicts(true)
+                .subject(
+                    Subject::of::<Article>()
+                        .resolve_using(|_| async { Article::query().first_or_fail().await }),
+                )
+                .persistence(mapping())
+                .schema((
+                    TextInput::new(Article::title),
+                    TextInput::new("mode")
+                        .default("hide")
+                        .live(true)
+                        .submitted(false),
+                    dynamic_notes(Arc::clone(&deny)),
+                ))])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         let article = Article::create()
             .title("Original")
@@ -2966,19 +3012,19 @@ async fn a_helper_sharing_a_repeater_path_keeps_the_owned_rows_in_either_order()
                 vec![mapped, helper]
             })
         });
-        let app =
-            common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-                Form::new("settings")
-                    .subject(
-                        Subject::of::<Article>()
-                            .resolve_using(|_| async { Article::query().first_or_fail().await }),
-                    )
-                    .persistence(mapping())
-                    .protect_against_conflicts(true)
-                    .schema((TextInput::new("mode").live(true).submitted(false), editor)),
-            ])])])
-            .with_migrations(migrations())
-            .create();
+        let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new(
+            "settings",
+        )
+        .content([Form::new("settings")
+            .subject(
+                Subject::of::<Article>()
+                    .resolve_using(|_| async { Article::query().first_or_fail().await }),
+            )
+            .persistence(mapping())
+            .protect_against_conflicts(true)
+            .schema((TextInput::new("mode").live(true).submitted(false), editor))])])])
+        .with_migrations(migrations())
+        .create();
         app.scope(async || {
             let article = Article::create().title("Original").owner("server").await.expect("article");
             let note = article.notes().create().body("Saved").await.expect("note");
@@ -3058,8 +3104,9 @@ fn hook_reveal_app(placement: HiddenHelper) -> Application {
         HiddenHelper::After => fields.insert(2, helper.into()),
         HiddenHelper::Absent => {}
     }
-    common::configure([
-        Panel::new("admin").guest_access(true).pages([Page::new("settings").content([Form::new("settings")
+    common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([Form::new("settings")
             .max_items_for_processing(1)
             .protect_against_conflicts(true)
             .subject(
@@ -3067,8 +3114,7 @@ fn hook_reveal_app(placement: HiddenHelper) -> Application {
                     .resolve_using(|_| async { Article::query().first_or_fail().await }),
             )
             .persistence(mapping())
-            .schema(fields)])]),
-    ])
+            .schema(fields)])])])
     .with_migrations(migrations())
     .create()
 }
@@ -3212,9 +3258,11 @@ fn partial_write_app() -> Application {
         .persistence(mapping())
         .protect_against_conflicts(true)
         .schema((TextInput::new("mode").submitted(false), trigger, editor));
-    common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-        .with_migrations(migrations())
-        .create()
+    common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create()
 }
 
 #[laravel::test]
@@ -3370,10 +3418,11 @@ async fn an_action_revealing_a_relationship_keeps_loaded_rows_instead_of_a_popul
             editor,
             reveal,
         ));
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create();
     app.scope(async || {
         let article = Article::create().title("Original").owner("server").await.expect("article");
         let note = article.notes().create().body("Saved").await.expect("note");
@@ -3519,30 +3568,31 @@ async fn protected_attributes_use_the_owned_record_even_when_a_layout_changes_th
     let notes = Repeater::new("notes")
         .relationship(Article::notes)
         .schema([Section::new("Wrapper").subject(other).schema([body])]);
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .subject(Subject::of::<Article>().resolve_using(|_| async {
-                Article::query()
-                    .filter(Article::title.eq("Original"))
-                    .first_or_fail()
-                    .await
-            }))
-            .persistence(mapping())
-            .schema((
-                TextInput::new("mode").live(true).submitted(false),
-                Section::new("Editor").schema(move |context: Context| {
-                    let notes = notes.clone();
-                    async move {
-                        if context.get_string("mode").as_deref() != Some("show") {
-                            return Ok(Vec::new());
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .subject(Subject::of::<Article>().resolve_using(|_| async {
+                    Article::query()
+                        .filter(Article::title.eq("Original"))
+                        .first_or_fail()
+                        .await
+                }))
+                .persistence(mapping())
+                .schema((
+                    TextInput::new("mode").live(true).submitted(false),
+                    Section::new("Editor").schema(move |context: Context| {
+                        let notes = notes.clone();
+                        async move {
+                            if context.get_string("mode").as_deref() != Some("show") {
+                                return Ok(Vec::new());
+                            }
+                            Ok(vec![Component::from(notes)])
                         }
-                        Ok(vec![Component::from(notes)])
-                    }
-                }),
-            )),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+                    }),
+                ))])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         let article = Article::create().title("Original").owner("server").await.expect("article");
         let note = article.notes().create().body("Saved").await.expect("note");
@@ -3564,24 +3614,25 @@ async fn protected_attributes_use_the_owned_record_even_when_a_layout_changes_th
 
 #[laravel::test]
 async fn malformed_collection_keys_never_turn_into_a_request_to_delete_stored_rows() {
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .subject(
-                Subject::of::<Article>()
-                    .resolve_using(|_| async { Article::query().first_or_fail().await }),
-            )
-            .persistence(mapping())
-            .schema([
-                Repeater::new("notes")
-                    .relationship(Article::notes)
-                    .schema([TextInput::new(Note::body)]),
-                Repeater::new("helpers")
-                    .schema([TextInput::new("name")])
-                    .submitted(false),
-            ]),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .subject(
+                    Subject::of::<Article>()
+                        .resolve_using(|_| async { Article::query().first_or_fail().await }),
+                )
+                .persistence(mapping())
+                .schema([
+                    Repeater::new("notes")
+                        .relationship(Article::notes)
+                        .schema([TextInput::new(Note::body)]),
+                    Repeater::new("helpers")
+                        .schema([TextInput::new("name")])
+                        .submitted(false),
+                ])])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         let article = Article::create()
             .title("Original")
@@ -3624,33 +3675,35 @@ async fn malformed_collection_keys_never_turn_into_a_request_to_delete_stored_ro
 
 #[laravel::test]
 async fn revealing_a_nested_collection_keeps_edits_and_loads_only_missing_rows_for_each_parent() {
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .protect_against_conflicts(true)
-            .subject(
-                Subject::of::<Article>()
-                    .resolve_using(|_| async { Article::query().first_or_fail().await }),
-            )
-            .persistence(mapping())
-            .schema([Repeater::new("notes").relationship(Article::notes).schema(
-                |context: Context| async move {
-                    let mut fields = vec![Component::from(TextInput::new(Note::body).live(true))];
-                    if context.get_string("body").as_deref() == Some("Edited") {
-                        fields.push(
-                            Section::new("Notes")
-                                .subject(Subject::of::<String>())
-                                .schema([Repeater::new("annotations")
-                                    .relationship(Note::annotations)
-                                    .schema([TextInput::new(Annotation::content)])])
-                                .into(),
-                        );
-                    }
-                    Ok(fields)
-                },
-            )]),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .protect_against_conflicts(true)
+                .subject(
+                    Subject::of::<Article>()
+                        .resolve_using(|_| async { Article::query().first_or_fail().await }),
+                )
+                .persistence(mapping())
+                .schema([Repeater::new("notes").relationship(Article::notes).schema(
+                    |context: Context| async move {
+                        let mut fields =
+                            vec![Component::from(TextInput::new(Note::body).live(true))];
+                        if context.get_string("body").as_deref() == Some("Edited") {
+                            fields.push(
+                                Section::new("Notes")
+                                    .subject(Subject::of::<String>())
+                                    .schema([Repeater::new("annotations")
+                                        .relationship(Note::annotations)
+                                        .schema([TextInput::new(Annotation::content)])])
+                                    .into(),
+                            );
+                        }
+                        Ok(fields)
+                    },
+                )])])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         let article = Article::create().title("Original").owner("server").await.expect("article");
         let first = article.notes().create().body("First").await.expect("first");
@@ -3675,32 +3728,33 @@ async fn revealing_a_nested_collection_keeps_edits_and_loads_only_missing_rows_f
 
 #[laravel::test]
 async fn deleting_an_item_deletes_the_children_its_nested_relationship_query_filters_out() {
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .protect_against_conflicts(true)
-            .subject(
-                Subject::of::<Article>()
-                    .resolve_using(|_| async { Article::query().first_or_fail().await }),
-            )
-            .persistence(mapping())
-            .schema(
-                [Repeater::new("notes").relationship(Article::notes).schema([
-                    Component::from(TextInput::new(Note::body)),
-                    Repeater::new("annotations")
-                        .relationship(Note::annotations)
-                        .deletable(false)
-                        .relationship_persistence(
-                            ModelPersistence::<Annotation>::new().modify_query_using(|query| {
-                                query.filter(Annotation::content.ne("hidden"))
-                            }),
-                        )
-                        .schema([TextInput::new(Annotation::content)])
-                        .into(),
-                ])],
-            ),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .protect_against_conflicts(true)
+                .subject(
+                    Subject::of::<Article>()
+                        .resolve_using(|_| async { Article::query().first_or_fail().await }),
+                )
+                .persistence(mapping())
+                .schema(
+                    [Repeater::new("notes").relationship(Article::notes).schema([
+                        Component::from(TextInput::new(Note::body)),
+                        Repeater::new("annotations")
+                            .relationship(Note::annotations)
+                            .deletable(false)
+                            .relationship_persistence(
+                                ModelPersistence::<Annotation>::new().modify_query_using(|query| {
+                                    query.filter(Annotation::content.ne("hidden"))
+                                }),
+                            )
+                            .schema([TextInput::new(Annotation::content)])
+                            .into(),
+                    ])],
+                )])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         let article = Article::create()
             .title("Original")
@@ -3806,10 +3860,11 @@ async fn reopening_a_nested_collection_keeps_drafts_only_for_the_same_parent_rec
         )
         .persistence(mapping())
         .schema((TextInput::new("mode").submitted(false), target, notes));
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create();
     app.scope(async || {
         let article = Article::create().title("Original").owner("server").await.expect("article");
         let first = article.notes().create().body("First").await.expect("first");
@@ -3872,10 +3927,11 @@ async fn writing_a_nested_leaf_after_replacing_a_row_keeps_the_selected_records_
         .persistence(mapping())
         .protect_against_conflicts(true)
         .schema((TextInput::new("mode").submitted(false), target, editor));
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create();
     app.scope(async || {
         let article = Article::create().title("Original").owner("server").await.expect("article");
         let first = article.notes().create().body("First").await.expect("first");
@@ -3926,44 +3982,45 @@ async fn writing_a_nested_leaf_after_replacing_a_row_keeps_the_selected_records_
 async fn related_dynamic_schemas_keep_root_helpers_and_original_item_contexts() {
     let selected = Arc::new(AtomicU64::new(0));
     let editing = Arc::clone(&selected);
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .subject(Subject::of::<Article>().resolve_using(move |_| {
-                let selected = editing.load(Ordering::SeqCst);
-                async move { Article::find_or_fail(selected).await }
-            }))
-            .persistence(mapping())
-            .schema((
-                TextInput::new("mode").default("shown").submitted(false),
-                Repeater::new("notes").relationship(Article::notes).schema(
-                    |context: Context| async move {
-                        let record = context.subject::<Note>()?;
-                        assert!(
-                            record.is_some(),
-                            "existing selectors establish the child context"
-                        );
-                        context
-                            .parent_subject::<Article>()?
-                            .expect("owning article");
-                        let mut components = vec![Component::from(
-                            TextInput::new("driver").default("native").submitted(false),
-                        )];
-                        if context.get_string("../../mode").as_deref() == Some("shown") {
-                            let field = if context.get_string("driver").as_deref() == Some("alias")
-                            {
-                                TextInput::new("caption").attribute(Note::body)
-                            } else {
-                                TextInput::new(Note::body)
-                            };
-                            components.push(field.required(true).into());
-                        }
-                        Ok(components)
-                    },
-                ),
-            )),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .subject(Subject::of::<Article>().resolve_using(move |_| {
+                    let selected = editing.load(Ordering::SeqCst);
+                    async move { Article::find_or_fail(selected).await }
+                }))
+                .persistence(mapping())
+                .schema((
+                    TextInput::new("mode").default("shown").submitted(false),
+                    Repeater::new("notes").relationship(Article::notes).schema(
+                        |context: Context| async move {
+                            let record = context.subject::<Note>()?;
+                            assert!(
+                                record.is_some(),
+                                "existing selectors establish the child context"
+                            );
+                            context
+                                .parent_subject::<Article>()?
+                                .expect("owning article");
+                            let mut components = vec![Component::from(
+                                TextInput::new("driver").default("native").submitted(false),
+                            )];
+                            if context.get_string("../../mode").as_deref() == Some("shown") {
+                                let field =
+                                    if context.get_string("driver").as_deref() == Some("alias") {
+                                        TextInput::new("caption").attribute(Note::body)
+                                    } else {
+                                        TextInput::new(Note::body)
+                                    };
+                                components.push(field.required(true).into());
+                            }
+                            Ok(components)
+                        },
+                    ),
+                ))])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         let article = Article::create()
             .title("Original")
@@ -4075,29 +4132,30 @@ async fn omitted_items_reconstruct_native_values_and_defaults_before_recursive_d
                 }
             }),
     ));
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .subject(Subject::of::<Article>().resolve_using(move |_| {
-                let selected = editing.load(Ordering::SeqCst);
-                async move { Article::find_or_fail(selected).await }
-            }))
-            .persistence(mapping())
-            .protect_against_conflicts(true)
-            .schema((
-                TextInput::new(Article::title),
-                TextInput::new("mode").default("shown").submitted(false),
-                Repeater::new("notes").relationship(Article::notes).schema(
-                    move |context: Context| {
-                        assert!(context.item_key().is_some());
-                        assert_eq!(context.item_index(), Some(0));
-                        let item = item.clone();
-                        async move { Ok(item) }
-                    },
-                ),
-            )),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .subject(Subject::of::<Article>().resolve_using(move |_| {
+                    let selected = editing.load(Ordering::SeqCst);
+                    async move { Article::find_or_fail(selected).await }
+                }))
+                .persistence(mapping())
+                .protect_against_conflicts(true)
+                .schema((
+                    TextInput::new(Article::title),
+                    TextInput::new("mode").default("shown").submitted(false),
+                    Repeater::new("notes").relationship(Article::notes).schema(
+                        move |context: Context| {
+                            assert!(context.item_key().is_some());
+                            assert_eq!(context.item_index(), Some(0));
+                            let item = item.clone();
+                            async move { Ok(item) }
+                        },
+                    ),
+                ))])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         let article = Article::create()
             .title("Original")
@@ -4178,28 +4236,29 @@ async fn omitted_items_reconstruct_native_values_and_defaults_before_recursive_d
 async fn repeater_delete_guards_use_the_related_record_and_parent_for_rendering_and_methods() {
     let selected = Arc::new(AtomicU64::new(0));
     let editing = Arc::clone(&selected);
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .subject(Subject::of::<Article>().resolve_using(move |_| {
-                let selected = editing.load(Ordering::SeqCst);
-                async move { Article::find_or_fail(selected).await }
-            }))
-            .persistence(mapping())
-            .schema([Repeater::new("notes")
-                .relationship(Article::notes)
-                .deletable(|context: Context| async move {
-                    let record = context.subject::<Note>()?.expect("related note");
-                    let parent = context
-                        .parent_subject::<Article>()?
-                        .expect("owning article");
-                    assert_eq!(record.article_id, parent.id);
-                    assert_eq!(parent.title, "Article");
-                    Ok(record.body != "Locked")
-                })
-                .schema([TextInput::new(Note::body)])]),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .subject(Subject::of::<Article>().resolve_using(move |_| {
+                    let selected = editing.load(Ordering::SeqCst);
+                    async move { Article::find_or_fail(selected).await }
+                }))
+                .persistence(mapping())
+                .schema([Repeater::new("notes")
+                    .relationship(Article::notes)
+                    .deletable(|context: Context| async move {
+                        let record = context.subject::<Note>()?.expect("related note");
+                        let parent = context
+                            .parent_subject::<Article>()?
+                            .expect("owning article");
+                        assert_eq!(record.article_id, parent.id);
+                        assert_eq!(parent.title, "Article");
+                        Ok(record.body != "Locked")
+                    })
+                    .schema([TextInput::new(Note::body)])])])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         let article = Article::create()
             .title("Article")
@@ -4269,21 +4328,22 @@ async fn repeater_delete_guards_use_the_related_record_and_parent_for_rendering_
 async fn saving_rejects_dropping_an_item_deletable_protects_or_reordering_past_reorderable_false() {
     let selected = Arc::new(AtomicU64::new(0));
     let editing = Arc::clone(&selected);
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .subject(selected_article(&editing))
-            .persistence(mapping())
-            .schema([Repeater::new("notes")
-                .relationship(Article::notes)
-                .order_column(Note::position)
-                .deletable(
-                    |context: Context| async move { Ok(context.get("body") != json!("locked")) },
-                )
-                .reorderable(false)
-                .schema([TextInput::new(Note::body)])]),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .subject(selected_article(&editing))
+                .persistence(mapping())
+                .schema([Repeater::new("notes")
+                    .relationship(Article::notes)
+                    .order_column(Note::position)
+                    .deletable(|context: Context| async move {
+                        Ok(context.get("body") != json!("locked"))
+                    })
+                    .reorderable(false)
+                    .schema([TextInput::new(Note::body)])])])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         let article = Article::create()
             .title("Article")
@@ -4344,21 +4404,24 @@ async fn saving_rejects_dropping_an_item_deletable_protects_or_reordering_past_r
 
 #[laravel::test]
 async fn collection_transforms_can_reorder_items_with_dynamic_schemas() {
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings").persistence(mapping()).schema((
-            TextInput::new(Article::title),
-            Repeater::new("notes")
-                .relationship(Article::notes)
-                .schema([Section::new("Dynamic")
-                    .schema(|_: Context| async { Ok([TextInput::new(Note::body)]) })])
-                .submit_using(|_, mut value: Value| async move {
-                    value.as_array_mut().expect("submitted items").reverse();
-                    Ok(value)
-                }),
-        )),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .persistence(mapping())
+                .schema((
+                    TextInput::new(Article::title),
+                    Repeater::new("notes")
+                        .relationship(Article::notes)
+                        .schema([Section::new("Dynamic")
+                            .schema(|_: Context| async { Ok([TextInput::new(Note::body)]) })])
+                        .submit_using(|_, mut value: Value| async move {
+                            value.as_array_mut().expect("submitted items").reverse();
+                            Ok(value)
+                        }),
+                ))])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         app.post(METHODS)
             .json(common::submit(json!({
@@ -4383,34 +4446,35 @@ async fn collection_transforms_can_reorder_items_with_dynamic_schemas() {
 async fn transform_created_item_schemas_receive_their_own_key_and_submitted_index() {
     let selected = Arc::new(AtomicU64::new(0));
     let editing = Arc::clone(&selected);
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .subject(Subject::of::<Article>().resolve_using(move |_| {
-                let selected = editing.load(Ordering::SeqCst);
-                async move { Article::find_or_fail(selected).await }
-            }))
-            .persistence(mapping())
-            .schema([Repeater::new("notes")
-                .relationship(Article::notes)
-                .schema(|context: Context| async move {
-                    assert!(context.item_key().is_some());
-                    let name = if context.item_index() == Some(1) {
-                        "second"
-                    } else {
-                        "first"
-                    };
-                    Ok([TextInput::new(name).attribute(Note::body)])
-                })
-                .submit_using(|_, mut value: Value| async move {
-                    value
-                        .as_array_mut()
-                        .expect("submitted items")
-                        .push(json!({"second": "Created"}));
-                    Ok(value)
-                })]),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .subject(Subject::of::<Article>().resolve_using(move |_| {
+                    let selected = editing.load(Ordering::SeqCst);
+                    async move { Article::find_or_fail(selected).await }
+                }))
+                .persistence(mapping())
+                .schema([Repeater::new("notes")
+                    .relationship(Article::notes)
+                    .schema(|context: Context| async move {
+                        assert!(context.item_key().is_some());
+                        let name = if context.item_index() == Some(1) {
+                            "second"
+                        } else {
+                            "first"
+                        };
+                        Ok([TextInput::new(name).attribute(Note::body)])
+                    })
+                    .submit_using(|_, mut value: Value| async move {
+                        value
+                            .as_array_mut()
+                            .expect("submitted items")
+                            .push(json!({"second": "Created"}));
+                        Ok(value)
+                    })])])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         let article = Article::create()
             .title("Original")
@@ -4464,10 +4528,11 @@ async fn hidden_relationship_transforms_require_field_opt_ins_for_created_items(
     let form = Form::new("settings")
         .persistence(mapping())
         .schema((TextInput::new(Article::title), notes));
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create();
 
     app.scope(async || {
         app.post(METHODS)
@@ -4486,56 +4551,58 @@ async fn transform_created_items_never_borrow_an_existing_records_dynamic_schema
     let selected = Arc::new(AtomicU64::new(0));
     let creation_count = Arc::new(AtomicU64::new(0));
     let authorizing = Arc::clone(&creation_count);
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .subject(selected_article(&selected))
-            .persistence(mapping())
-            .schema((
-                TextInput::new("mode").default("shown").submitted(false),
-                Repeater::new("notes")
-                    .relationship(Article::notes)
-                    .relationship_persistence(ModelPersistence::<Note>::new().authorize_using(
-                        move |context: Context, operation| {
-                            let creates = Arc::clone(&authorizing);
-                            async move {
-                                context
-                                    .parent_subject::<Article>()?
-                                    .expect("owning article");
-                                if operation == Operation::Create {
-                                    assert!(context.subject::<Note>()?.is_none());
-                                    creates.fetch_add(1, Ordering::SeqCst);
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .subject(selected_article(&selected))
+                .persistence(mapping())
+                .schema((
+                    TextInput::new("mode").default("shown").submitted(false),
+                    Repeater::new("notes")
+                        .relationship(Article::notes)
+                        .relationship_persistence(ModelPersistence::<Note>::new().authorize_using(
+                            move |context: Context, operation| {
+                                let creates = Arc::clone(&authorizing);
+                                async move {
+                                    context
+                                        .parent_subject::<Article>()?
+                                        .expect("owning article");
+                                    if operation == Operation::Create {
+                                        assert!(context.subject::<Note>()?.is_none());
+                                        creates.fetch_add(1, Ordering::SeqCst);
+                                    }
+                                    Ok(())
                                 }
-                                Ok(())
-                            }
-                        },
-                    ))
-                    .schema((
-                        TextInput::new("kind").default("plain").submitted(false),
-                        Section::new("Dynamic").schema(|context: Context| async move {
-                            if context.get_string("../../mode").as_deref() != Some("shown") {
-                                return Ok(Vec::new());
-                            }
-                            let field = if context.get_string("kind").as_deref() == Some("alt") {
-                                TextInput::new("note").attribute(Note::body)
-                            } else {
-                                TextInput::new(Note::body)
-                            };
-                            Ok(vec![field])
-                        }),
-                    ))
-                    .submit_using(|_, mut value: Value| async move {
-                        value.as_array_mut().expect("submitted items").insert(
-                            0,
-                            json!({
-                                "_record": null, "body": "Plain", "note": "Injected"
+                            },
+                        ))
+                        .schema((
+                            TextInput::new("kind").default("plain").submitted(false),
+                            Section::new("Dynamic").schema(|context: Context| async move {
+                                if context.get_string("../../mode").as_deref() != Some("shown") {
+                                    return Ok(Vec::new());
+                                }
+                                let field = if context.get_string("kind").as_deref() == Some("alt")
+                                {
+                                    TextInput::new("note").attribute(Note::body)
+                                } else {
+                                    TextInput::new(Note::body)
+                                };
+                                Ok(vec![field])
                             }),
-                        );
-                        Ok(value)
-                    }),
-            )),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+                        ))
+                        .submit_using(|_, mut value: Value| async move {
+                            value.as_array_mut().expect("submitted items").insert(
+                                0,
+                                json!({
+                                    "_record": null, "body": "Plain", "note": "Injected"
+                                }),
+                            );
+                            Ok(value)
+                        }),
+                ))])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         let article = Article::create()
             .title("Original")
@@ -4579,25 +4646,26 @@ async fn transform_created_items_never_borrow_an_existing_records_dynamic_schema
 async fn string_only_helpers_do_not_make_an_unsubmitted_native_attribute_writable() {
     let selected = Arc::new(AtomicU64::new(0));
     let editing = Arc::clone(&selected);
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .subject(Subject::of::<Article>().resolve_using(move |_| {
-                let selected = editing.load(Ordering::SeqCst);
-                async move { Article::find_or_fail(selected).await }
-            }))
-            .persistence(
-                ModelPersistence::<Article>::new().authorize_using(|_, _| async { Ok(()) }),
-            )
-            .schema([
-                TextInput::new(Article::title),
-                TextInput::new(Article::owner)
-                    .key("loaded-owner")
-                    .submitted(false),
-                TextInput::new("owner").key("helper-owner"),
-            ]),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .subject(Subject::of::<Article>().resolve_using(move |_| {
+                    let selected = editing.load(Ordering::SeqCst);
+                    async move { Article::find_or_fail(selected).await }
+                }))
+                .persistence(
+                    ModelPersistence::<Article>::new().authorize_using(|_, _| async { Ok(()) }),
+                )
+                .schema([
+                    TextInput::new(Article::title),
+                    TextInput::new(Article::owner)
+                        .key("loaded-owner")
+                        .submitted(false),
+                    TextInput::new("owner").key("helper-owner"),
+                ])])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         let article = Article::create()
             .title("Original")
@@ -4628,20 +4696,21 @@ async fn string_only_helpers_do_not_make_an_unsubmitted_native_attribute_writabl
 async fn primary_keys_can_fill_when_the_field_is_not_submitted() {
     let selected = Arc::new(AtomicU64::new(0));
     let editing = Arc::clone(&selected);
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .subject(Subject::of::<Article>().resolve_using(move |_| {
-                let selected = editing.load(Ordering::SeqCst);
-                async move { Article::find_or_fail(selected).await }
-            }))
-            .persistence(mapping())
-            .schema([
-                TextInput::new(Article::id).submitted(false),
-                TextInput::new(Article::title),
-            ]),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .subject(Subject::of::<Article>().resolve_using(move |_| {
+                    let selected = editing.load(Ordering::SeqCst);
+                    async move { Article::find_or_fail(selected).await }
+                }))
+                .persistence(mapping())
+                .schema([
+                    TextInput::new(Article::id).submitted(false),
+                    TextInput::new(Article::title),
+                ])])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         let article = Article::create()
             .title("Original")
@@ -4673,22 +4742,23 @@ async fn primary_keys_can_fill_when_the_field_is_not_submitted() {
 
 #[laravel::test]
 async fn relationships_beneath_plain_collections_fail_before_subject_or_writing() {
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .persistence(mapping())
-            .schema([
-                Repeater::new("groups").schema([Section::new("Dynamic").schema(
-                    |_: Context| async {
-                        Ok([Section::new("Details")
-                            .state_path("details")
-                            .relationship(Article::details)
-                            .schema([TextInput::new(Details::summary)])])
-                    },
-                )]),
-            ]),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .persistence(mapping())
+                .schema([
+                    Repeater::new("groups").schema([Section::new("Dynamic").schema(
+                        |_: Context| async {
+                            Ok([Section::new("Details")
+                                .state_path("details")
+                                .relationship(Article::details)
+                                .schema([TextInput::new(Details::summary)])])
+                        },
+                    )]),
+                ])])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         app.post(METHODS)
             .json(common::submit(json!({
@@ -4708,8 +4778,10 @@ async fn persistence_rejects_wrong_model_columns_and_primary_key_writes() {
         TextInput::new(Details::summary),
         TextInput::new(Article::id),
     ] {
-        let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings")
-            .content([Form::new("settings").persistence(mapping()).schema([field])])])])
+        let app = common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings")
+                .content([Form::new("settings").persistence(mapping()).schema([field])])])])
         .with_migrations(migrations())
         .create();
         app.scope(async || {
@@ -4800,21 +4872,21 @@ async fn unique_ignores_the_record_that_its_settings_choose() {
         let selected = Arc::new(AtomicU64::new(0));
         let editing = Arc::clone(&selected);
         let taken_id = Arc::new(AtomicU64::new(0));
-        let app =
-            common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-                Form::new("settings")
-                    .subject(Subject::of::<Article>().resolve_using(move |_| {
-                        let selected = editing.load(Ordering::SeqCst);
-                        async move { Article::find_or_fail(selected).await }
-                    }))
-                    .persistence(mapping())
-                    .schema([configure(
-                        TextInput::new(Article::title),
-                        Arc::clone(&taken_id),
-                    )]),
-            ])])])
-            .with_migrations(migrations())
-            .create();
+        let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new(
+            "settings",
+        )
+        .content([Form::new("settings")
+            .subject(Subject::of::<Article>().resolve_using(move |_| {
+                let selected = editing.load(Ordering::SeqCst);
+                async move { Article::find_or_fail(selected).await }
+            }))
+            .persistence(mapping())
+            .schema([configure(
+                TextInput::new(Article::title),
+                Arc::clone(&taken_id),
+            )])])])])
+        .with_migrations(migrations())
+        .create();
         app.scope(async || {
             let taken = Article::create()
                 .title("Taken")
@@ -4851,15 +4923,18 @@ async fn unique_ignores_the_record_that_its_settings_choose() {
 
 #[laravel::test]
 async fn unique_rejects_an_ignorable_of_another_model() {
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .persistence(mapping())
-            .schema([TextInput::new(Article::title)
-                .unique(Article::title)
-                .unique_ignorable(|_context: Context| async move { Ok(None::<Details>) })]),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .persistence(mapping())
+                .schema([TextInput::new(Article::title)
+                    .unique(Article::title)
+                    .unique_ignorable(
+                        |_context: Context| async move { Ok(None::<Details>) },
+                    )])])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         app.post(METHODS)
             .json(common::submit(json!({ "title": "New" })))
@@ -4947,27 +5022,28 @@ async fn relationship_hooks_mutate_data_and_filter_records_for_a_repeater_and_a_
         })
         .after_create(log("created"));
     let selected = Arc::new(AtomicU64::new(0));
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .subject(selected_article(&selected))
-            .persistence(mapping())
-            .schema([
-                Component::from(TextInput::new(Article::title)),
-                Repeater::new("notes")
-                    .relationship(Article::notes)
-                    .relationship_persistence(notes)
-                    .schema([TextInput::new(Note::body)])
-                    .into(),
-                Section::new("Details")
-                    .key("details")
-                    .relationship(Article::details)
-                    .relationship_persistence(details)
-                    .schema([TextInput::new(Details::summary)])
-                    .into(),
-            ]),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .subject(selected_article(&selected))
+                .persistence(mapping())
+                .schema([
+                    Component::from(TextInput::new(Article::title)),
+                    Repeater::new("notes")
+                        .relationship(Article::notes)
+                        .relationship_persistence(notes)
+                        .schema([TextInput::new(Note::body)])
+                        .into(),
+                    Section::new("Details")
+                        .key("details")
+                        .relationship(Article::details)
+                        .relationship_persistence(details)
+                        .schema([TextInput::new(Details::summary)])
+                        .into(),
+                ])])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         let article = Article::create()
             .title("Original")
@@ -5097,10 +5173,11 @@ async fn a_failed_hook_or_later_denial_rolls_back_writes_and_hooks_without_runni
                     .relationship_persistence(policy)
                     .schema([TextInput::new(Note::body)]),
             ));
-        let app =
-            common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-                .with_migrations(migrations())
-                .create();
+        let app = common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([form])])])
+        .with_migrations(migrations())
+        .create();
         app.scope(async || {
             let article = Article::create()
                 .title("Original")

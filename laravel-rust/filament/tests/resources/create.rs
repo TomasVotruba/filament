@@ -40,10 +40,15 @@ fn app(resource: Resource<Project, User>, create: &CreateAction<Project>) -> App
     let resource = resource.actions([create]);
     let button = resource.action("create").unwrap();
     let form = create.get_form(&resource).unwrap();
-    table_app(Panel::new("studio").guest_access(true).resources([resource]).pages([
-        Page::new("projects").content([button]),
-        Page::new("new").content([form]),
-    ]))
+    table_app(
+        Panel::new("studio")
+            .guest_access(true)
+            .resources([resource])
+            .pages([
+                Page::new("projects").content([button]),
+                Page::new("new").content([form]),
+            ]),
+    )
 }
 
 async fn prepare(app: &Application) -> Value {
@@ -302,11 +307,16 @@ async fn success_overrides_belong_to_the_placement_and_resolve_only_after_creati
             Ok(format!("{LIST}/{}", project.name))
         });
     let silent = button.clone().without_success_notification_title();
-    let app = table_app(Panel::new("studio").guest_access(true).resources([resource]).pages([
-        Page::new("projects").content([custom]),
-        Page::new("silent").content([silent]),
-        Page::new("original").content([button]),
-    ]));
+    let app = table_app(
+        Panel::new("studio")
+            .guest_access(true)
+            .resources([resource])
+            .pages([
+                Page::new("projects").content([custom]),
+                Page::new("silent").content([silent]),
+                Page::new("original").content([button]),
+            ]),
+    );
     let user = editor();
     let page = app
         .get(LIST)
@@ -365,10 +375,15 @@ async fn create_prefills_read_the_opening_parent_for_browser_bindings_and_server
     let lazy = button
         .fill_form(|context: Context| async move { Ok(json!({"name": context.get("title")})) });
     let owner = |action| Form::new("settings").schema((TextInput::new("title"), action));
-    let app = table_app(Panel::new("studio").guest_access(true).resources([resource]).pages([
-        Page::new("projects").content([owner(eager)]),
-        Page::new("lazy").content([owner(lazy)]),
-    ]));
+    let app = table_app(
+        Panel::new("studio")
+            .guest_access(true)
+            .resources([resource])
+            .pages([
+                Page::new("projects").content([owner(eager)]),
+                Page::new("lazy").content([owner(lazy)]),
+            ]),
+    );
     let user = editor();
     app.get(LIST)
         .acting_as(&user)
@@ -401,8 +416,9 @@ async fn record_forms_reject_opening_argument_fills_at_startup() {
             .action(name)
             .unwrap()
             .fill_form_from_argument("config");
-        let app =
-            common::app([Panel::new("studio").guest_access(true).pages([Page::new("projects").content([action])])]);
+        let app = common::app([Panel::new("studio")
+            .guest_access(true)
+            .pages([Page::new("projects").content([action])])]);
         let error = app.boot().await.expect_err("unsupported record prefill");
         assert!(
             error.to_string().contains("fill_form_from_argument()"),
@@ -428,8 +444,9 @@ async fn create_placements_reject_hooks_and_conflicting_modal_handlers_at_startu
             .modal(Modal::new().schema([TextInput::new("other")])),
         button.modal(Modal::new().apply_using("form", |_, _: Value| async { Ok(()) })),
     ] {
-        let app =
-            common::app([Panel::new("studio").guest_access(true).pages([Page::new("projects").content([action])])]);
+        let app = common::app([Panel::new("studio")
+            .guest_access(true)
+            .pages([Page::new("projects").content([action])])]);
         let error = app.boot().await.expect_err("invalid create placement");
         assert!(
             error
@@ -442,8 +459,9 @@ async fn create_placements_reject_hooks_and_conflicting_modal_handlers_at_startu
         .action("create")
         .unwrap()
         .requires_confirmation(true);
-    let app =
-        common::app([Panel::new("studio").guest_access(true).pages([Page::new("projects").content([confirmed])])]);
+    let app = common::app([Panel::new("studio")
+        .guest_access(true)
+        .pages([Page::new("projects").content([confirmed])])]);
     let error = app.boot().await.expect_err("confirmed create placement");
     assert!(
         error.to_string().contains("cannot require confirmation"),

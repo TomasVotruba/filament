@@ -106,7 +106,9 @@ fn list_app() -> Application {
         }),
         table,
     ));
-    app([Panel::new("admin").guest_access(true).resources([orders.pages([("index", list)])])])
+    app([Panel::new("admin")
+        .guest_access(true)
+        .resources([orders.pages([("index", list)])])])
 }
 
 fn app(panels: impl IntoIterator<Item = Panel> + 'static) -> Application {
@@ -251,7 +253,10 @@ fn reports_app(stat: Stat) -> Application {
         orders.get_table().key("first"),
         orders.get_table().key("second"),
     ));
-    app([Panel::new("reports").guest_access(true).resources([orders]).pages([page])])
+    app([Panel::new("reports")
+        .guest_access(true)
+        .resources([orders])
+        .pages([page])])
 }
 
 #[laravel::test]
@@ -304,7 +309,10 @@ async fn the_first_render_reads_the_filters_the_table_restores_from_the_session(
     let orders = orders();
     let table = orders.get_table().persist_filters_in_session(true);
     let page = Page::new("overview").content((order_count("Orders"), table));
-    let app = app([Panel::new("reports").guest_access(true).resources([orders]).pages([page])]);
+    let app = app([Panel::new("reports")
+        .guest_access(true)
+        .resources([orders])
+        .pages([page])]);
     app.scope(seed).await.expect("seed orders");
     let first = app
         .get("/reports/overview")
@@ -347,7 +355,10 @@ async fn a_stat_inside_a_form_cannot_read_the_page_table() {
         Form::new("settings").schema([order_count("Orders")]),
         orders.get_table(),
     ));
-    let app = app([Panel::new("reports").guest_access(true).resources([orders]).pages([page])]);
+    let app = app([Panel::new("reports")
+        .guest_access(true)
+        .resources([orders])
+        .pages([page])]);
     app.scope(seed).await.expect("seed orders");
 
     let response = app
@@ -373,7 +384,10 @@ async fn a_component_that_contains_the_table_cannot_read_it() {
             Ok(format!("{count} orders"))
         })
         .schema([orders.get_table()])]);
-    let app = app([Panel::new("reports").guest_access(true).resources([orders]).pages([page])]);
+    let app = app([Panel::new("reports")
+        .guest_access(true)
+        .resources([orders])
+        .pages([page])]);
     app.scope(seed).await.expect("seed orders");
 
     let response = app
@@ -403,7 +417,10 @@ async fn a_keyless_stat_cannot_refresh_a_section_that_contains_its_table() {
             ),
             orders.get_table(),
         ))]);
-    let app = app([Panel::new("reports").guest_access(true).resources([orders]).pages([page])]);
+    let app = app([Panel::new("reports")
+        .guest_access(true)
+        .resources([orders])
+        .pages([page])]);
     app.scope(seed).await.expect("seed orders");
 
     app.get("/reports/overview")
@@ -423,7 +440,10 @@ async fn reading_a_hidden_table_fails_with_a_404() {
         let orders = orders();
         let page = Page::new("overview")
             .content((order_count("Orders"), orders.get_table().hidden(hidden)));
-        let app = app([Panel::new("reports").guest_access(true).resources([orders]).pages([page])]);
+        let app = app([Panel::new("reports")
+            .guest_access(true)
+            .resources([orders])
+            .pages([page])]);
         app.scope(seed).await.expect("seed orders");
 
         app.get("/reports/overview")
@@ -450,7 +470,10 @@ async fn visibility_callbacks_cannot_read_the_page_table() {
     ] {
         let orders = orders();
         let page = Page::new("overview").content((stat, orders.get_table()));
-        let app = app([Panel::new("reports").guest_access(true).resources([orders]).pages([page])]);
+        let app = app([Panel::new("reports")
+            .guest_access(true)
+            .resources([orders])
+            .pages([page])]);
         app.scope(seed).await.expect("seed orders");
 
         app.get("/reports/overview")

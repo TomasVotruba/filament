@@ -208,7 +208,9 @@ async fn number_constraints_reject_missing_numbers_decimals_for_integers_and_rev
             NumberConstraint::new(NumberOrder::total),
             NumberConstraint::new(NumberOrder::items).integer(true),
         ])]);
-    let app = app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])]);
+    let app = app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([table])])]);
     for (constraint, operator, settings, field) in [
         ("total", "isMin", json!({"number": "a lot"}), "number"),
         ("total", "equals", json!({"number": null}), "number"),
@@ -255,7 +257,9 @@ async fn number_constraints_compare_related_values_aggregates_and_counts_at_full
                 .label("Lines")
                 .integer(true),
         ])]);
-    let app = app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])]);
+    let app = app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([table])])]);
     app.scope(async || {
         seed().await?;
         // Rounding aggregates to two decimal places would also match order 1 here.
@@ -358,7 +362,9 @@ async fn number_constraints_on_related_values_leave_out_operators_that_read_a_co
                     |_, query: Builder<NumberOrder>, _| query.filter(NumberOrder::items.eq(4)),
                 )]),
         ])]);
-    let app = app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])]);
+    let app = app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([table])])]);
     app.scope(async || {
         seed().await?;
         assert_eq!(
@@ -398,10 +404,12 @@ async fn query_builder_infers_number_constraints_except_the_key_and_rejects_rela
     };
     let explicit = QueryBuilder::new()
         .constraints([NumberConstraint::new("amount").attribute("lines.amount")]);
-    let app = app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        table("orders", QueryBuilder::new()),
-        table("explicit", explicit),
-    ])])]);
+    let app = app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([
+            table("orders", QueryBuilder::new()),
+            table("explicit", explicit),
+        ])])]);
     app.scope(async || {
         seed().await?;
         for (constraint, operator, settings, expected) in [

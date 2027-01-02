@@ -347,7 +347,12 @@ async fn view_pages_respect_explicit_row_urls_actions_and_opt_out() -> laravel::
             .record_actions([Action::new("inspect").url("/inspect")])
             .record_action("inspect"),
     ]);
-    let app = table_app(Panel::new("studio").guest_access(true).resources([projects]).pages([page]));
+    let app = table_app(
+        Panel::new("studio")
+            .guest_access(true)
+            .resources([projects])
+            .pages([page]),
+    );
     app.scope(seed).await?;
     let user = editor();
     let page = app
@@ -408,7 +413,12 @@ async fn view_pages_check_the_destination_get_for_default_urls_only() -> laravel
         documents.get_table().key("default"),
         documents.get_table().key("explicit").record_url("/details"),
     ]);
-    let app = table_app(Panel::new("studio").guest_access(true).resources([documents]).pages([page]));
+    let app = table_app(
+        Panel::new("studio")
+            .guest_access(true)
+            .resources([documents])
+            .pages([page]),
+    );
     app.scope(async || {
         db::default_connection()?
             .schema()
@@ -492,7 +502,11 @@ async fn view_pages_check_the_edit_destination_without_a_registered_action() -> 
         ("edit", edit),
         ("history", Page::route("/3/change")),
     ]);
-    let app = table_app(Panel::new("studio").guest_access(true).resources([projects]));
+    let app = table_app(
+        Panel::new("studio")
+            .guest_access(true)
+            .resources([projects]),
+    );
     app.scope(async || {
         seed().await?;
         for id in [2_u64, 3] {
@@ -557,7 +571,11 @@ async fn view_pages_reload_after_a_registered_edit_and_bind_dynamic_content_to_t
         ActionGroup::new("tools").actions([ActionGroup::new("more").actions([edit])])
     ]);
     let projects = projects.pages([("view", page), ("edit", Page::route("/{record}/change"))]);
-    let app = table_app(Panel::new("studio").guest_access(true).resources([projects]));
+    let app = table_app(
+        Panel::new("studio")
+            .guest_access(true)
+            .resources([projects]),
+    );
     app.scope(seed).await?;
     let path = "/studio/projects/1";
     let user = editor();
@@ -642,7 +660,11 @@ async fn view_pages_keep_form_values_masked_when_polling_without_repeating_fill_
             .poll(Duration::from_secs(1)),
         ))
         .pages([("view", page)]);
-    let app = table_app(Panel::new("studio").guest_access(true).resources([projects]));
+    let app = table_app(
+        Panel::new("studio")
+            .guest_access(true)
+            .resources([projects]),
+    );
     app.scope(seed).await?;
     let path = "/studio/projects/1";
     let user = editor();
@@ -683,7 +705,11 @@ async fn view_pages_keep_an_entry_only_fallback_form_masked_on_poll() -> laravel
             .key("summary")
             .poll(Duration::from_secs(1))])
         .pages([("view", page)]);
-    let app = table_app(Panel::new("studio").guest_access(true).resources([projects]));
+    let app = table_app(
+        Panel::new("studio")
+            .guest_access(true)
+            .resources([projects]),
+    );
     app.scope(seed).await?;
     let path = "/studio/projects/1";
     let user = editor();
@@ -742,7 +768,11 @@ async fn view_pages_limit_the_title_and_disabled_form_and_only_link_to_an_author
         .authorize_edit_using(|user: &User, _: &Project| user.editor)
         .actions([&EditAction::new()])
         .pages([("view", page), ("edit", Page::route("/{record}/change"))]);
-    let app = table_app(Panel::new("studio").guest_access(true).resources([projects]));
+    let app = table_app(
+        Panel::new("studio")
+            .guest_access(true)
+            .resources([projects]),
+    );
     app.scope(async || {
         seed().await?;
         let path = "/studio/projects/1";
@@ -1198,7 +1228,11 @@ async fn the_infolist_displays_mutated_values_without_adding_an_unrelated_action
         .actions([&view, &edit]);
     let button = projects.action("view").unwrap();
     let route = Page::route("/{record}").content([button]);
-    let app = table_app(Panel::new("studio").guest_access(true).resources([projects.pages([("details", route)])]));
+    let app = table_app(
+        Panel::new("studio")
+            .guest_access(true)
+            .resources([projects.pages([("details", route)])]),
+    );
     let fixture = app.scope(async || seed().await).await.unwrap();
     for user in [editor(), member(2, 7)] {
         let body = app
@@ -1422,7 +1456,12 @@ async fn a_fill_replaces_the_mutation_until_removed_and_cannot_restore_hidden_da
         button.key("mutated").without_fill_form(),
         projects.action("original").unwrap().subject(stale()),
     ]);
-    let app = table_app(Panel::new("studio").guest_access(true).resources([projects]).pages([page]));
+    let app = table_app(
+        Panel::new("studio")
+            .guest_access(true)
+            .resources([projects])
+            .pages([page]),
+    );
     app.scope(async || seed().await).await.unwrap();
     for (key, notes) in [
         ("view", "Supplied"),
@@ -1556,8 +1595,9 @@ async fn view_placements_reject_operations_and_modal_submit_handlers() {
             .action(Method::write(|_, _: Value| async { Ok(()) })),
         view.modal(Modal::new().apply_using("form", |_, _: Value| async { Ok(()) })),
     ] {
-        let app =
-            common::app([Panel::new("studio").guest_access(true).pages([Page::new("details").content([button])])]);
+        let app = common::app([Panel::new("studio")
+            .guest_access(true)
+            .pages([Page::new("details").content([button])])]);
         let error = app.boot().await.expect_err("invalid view placement");
         assert!(error.to_string().contains("view action"), "{error}");
     }

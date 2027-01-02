@@ -1218,10 +1218,11 @@ async fn a_paginated_select_batches_chosen_labels_and_queries_once_per_page() {
                 .collect())
         });
     let form = Form::new("settings").schema([select]);
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create();
     app.scope(async || {
         for start in (1..=10_000).step_by(100) {
             let rows = (start..start + 100).map(|id| values! {

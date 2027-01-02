@@ -623,13 +623,14 @@ async fn relationship_actions_create_fill_and_edit_without_saving_the_parent() {
         .edit_option_action(|_: Context, action: Action, value: String| async move {
             Ok(action.authorize(value != "1"))
         });
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        Form::new("settings")
-            .persistence(persistence())
-            .schema([field]),
-    ])])])
-    .with_migrations(migrations())
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([Form::new("settings")
+                .persistence(persistence())
+                .schema([field])])])])
+        .with_migrations(migrations())
+        .create();
     app.scope(async || {
         seed().await.unwrap();
         let names = &fixture()["optionForm"];
@@ -1814,10 +1815,11 @@ async fn a_relationship_filter_matches_any_authorized_choice_or_records_without_
                 .relationship(Post::tags, Tag::name)
                 .authorize_option_using(|_, record: Tag| async move { Ok(record.allowed) }),
         ]);
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([table])])])
+    .with_migrations(migrations())
+    .create();
     app.scope(async || {
         seed().await.unwrap();
         for (id, author) in [(1, Some(1)), (2, Some(2)), (3, None), (4, Some(3))] {
@@ -1933,12 +1935,11 @@ async fn a_relationship_filter_requires_a_model_query() {
         } else {
             table.filters([title])
         };
-        let app =
-            common::configure(
-                [Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])],
-            )
-            .with_migrations(migrations())
-            .create();
+        let app = common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([table])])])
+        .with_migrations(migrations())
+        .create();
         app.scope(async || {
             app.post(METHODS)
                 .json(common::call("posts", "getRecords", json!({}), json!({})))

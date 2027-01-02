@@ -146,7 +146,9 @@ async fn the_database_worker_checks_the_original_requester_after_the_api_respons
             .record_handler(sync)
             .authorize_result_using(AUTHORIZED)
             .api(true);
-        let panel = Panel::new("staff").guest_access(true).resources([imports().actions([&action]).api(true)]);
+        let panel = Panel::new("staff")
+            .guest_access(true)
+            .resources([imports().actions([&action]).api(true)]);
         let app = common::without_test_transaction([])
             .with_env("DATABASE_URL", "sqlite::memory:")
             .with_config(|config, _| config.queue.default = "database".into())
@@ -321,7 +323,9 @@ async fn workers_fail_mismatched_actions_before_writing_and_mark_exhausted_work_
         .record_handler(sync)
         .authorize_result_using(AUTHORIZED)
         .api(true);
-    let panel = Panel::new("staff").guest_access(true).resources([imports().actions([&action, &mismatch]).api(true)]);
+    let panel = Panel::new("staff")
+        .guest_access(true)
+        .resources([imports().actions([&action, &mismatch]).api(true)]);
     let app = common::without_test_transaction([])
         .with_env("DATABASE_URL", "sqlite::memory:")
         .with_config(|config, _| config.queue.default = "database".into())
@@ -519,8 +523,9 @@ async fn the_initial_api_response_checks_current_access_and_the_committed_outcom
             .record_handler(finish)
             .authorize_result_using(AUTHORIZED)
             .api(true);
-        let panel =
-            Panel::new("staff").guest_access(true).resources([imports().actions([&restricted, &immediate]).api(true)]);
+        let panel = Panel::new("staff")
+            .guest_access(true)
+            .resources([imports().actions([&restricted, &immediate]).api(true)]);
         let app = common::without_test_transaction([])
             .with_env("DATABASE_URL", "sqlite::memory:")
             .with_config(|config, _| config.queue.default = "database".into())

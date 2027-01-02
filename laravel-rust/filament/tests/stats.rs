@@ -321,13 +321,14 @@ async fn a_refreshed_stat_needs_a_stable_key_without_evaluating_its_label() {
         1,
     )
     .realtime(true);
-    let error =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("stats").content([stat])])])
-            .create()
-            .boot()
-            .await
-            .expect_err("a stat without a key")
-            .to_string();
+    let error = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("stats").content([stat])])])
+    .create()
+    .boot()
+    .await
+    .expect_err("a stat without a key")
+    .to_string();
     assert!(
         error.contains("a stat needs key() or a fixed label"),
         "{error}"

@@ -644,14 +644,16 @@ fn registration_rejects_a_reserved_parent_parameter() {
 #[laravel::test]
 async fn a_nested_resource_needs_its_parent_on_the_same_panel() {
     let courses = courses();
-    let error = common::configure([Panel::new("studio").guest_access(true).resources([lessons(&courses)])])
-        .with_migrations(migrations())
-        .with_migrations(receipts())
-        .create()
-        .boot()
-        .await
-        .expect_err("booting fails")
-        .to_string();
+    let error = common::configure([Panel::new("studio")
+        .guest_access(true)
+        .resources([lessons(&courses)])])
+    .with_migrations(migrations())
+    .with_migrations(receipts())
+    .create()
+    .boot()
+    .await
+    .expect_err("booting fails")
+    .to_string();
     assert!(
         error.contains("register its parent resource \"courses\""),
         "{error}"

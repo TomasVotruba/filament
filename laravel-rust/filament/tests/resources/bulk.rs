@@ -220,7 +220,12 @@ async fn a_table_bulk_handler_rechecks_search_and_selectability_for_every_record
             .toolbar_actions([BulkAction::new(&action).authorize(true)])
     });
     let settings = Page::new("settings").content([projects.get_table()]);
-    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([settings]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([projects])
+            .pages([settings]),
+    );
     app.scope(async || {
         let case = seed().await?;
         let user = editor();
@@ -330,7 +335,11 @@ async fn inline_bulk_callbacks_get_only_current_matches_and_validated_form_data(
             Ok(context.request().header("lock") != Some(record.key.as_str()))
         })
         .toolbar_actions([ActionGroup::new("tools").actions([review])]);
-    let app = table_app(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([table])]),
+    );
     app.scope(async || {
         seed().await?;
         let user = editor();
@@ -427,7 +436,12 @@ async fn page_tests_call_grouped_bulk_actions_on_records_selected_across_pages()
     });
     let settings =
         Page::new("settings").content([projects.get_table(), projects.get_table().key("other")]);
-    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([settings]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([projects])
+            .pages([settings]),
+    );
     app.scope(seed).await?;
 
     let archive = TestAction::new("archive").bulk();
@@ -505,7 +519,12 @@ async fn page_tests_cannot_select_records_when_the_only_bulk_action_is_hidden() 
             ])
     });
     let settings = Page::new("settings").content([projects.get_table()]);
-    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([settings]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([projects])
+            .pages([settings]),
+    );
     app.scope(seed).await.unwrap();
 
     page(&acting_as(&app, &editor()), common::PAGE)
@@ -531,7 +550,12 @@ async fn page_tests_submit_a_bulk_action_dialog_and_refresh_the_selected_table()
         });
         let form = Form::new("edit").schema((TextInput::new("note"), projects.get_table()));
         let settings = Page::new("settings").content([form]);
-        let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([settings]));
+        let app = table_app(
+            Panel::new("admin")
+                .guest_access(true)
+                .resources([projects])
+                .pages([settings]),
+        );
         app.scope(seed).await?;
 
         let review = TestAction::new("review").bulk();
@@ -616,7 +640,12 @@ async fn table_selection_and_bulk_outcomes_follow_the_shared_cases() -> laravel:
                 .deselect_all_records_when_filtered(!keep)
         });
         let page = Page::new("settings").content([projects.get_table()]);
-        let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
+        let app = table_app(
+            Panel::new("admin")
+                .guest_access(true)
+                .resources([projects])
+                .pages([page]),
+        );
         app.scope(seed).await?;
         let user = editor();
         app.get(common::PAGE)
@@ -723,7 +752,12 @@ async fn table_selection_inside_a_modal_uses_its_own_placement_and_keeps_outcome
     });
     let preview = Action::new("preview").modal(Modal::new().schema([projects.get_table()]));
     let page = Page::new("settings").content([preview]);
-    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([projects])
+            .pages([page]),
+    );
     app.scope(seed).await?;
     let user = editor();
     let surface = |method, request| {
@@ -796,7 +830,12 @@ async fn table_selection_rechecks_eligibility_and_permissions_with_validated_mod
                 })
         });
     let page = Page::new("settings").content([projects.get_table()]);
-    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([projects])
+            .pages([page]),
+    );
     app.scope(async || {
         seed().await?;
         let user = editor();
@@ -877,7 +916,12 @@ async fn table_selection_tokens_are_immutable_and_bound_to_the_actor_table_curso
     });
     let page =
         Page::new("settings").content([projects.get_table(), projects.get_table().key("other")]);
-    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([projects])
+            .pages([page]),
+    );
     app.scope(seed).await?;
     let user = editor();
     let read = |arguments| {
@@ -980,7 +1024,12 @@ async fn table_selection_rejects_remapped_filters_even_when_keeping_records_acro
             .key("retained")
             .deselect_all_records_when_filtered(false),
     ]);
-    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([projects])
+            .pages([page]),
+    );
     app.scope(seed).await?;
     let user = editor();
     let read = |component: &str, arguments| {
@@ -1147,7 +1196,12 @@ async fn table_selection_keeping_records_rechecks_the_applied_filters_after_each
                 .deselect_all_records_when_filtered(false)
         });
     let page = Page::new("settings").content([projects.get_table()]);
-    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([projects])
+            .pages([page]),
+    );
     app.scope(seed).await?;
     let user = editor();
     // The third case changes the applied filter, which keeps the first key it no longer
@@ -1236,7 +1290,12 @@ async fn table_selection_runs_bulk_actions_only_from_the_toolbar_of_their_table(
             .empty_state(ActionGroup::new("other").actions([BulkAction::new(&archive)]))
     });
     let page = Page::new("settings").content([projects.get_table()]);
-    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([projects])
+            .pages([page]),
+    );
     let user = editor();
     // The empty state really places a bulk action, which the table shows without rows.
     app.get(common::PAGE)
@@ -1312,7 +1371,12 @@ async fn table_selection_applies_bulk_placement_settings_and_always_runs_the_reg
             .max_selectable_records(2)
     });
     let page = Page::new("settings").content([projects.get_table()]);
-    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([projects])
+            .pages([page]),
+    );
     app.scope(seed).await?;
     let user = editor();
     let placement = "page.schema.0.schema.1.schema.0.props";
@@ -1434,7 +1498,12 @@ async fn table_selection_expires_an_unreadable_snapshot_but_reports_an_unavailab
             .toolbar_actions([BulkAction::new(&archive)])
     });
     let page = Page::new("settings").content([projects.get_table()]);
-    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([projects])
+            .pages([page]),
+    );
     let store = SelectionStore::default();
     app.scope(async || {
         let manager = cache::manager();
@@ -1520,7 +1589,12 @@ async fn table_selection_rebuilds_resource_and_list_restrictions_after_each_writ
                 .deselect_all_records_when_filtered(false)
         });
     let page = Page::new("settings").content([projects.get_table()]);
-    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([projects])
+            .pages([page]),
+    );
     app.scope(seed).await?;
     let user = editor();
     let selected = app

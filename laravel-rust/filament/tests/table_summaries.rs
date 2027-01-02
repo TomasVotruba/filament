@@ -129,7 +129,11 @@ async fn seed() -> laravel::Result<()> {
 }
 
 fn app(table: Table) -> Application {
-    table_app(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table.key("orders")])]))
+    table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([table.key("orders")])]),
+    )
 }
 
 async fn read(app: &Application, arguments: Value) -> Value {
@@ -697,7 +701,12 @@ async fn tables_summarize_a_related_value_through_a_readable_to_one_relationship
             ])
         });
     let page = Page::new("settings").content([projects.get_table().key("orders")]);
-    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([projects])
+            .pages([page]),
+    );
     app.scope(async || {
         seed().await?;
         for (id, marker) in [(7_i64, 2_i64), (9, 100)] {
@@ -738,7 +747,12 @@ async fn a_resource_tables_summary_choice_applies_where_its_list_has_none() {
                 .summaries_all_table_condition(false)
         });
     let page = Page::new("settings").content([projects.get_table().key("orders")]);
-    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([projects])
+            .pages([page]),
+    );
     app.scope(seed).await.expect("seed projects");
     let result = read(&app, json!({})).await;
     let summaries = result["summaries"].as_object().expect("summaries");
@@ -918,7 +932,11 @@ async fn a_resource_summarizes_every_record_its_list_matches_for_other_callers()
                     .summarize(Project::status, Count::new().id("statuses")),
             ),
     );
-    let app = table_app(Panel::new("admin").guest_access(true).resources([projects.clone()]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([projects.clone()]),
+    );
     let user = member(1, 7);
     app.scope(async || {
         seed().await?;

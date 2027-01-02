@@ -107,9 +107,9 @@ async fn uploads_only_resolve_for_the_ordinary_form_on_a_mixed_page() {
         .schema([TextInput::new("attachment")]);
     let settings =
         Form::new("settings").schema([FileUpload::new("attachment").upload(upload("documents"))]);
-    let app = common::app([
-        Panel::new("admin").guest_access(true).pages([Page::new("settings").content([direct, settings])])
-    ]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([direct, settings])])]);
     app.scope(async || {
         storage::fake("local").expect("local");
         app.post(METHODS)
@@ -134,7 +134,9 @@ async fn direct_forms_reject_uploads_on_dynamically_resolved_editors() {
     let form = Form::new("settings")
         .submit_directly(true)
         .schema([section]);
-    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])]);
     app.get(PAGE).await.assert_server_error();
     app.post(METHODS)
         .header("X-Filament-Form", "settings")
@@ -455,11 +457,13 @@ async fn the_explicit_form_selects_dynamic_children_and_scopes_references_even_w
     let dynamic = Section::new("Current").schema(move |_: Context| async move {
         Ok(Schema::new([editor("archive.body", "current")]))
     });
-    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content((
-        Form::new("settings").schema([dynamic]),
-        Form::new("settings.archive").schema([editor("body", "archive")]),
-        editor("settings.banner", "page"),
-    ))])]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content((
+            Form::new("settings").schema([dynamic]),
+            Form::new("settings.archive").schema([editor("body", "archive")]),
+            editor("settings.banner", "page"),
+        ))])]);
     app.scope(async || storage::fake("local"))
         .await
         .expect("local");
@@ -815,7 +819,9 @@ async fn finishing_copies_only_the_checked_bytes_to_a_fresh_temporary_key() {
             assert!(file.is_temporary());
             Ok(Some("/thumbnail".to_owned()))
         });
-    let app = s3_app([Panel::new("admin").guest_access(true).pages([saved.page(documents)])]);
+    let app = s3_app([Panel::new("admin")
+        .guest_access(true)
+        .pages([saved.page(documents)])]);
     app.freeze_second();
     app.scope(async || {
         let disk = storage::fake("s3").expect("s3");
@@ -1107,7 +1113,9 @@ struct Saved(Arc<Mutex<Vec<String>>>);
 
 impl Saved {
     fn app(&self, documents: Upload) -> Application {
-        common::app([Panel::new("admin").guest_access(true).pages([self.page(documents)])])
+        common::app([Panel::new("admin")
+            .guest_access(true)
+            .pages([self.page(documents)])])
     }
 
     fn page(&self, documents: Upload) -> Page {
@@ -2018,17 +2026,19 @@ async fn dynamic_storage_rejects_invalid_destinations_before_writing_or_promotin
         let saved = Saved::default();
         let documents =
             documents.resolve_existing_using(|_, _| async { Ok(Some("existing.png".to_owned())) });
-        let app = common::configure([Panel::new("admin").guest_access(true).pages([saved.page(documents)])])
-            .with_config(|config, _| {
-                config
-                    .filesystems
-                    .add_disk("promoting", ReadThroughDisk::new("public", "local"))
-                    .add_disk(
-                        "nested",
-                        ReadThroughDisk::new("public", "promoting").without_promotion(),
-                    );
-            })
-            .create();
+        let app = common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([saved.page(documents)])])
+        .with_config(|config, _| {
+            config
+                .filesystems
+                .add_disk("promoting", ReadThroughDisk::new("public", "local"))
+                .add_disk(
+                    "nested",
+                    ReadThroughDisk::new("public", "promoting").without_promotion(),
+                );
+        })
+        .create();
         app.scope(async || {
             let local = storage::fake("local").expect("local");
             let public = storage::fake("public").expect("public");

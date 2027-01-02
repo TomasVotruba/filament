@@ -94,9 +94,11 @@ fn editor() -> Application {
             notes,
             tool,
         ));
-    common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-        .with_migrations(migrations())
-        .create()
+    common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create()
 }
 
 async fn seed() -> (Article, Details) {

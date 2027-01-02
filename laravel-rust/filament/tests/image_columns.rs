@@ -45,15 +45,16 @@ async fn table<Kind>(columns: impl IntoColumns<Context, Kind>) -> Value {
             ),
         ])
     });
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])])
-            .with_config(|config, _| {
-                config.filesystems.add_disk(
-                    "photos",
-                    LocalDisk::new("storage/app/photos").mount("/photos"),
-                );
-            })
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([table])])])
+    .with_config(|config, _| {
+        config.filesystems.add_disk(
+            "photos",
+            LocalDisk::new("storage/app/photos").mount("/photos"),
+        );
+    })
+    .create();
     app.travel_to("2027-01-01T10:40:00Z".parse::<Timestamp>().expect("time"));
     app.scope(async || -> laravel::Result<()> {
         storage::fake("public")?

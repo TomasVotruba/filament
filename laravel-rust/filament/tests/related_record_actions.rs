@@ -382,7 +382,10 @@ async fn an_inline_action_cannot_replace_its_hosts_registered_parent() {
     let members = members()
         .parent_resource(teams.as_parent().relationship(Team::members))
         .pages([("custom", Page::route("/custom").content([create]))]);
-    let app = app(Panel::new("admin").guest_access(true).resources([teams]).resources([members]));
+    let app = app(Panel::new("admin")
+        .guest_access(true)
+        .resources([teams])
+        .resources([members]));
     app.scope(async || {
         seed().await?;
         app.post("/admin/teams/7/members/custom")
@@ -406,7 +409,9 @@ async fn a_self_related_action_requires_a_child_even_when_the_page_owner_is_a_me
         .key("selected")
         .record(|_| async { Member::find_or_fail(7).await });
     let page = EditRecord::route("/{record}/edit").content([edit, explicit]);
-    let app = app(Panel::new("admin").guest_access(true).resources([members().pages([("edit", page)])]));
+    let app = app(Panel::new("admin")
+        .guest_access(true)
+        .resources([members().pages([("edit", page)])]));
     app.scope(async || {
         seed().await?;
         db::table("members")

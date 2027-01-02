@@ -114,7 +114,11 @@ fn tickets<const N: usize>(columns: [Column; N]) -> Application {
         .key("tickets")
         .query(Ticket::query())
         .columns(all);
-    table_app(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])]))
+    table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([table])]),
+    )
 }
 
 fn call(app: &Application, method: &str, arguments: Value) -> TestRequest {

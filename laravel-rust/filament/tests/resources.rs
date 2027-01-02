@@ -187,10 +187,19 @@ fn panels() -> BTreeMap<&'static str, Panel> {
         .attributes([Attribute::new("name")]);
 
     BTreeMap::from([
-        ("staff", Panel::new("staff").guest_access(true).pages([]).resources([staff])),
+        (
+            "staff",
+            Panel::new("staff")
+                .guest_access(true)
+                .pages([])
+                .resources([staff]),
+        ),
         (
             "customer",
-            Panel::new("customer").guest_access(true).pages([]).resources([customer]),
+            Panel::new("customer")
+                .guest_access(true)
+                .pages([])
+                .resources([customer]),
         ),
     ])
 }
@@ -593,7 +602,9 @@ async fn api_actions_share_the_handler_and_check_every_supplied_identifier() {
         .resources([Arc::clone(&projects)])
         .pages([Page::new("edit").content([button])])
         .open_api(true);
-    let staff = Panel::new("staff").guest_access(true).resources([Arc::clone(&projects)]);
+    let staff = Panel::new("staff")
+        .guest_access(true)
+        .resources([Arc::clone(&projects)]);
     let app = common::configure([])
         .with_providers(|providers| {
             providers.add(panel);
@@ -853,7 +864,12 @@ async fn echo_input(_: &User, _: Project, input: Value) -> laravel::Result<Value
 fn studio_api(projects: Resource<Project, User>) -> Application {
     common::configure([])
         .with_providers(|providers| {
-            providers.add(Panel::new("studio").guest_access(true).resources([projects]).open_api(true));
+            providers.add(
+                Panel::new("studio")
+                    .guest_access(true)
+                    .resources([projects])
+                    .open_api(true),
+            );
         })
         .with_auth(|auth, _| {
             auth.session::<Users<User>>();
@@ -1516,7 +1532,9 @@ async fn a_record_handler_without_input_loads_the_scoped_key_for_both_interfaces
             assert!(!context.subject::<Project>()?.unwrap().active);
             Ok(())
         });
-    let panel = Panel::new("studio").guest_access(true).pages([Page::new("projects").content([button])]);
+    let panel = Panel::new("studio")
+        .guest_access(true)
+        .pages([Page::new("projects").content([button])]);
     let app = common::configure([panel])
         .with_migrations(migrations())
         .create();
@@ -1628,7 +1646,10 @@ async fn a_panel_cannot_run_a_removed_or_replaced_handler_through_an_existing_bu
     let page = Page::new("settings").content([button]);
     let app = common::app([
         panel.actions([]).pages([page.clone()]),
-        Panel::new("other").guest_access(true).actions([&other]).pages([page]),
+        Panel::new("other")
+            .guest_access(true)
+            .actions([&other])
+            .pages([page]),
     ]);
     for url in ["/studio/settings", "/other/settings"] {
         app.post(url)
@@ -1663,7 +1684,9 @@ async fn panel_and_resource_actions_accept_recordless_handlers_with_or_without_i
     );
     let preview = Action::new("preview").action(Method::write(|_, _: Value| async { Ok("ready") }));
     let projects = Resource::<Project, Access>::new(Project::query).actions([&sync, &offset]);
-    let panel = Panel::new("studio").guest_access(true).actions([&sync, &offset, &preview]);
+    let panel = Panel::new("studio")
+        .guest_access(true)
+        .actions([&sync, &offset, &preview]);
     let access = Access {
         tenant: 7,
         manager: true,
@@ -1769,8 +1792,9 @@ async fn filter_forms_read_from_application_code_resolve_with_the_current_panel_
         .query(|_, query: Builder<Project>, data| {
             query.filter(Project::budget.ge(data["from"].as_i64().unwrap()))
         });
-    let panel =
-        Panel::new("staff").guest_access(true).resources([scoped_projects().list(RecordList::new().filters([cost]))]);
+    let panel = Panel::new("staff")
+        .guest_access(true)
+        .resources([scoped_projects().list(RecordList::new().filters([cost]))]);
     let staff = panel.clone();
     let summary = Text::new(move |context: Context| {
         let staff = staff.clone();
@@ -2084,7 +2108,11 @@ async fn grouping_controls_use_a_standalone_list_without_displaying_or_offering_
         .grouping_settings_in_dropdown_on_desktop(true)
         .grouping_direction_setting_hidden(true)
         .group_records_trigger_action(|action| action.button().label("Group projects"));
-    let app = table_app(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([table])]),
+    );
     app.scope(seed).await.unwrap();
     let read = async |arguments| {
         app.post(common::PAGE)
@@ -2998,7 +3026,12 @@ async fn table_search_groups_mapped_fields_and_query_alternatives_without_exposi
                 })
         });
     let page = Page::new("settings").content([projects.get_table()]);
-    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([projects])
+            .pages([page]),
+    );
     app.scope(seed).await.unwrap();
     let read = |method, arguments| {
         app.post(common::PAGE)
@@ -3483,7 +3516,11 @@ async fn a_query_row_is_styled_from_the_attribute_of_a_toggled_off_column() -> l
             let status = record.attributes.get("status").and_then(Value::as_str);
             Ok((status == Some("closed")).then_some(Color::Danger))
         });
-    let app = table_app(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([table])]),
+    );
     app.scope(seed).await?;
 
     let response = app
@@ -3574,7 +3611,12 @@ async fn a_mounted_table_can_disable_or_replace_the_resources_record_url() {
             .without_record_url()
             .record_url("/overview".to_owned()),
     ]);
-    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([projects])
+            .pages([page]),
+    );
     app.scope(seed).await.expect("seed projects");
     let user = member(1, 7);
     app.get(common::PAGE)

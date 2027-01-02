@@ -329,8 +329,11 @@ async fn a_denied_column_stays_hidden_even_if_the_attribute_allows_every_record(
             hidden().state(true).sortable([Project::name]),
         ))
         .default_sort(Project::active);
-    let app =
-        table_app(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([custom, computed])]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([custom, computed])]),
+    );
     app.scope(super::seed).await?;
     for table in ["custom", "computed"] {
         let call = |method, arguments| {
@@ -388,7 +391,12 @@ async fn checkbox_edits_respect_the_current_columns_without_applying_new_prefere
             Ok(context.request().header("x-temporary").is_none())
         });
     let page = Page::new("settings").content([table]);
-    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([projects])
+            .pages([page]),
+    );
     app.scope(super::seed).await?;
     let hidden = json!({"reordered":false,"columns":[{"name":"active","visible":false}]});
     let shown = json!({"reordered":true,"columns":[{"name":"active","visible":true}]});
@@ -459,16 +467,17 @@ async fn an_alternate_connection_requires_a_custom_save_before_hooks_can_run() -
     let custom = CheckboxColumn::new(Project::active).update_state_using(save_active);
     let page =
         Page::new("settings").content([table("automatic", automatic), table("custom", custom)]);
-    let app = common::without_test_transaction([Panel::new("admin").guest_access(true).pages([page])])
-        .with_env("DATABASE_URL", "sqlite::memory:")
-        .with_config(|config, _| {
-            config.database.connections.insert(
-                "organization".to_owned(),
-                ConnectionConfig::new("sqlite::memory:"),
-            );
-        })
-        .with_migrations(super::migrations())
-        .create();
+    let app =
+        common::without_test_transaction([Panel::new("admin").guest_access(true).pages([page])])
+            .with_env("DATABASE_URL", "sqlite::memory:")
+            .with_config(|config, _| {
+                config.database.connections.insert(
+                    "organization".to_owned(),
+                    ConnectionConfig::new("sqlite::memory:"),
+                );
+            })
+            .with_migrations(super::migrations())
+            .create();
     app.scope(async || {
         db::migrate().await?;
         super::seed().await?;
@@ -561,7 +570,12 @@ async fn edits_recheck_only_the_changed_rows_selectability_without_accepting_a_b
             })
     });
     let page = Page::new("settings").content([projects.get_table()]);
-    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([projects])
+            .pages([page]),
+    );
     app.scope(super::seed).await?;
     let call = |method, arguments| {
         app.post(common::PAGE)
@@ -618,7 +632,11 @@ async fn a_typed_column_saves_only_selected_rows_and_removes_rows_that_leave_the
             CheckboxColumn::new(Project::id),
             CheckboxColumn::new(Project::budget).state(true),
         ]);
-    let app = table_app(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([table])]),
+    );
     app.scope(super::seed).await?;
     let save = |column, input, page| {
         app.post(common::PAGE).json(common::call(

@@ -1286,14 +1286,16 @@ async fn removing_resetting_or_hiding_the_submit_action_skips_its_customization(
         .schema([TextInput::new("name")])
         .submit_action_label("Save profile")
         .submit_action(|_: Action| -> Action { panic!("unused customization") });
-    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
-        form.clone().submit_action(false),
-        form.clone()
-            .key("reset")
-            .submit_action(false)
-            .submit_action(true),
-        form.key("hidden").submit_action_label(""),
-    ])])]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([
+            form.clone().submit_action(false),
+            form.clone()
+                .key("reset")
+                .submit_action(false)
+                .submit_action(true),
+            form.key("hidden").submit_action_label(""),
+        ])])]);
 
     let response = app.get(PAGE).await;
     let page = response.assert_inertia();
@@ -2177,10 +2179,11 @@ async fn a_transaction_commits_the_action_and_hooks_together_unless_stopped() {
             }
             context.replace_action("summary", json!({}))
         });
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([publish])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([publish])])])
+    .with_migrations(migrations())
+    .create();
     let request =
         |cancel: bool| common::call("publish", "action", json!({"cancel":cancel}), json!({}));
     let cancelled = app.post(METHODS).json(request(true)).await;
@@ -2269,10 +2272,11 @@ async fn a_modal_action_does_not_report_a_save_when_serialization_rolls_back_its
                 .await?;
             Ok(u128::MAX)
         }));
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([action])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([action])])])
+    .with_migrations(migrations())
+    .create();
     app.post(METHODS)
         .json(common::call(
             "publish",
@@ -2332,10 +2336,11 @@ async fn action_feedback_waits_for_commit_and_input_errors_roll_back_the_draft_a
             }
         });
     let form = Form::new("form").schema((TextInput::new("title"), publish));
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
-            .with_migrations(migrations())
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([form])])])
+    .with_migrations(migrations())
+    .create();
     let request = |delivery: &str| {
         common::call(
             "form.publish",
@@ -2459,9 +2464,9 @@ async fn a_late_form_error_preserves_terminal_feedback_at_the_executing_depth() 
     let tools = Section::new("Tools")
         .key("tools")
         .surface("edit", Modal::new().schema([form.clone()]));
-    let app = common::configure([
-        Panel::new("admin").guest_access(true).pages([Page::new("settings").content((form, tools))])
-    ])
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content((form, tools))])])
     .with_migrations(migrations())
     .create();
     let nested = |request| {
@@ -3317,8 +3322,9 @@ async fn invalid_actions_and_fixed_surface_schemas_fail_startup() {
             .method("surface", |_, _: IgnoredAny| async { Ok(()) })
             .into(),
     ] {
-        let app =
-            common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([component])])]);
+        let app = common::app([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([component])])]);
         let _ = app.boot().await.expect_err("invalid configuration");
     }
 }

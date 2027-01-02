@@ -122,7 +122,13 @@ fn article_lists() -> Application {
         articles.get_table_for_list("grace").key("grace"),
         articles.get_table().key("manual").subject_key("articles.7"),
     ]);
-    configure_panel(Panel::new("admin").guest_access(true).resources([articles]).pages([page])).create()
+    configure_panel(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([articles])
+            .pages([page]),
+    )
+    .create()
 }
 
 #[laravel::test]
@@ -691,12 +697,13 @@ async fn keyed_updates_follow_commits_and_reread_the_service_subject() -> larave
         Ok(format!("shipments.{}", shipment.id))
     })
     .realtime(true);
-    let app =
-        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([status])])])
-            .with_providers(|providers| {
-                providers.add(Realtime::new());
-            })
-            .create();
+    let app = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([status])])])
+    .with_providers(|providers| {
+        providers.add(Realtime::new());
+    })
+    .create();
     app.scope(async || {
         let viewer = User(1);
         let page = app

@@ -415,7 +415,9 @@ async fn slots_and_bodies_inherit_the_owners_subject_independently_and_forms_sta
         "belowContent": {"contact": {"name": "Bea"}}
     }}))
     .inline_label(true);
-    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content(schema)])]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content(schema)])]);
 
     app.get(PAGE)
         .await
@@ -1232,7 +1234,9 @@ async fn a_keyed_entry_keys_its_action_slots_by_its_key_and_a_plain_entry_sends_
             TextEntry::new("nickname"),
         ])
         .subject(json!({ "name": "Ada" }));
-    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content(schema)])]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content(schema)])]);
 
     let response = app.get(PAGE).await;
     let page = response.assert_inertia();

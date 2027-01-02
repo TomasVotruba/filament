@@ -770,8 +770,9 @@ async fn an_action_resolves_wizard_settings_from_the_draft_and_schema_replaces_s
         .clone()
         .key("plain")
         .schema([TextInput::new("email")]);
-    let app =
-        common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([invite, plain])])]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([invite, plain])])]);
     let open = |action| {
         common::call(
             action,

@@ -34,7 +34,10 @@ async fn only_nested_writes_run_the_registered_child_actions() {
             .attributes([Attribute::new(Member::name)])
             .actions([&create, &EditAction::new(), &DeleteAction::new()])
             .api(Api::new().create(true).update(true).delete(true));
-        let app = app(Panel::new("staff").guest_access(true).resources([members]).resources([teams]));
+        let app = app(Panel::new("staff")
+            .guest_access(true)
+            .resources([members])
+            .resources([teams]));
         app.scope(async || {
             seed().await?;
             let post = async |path: &str, user| {
@@ -125,7 +128,12 @@ async fn nested_agent_tools_read_each_teams_role_as_the_nested_api_does() {
         )
         .attributes([Attribute::new(Member::name)])
         .api(Api::new());
-    let app = assistant_app(Panel::new("staff").guest_access(true).resources([members]).resources([teams]));
+    let app = assistant_app(
+        Panel::new("staff")
+            .guest_access(true)
+            .resources([members])
+            .resources([teams]),
+    );
     app.scope(async || {
         seed().await?;
         let member = Member::create().name("Ada").await?;
@@ -233,7 +241,12 @@ async fn nested_agent_tools_create_and_edit_a_members_role_on_one_team_as_the_ne
         .attributes([Attribute::new(Member::name)])
         .actions([&create, &edit])
         .api(Api::new().create(true).update(true));
-    let app = assistant_app(Panel::new("staff").guest_access(true).resources([members]).resources([teams]));
+    let app = assistant_app(
+        Panel::new("staff")
+            .guest_access(true)
+            .resources([members])
+            .resources([teams]),
+    );
     app.scope(async || {
         seed().await?;
         let resources = json!({"members":["create", "update"]});
@@ -400,7 +413,12 @@ async fn agent_tools_refuse_a_parent_argument_that_another_argument_already_uses
         )
         .attributes([Attribute::new(Member::name)])
         .api(Api::new());
-    let app = assistant_app(Panel::new("staff").guest_access(true).resources([members]).resources([teams]));
+    let app = assistant_app(
+        Panel::new("staff")
+            .guest_access(true)
+            .resources([members])
+            .resources([teams]),
+    );
     let response = app
         .post("/assistant")
         .acting_as(&editor(1))
@@ -478,7 +496,10 @@ async fn nested_writes_set_roles_through_the_pivot_meta() {
         .attributes([Attribute::new(Member::name)])
         .actions([&create, &edit])
         .api(Api::new().create(true).update(true));
-    let app = app(Panel::new("staff").guest_access(true).resources([members]).resources([teams]));
+    let app = app(Panel::new("staff")
+        .guest_access(true)
+        .resources([members])
+        .resources([teams]));
     app.scope(async || {
         seed().await?;
         let pivot = &fixture()["pivot"];
@@ -675,7 +696,10 @@ async fn nested_reads_take_a_role_only_from_links_that_the_relationship_keeps() 
         )
         .attributes([Attribute::new(Member::name)])
         .api(Api::new());
-    let app = app(Panel::new("staff").guest_access(true).resources([members]).resources([teams]));
+    let app = app(Panel::new("staff")
+        .guest_access(true)
+        .resources([members])
+        .resources([teams]));
     app.scope(async || {
         seed().await?;
         let member = Member::create().name("Ada").await?;
@@ -711,7 +735,10 @@ async fn nested_writes_return_the_saved_links_role() {
         .attributes([Attribute::new(Member::name)])
         .actions([&create, &edit])
         .api(Api::new().create(true).update(true));
-    let app = app(Panel::new("staff").guest_access(true).resources([members]).resources([teams]));
+    let app = app(Panel::new("staff")
+        .guest_access(true)
+        .resources([members])
+        .resources([teams]));
     app.scope(async || {
         seed().await?;
         let write = async |method: &str, path: &str, data: serde_json::Value| {
@@ -768,7 +795,10 @@ fn registration_allows_read_pivot_attributes_only_on_declared_columns_of_a_many_
                     .allow_pivot_attributes(attributes),
             ),
         };
-        Panel::new("staff").guest_access(true).resources([teams]).resources([members])
+        Panel::new("staff")
+            .guest_access(true)
+            .resources([teams])
+            .resources([members])
     };
     let role = MembershipAttribute::Role;
     for (relationship, attributes, message) in [

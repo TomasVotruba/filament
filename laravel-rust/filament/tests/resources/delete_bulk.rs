@@ -587,7 +587,11 @@ async fn a_bulk_callback_receives_only_the_records_its_individual_check_allows()
         .query(|_: Context| async { Ok(Project::query()) })
         .columns([TextColumn::new(Project::status)])
         .toolbar_actions([archive]);
-    let app = table_app(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([table])]),
+    );
     app.scope(async || {
         seed().await?;
         let token = select_all(&app, "table", &[]).await;

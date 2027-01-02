@@ -18,19 +18,21 @@ use serde_json::{Value, json};
 /// An app whose `reports` page sends `notification` from its `send` action, returning the error
 /// message instead when sending fails.
 fn sender(notification: Notification) -> laravel::Application {
-    common::app([
-        Panel::new("admin").guest_access(true).pages([Page::new("reports").content([Action::new("send").action(
-            Method::write(move |context: Context, _: IgnoredAny| {
-                let notification = notification.clone();
-                async move {
-                    Ok(match notification.send(context.request()).await {
-                        Ok(()) => Value::Null,
-                        Err(error) => Value::String(error.to_string()),
-                    })
-                }
-            }),
-        )])]),
-    ])
+    common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([
+            Page::new("reports").content([Action::new("send").action(Method::write(
+                move |context: Context, _: IgnoredAny| {
+                    let notification = notification.clone();
+                    async move {
+                        Ok(match notification.send(context.request()).await {
+                            Ok(()) => Value::Null,
+                            Err(error) => Value::String(error.to_string()),
+                        })
+                    }
+                },
+            ))]),
+        ])])
 }
 
 async fn send(notification: Notification) -> Value {
@@ -181,13 +183,14 @@ async fn keeps_notification_only_settings_out_of_schemas() {
         Action::new("undo").url("/admin").close(),
     ];
     for action in actions {
-        let error =
-            common::configure([Panel::new("admin").guest_access(true).pages([Page::new("posts").content([action])])])
-                .create()
-                .boot()
-                .await
-                .expect_err("notification-only settings fail at boot")
-                .to_string();
+        let error = common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("posts").content([action])])])
+        .create()
+        .boot()
+        .await
+        .expect_err("notification-only settings fail at boot")
+        .to_string();
         assert!(error.contains("notification"), "{error}");
     }
 }
@@ -205,23 +208,25 @@ async fn runs_a_page_action_from_a_notification_button_with_the_pages_own_access
         })
     };
     let visible = Arc::clone(&allowed);
-    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("orders")
-        .header_actions([
-            Action::new("unship")
-                .visible(move |_| {
-                    let allowed = visible.load(Ordering::SeqCst);
-                    async move { Ok(allowed) }
-                })
-                .action(run("unship", json!("Unshipped")))
-                .success_notification_title("Order unshipped")
-                .success_redirect_url("/admin/orders?unshipped=1"),
-            Action::new("cancel")
-                .requires_confirmation(true)
-                .action(run("cancel", Value::Null)),
-        ])
-        .content([Section::new("Archive").schema([Action::new("archive")
-            .hidden_trigger(true)
-            .action(run("archive", Value::Null))])])])]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("orders")
+            .header_actions([
+                Action::new("unship")
+                    .visible(move |_| {
+                        let allowed = visible.load(Ordering::SeqCst);
+                        async move { Ok(allowed) }
+                    })
+                    .action(run("unship", json!("Unshipped")))
+                    .success_notification_title("Order unshipped")
+                    .success_redirect_url("/admin/orders?unshipped=1"),
+                Action::new("cancel")
+                    .requires_confirmation(true)
+                    .action(run("cancel", Value::Null)),
+            ])
+            .content([Section::new("Archive").schema([Action::new("archive")
+                .hidden_trigger(true)
+                .action(run("archive", Value::Null))])])])]);
 
     let response = app
         .post("/admin/orders")
@@ -272,9 +277,11 @@ async fn runs_a_page_action_from_a_notification_button_with_the_pages_own_access
 async fn refuses_an_action_name_that_more_than_one_action_on_the_page_uses() {
     let refresh =
         || Action::new("refresh").action(Method::write(|_, _: IgnoredAny| async { Ok(()) }));
-    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("orders")
-        .header_actions([refresh()])
-        .content([Section::new("Totals").key("totals").schema([refresh()])])])]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("orders")
+            .header_actions([refresh()])
+            .content([Section::new("Totals").key("totals").schema([refresh()])])])]);
 
     app.post("/admin/orders")
         .json(notification_action("refresh"))

@@ -441,8 +441,10 @@ async fn a_custom_field_runs_its_hook_and_its_methods() {
 
 #[laravel::test]
 async fn a_custom_fields_problems_stop_the_app() {
-    let error = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings")
-        .content([Form::new("settings").schema([Rating::new("score").stars(0)])])])])
+    let error = common::configure([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings")
+            .content([Form::new("settings").schema([Rating::new("score").stars(0)])])])])
     .create()
     .boot()
     .await

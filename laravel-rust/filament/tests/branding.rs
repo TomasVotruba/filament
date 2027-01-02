@@ -99,8 +99,9 @@ async fn branding_callbacks_resolve_during_each_request_and_panels_stay_separate
 
 #[laravel::test]
 async fn a_blank_brand_name_falls_back_to_the_app_name() {
-    let app =
-        common::app([Panel::new("staff").guest_access(true).brand_name(|_: Context| async { Ok(" ".to_owned()) })]);
+    let app = common::app([Panel::new("staff")
+        .guest_access(true)
+        .brand_name(|_: Context| async { Ok(" ".to_owned()) })]);
 
     app.get("/staff/dashboard")
         .await

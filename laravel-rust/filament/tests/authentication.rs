@@ -540,7 +540,9 @@ async fn direct_forms_reject_uploads_and_collections_at_boot() {
         Section::new("Files").schema([Repeater::new("documents").schema([TextInput::new("name")])]),
     ] {
         let form = Form::new("project").submit_directly(true).schema([section]);
-        let panel = Panel::new("staff").guest_access(true).pages([Page::new("create").content([form])]);
+        let panel = Panel::new("staff")
+            .guest_access(true)
+            .pages([Page::new("create").content([form])]);
         let error = common::configure([panel])
             .create()
             .boot()
@@ -768,7 +770,10 @@ async fn a_panel_with_pages_resources_or_embedded_schemas_needs_an_access_decisi
     .await
     .expect_err("booting fails")
     .to_string();
-    assert!(embeds.contains("panel \"embeds\": needs an access decision"), "{embeds}");
+    assert!(
+        embeds.contains("panel \"embeds\": needs an access decision"),
+        "{embeds}"
+    );
     let conflict = configure()
         .with_providers(|providers| {
             providers.add(
@@ -783,15 +788,20 @@ async fn a_panel_with_pages_resources_or_embedded_schemas_needs_an_access_decisi
         .expect_err("booting fails")
         .to_string();
     assert!(
-        conflict.ends_with("panel \"shop\": guest_access() can't be combined with login() or can_access_panel()"),
+        conflict.ends_with(
+            "panel \"shop\": guest_access() can't be combined with login() or can_access_panel()"
+        ),
         "{conflict}"
     );
 
-    let app = user::configure([Panel::new("news").guest_access(true), Panel::new("empty").pages([])])
-        .with_providers(|providers| {
-            providers.add(Panel::new("admin").can_access_panel::<User>(true));
-        })
-        .create();
+    let app = user::configure([
+        Panel::new("news").guest_access(true),
+        Panel::new("empty").pages([]),
+    ])
+    .with_providers(|providers| {
+        providers.add(Panel::new("admin").can_access_panel::<User>(true));
+    })
+    .create();
     app.get("/news/dashboard").await.assert_ok();
     app.get("/admin/dashboard").await.assert_unauthorized();
 }

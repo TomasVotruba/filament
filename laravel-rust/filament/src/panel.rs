@@ -1028,8 +1028,10 @@ impl Settings {
             problems.push(format!(
                 "{panel}: guest_access() can't be combined with login() or can_access_panel()"
             ));
-        } else if !self.guest_access && accounts.is_none()
-            && (!self.pages.is_empty() || !self.embeddable_schemas.is_empty() || has_resources) {
+        } else if !self.guest_access
+            && accounts.is_none()
+            && (!self.pages.is_empty() || !self.embeddable_schemas.is_empty() || has_resources)
+        {
             problems.push(format!(
                 "{panel}: needs an access decision; call can_access_panel() to choose which signed-in users may enter, or guest_access(true) to open it to everyone"
             ));

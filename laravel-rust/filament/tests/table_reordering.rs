@@ -124,7 +124,11 @@ async fn scoped_moves_follow_the_shared_order_and_reject_replay() -> laravel::Re
                 Direction::Asc
             })
             .paginated_while_reordering(paginated);
-        let app = table_app(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])]));
+        let app = table_app(
+            Panel::new("admin")
+                .guest_access(true)
+                .pages([Page::new("settings").content([table])]),
+        );
         app.scope(seed).await?;
         let call = |method, arguments| {
             app.post(common::PAGE)
@@ -171,7 +175,11 @@ async fn reordering_suspends_default_and_requested_groups_until_the_next_normal_
             .groups([Task::name])
             .default_group(Task::name),
     );
-    let app = table_app(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([table])]),
+    );
     app.scope(seed).await?;
     let call = |method, arguments| {
         app.post(common::PAGE)
@@ -215,7 +223,11 @@ async fn reordering_suspends_default_and_requested_groups_until_the_next_normal_
 
 #[laravel::test]
 async fn a_single_move_can_reorder_more_than_the_request_value_limit() -> laravel::Result<()> {
-    let app = table_app(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([tasks()])]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([tasks()])]),
+    );
     app.scope(async || {
         for chunk in (1..=1001).collect::<Vec<i64>>().chunks(100) {
             let rows = chunk.iter().map(|&id| values! {
@@ -258,7 +270,11 @@ async fn a_ternary_filters_blank_query_preserves_the_positions_it_hides() -> lar
             query.filter(!Task::name.like("Oak%"))
         })
         .blank_query(oak)]);
-    let app = table_app(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([table])]),
+    );
     app.scope(seed).await?;
     let call = |method, arguments| {
         app.post(common::PAGE)
@@ -286,7 +302,11 @@ async fn invalid_orders_and_ties_across_page_boundaries_never_reach_hooks() -> l
     let table = tasks()
         .paginated_while_reordering(true)
         .before_reordering(|_, _| async { panic!("invalid move reached the hook") });
-    let app = table_app(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([table])]),
+    );
     app.scope(seed).await?;
     let call = |method, arguments| {
         app.post(common::PAGE)
@@ -391,7 +411,12 @@ async fn policy_and_record_checks_run_in_the_transaction_and_a_failed_hook_rolls
                 })
         });
     let page = Page::new("settings").content([tasks.get_table()]);
-    let app = table_app(Panel::new("admin").guest_access(true).resources([tasks]).pages([page]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .resources([tasks])
+            .pages([page]),
+    );
     app.scope(seed).await?;
     let call = |user: &User, method, arguments| {
         app.post(common::PAGE).acting_as(user).json(common::call(
@@ -517,7 +542,12 @@ async fn both_the_resource_and_the_column_can_deny_sorting_or_writing_the_positi
                     .before_reordering(|_, _| async { panic!("denied position reached hook") })
             });
         let page = Page::new("settings").content([tasks.get_table()]);
-        let app = table_app(Panel::new("admin").guest_access(true).resources([tasks]).pages([page]));
+        let app = table_app(
+            Panel::new("admin")
+                .guest_access(true)
+                .resources([tasks])
+                .pages([page]),
+        );
         app.scope(seed).await?;
         let call = |method, arguments| {
             app.post(common::PAGE)
@@ -614,7 +644,11 @@ async fn custom_moves_check_attribute_access_and_both_page_boundaries_before_hoo
             assert!(context.request().header("Valid").is_some());
             Ok(())
         });
-    let app = table_app(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([table])]),
+    );
     let call = |method, arguments| {
         app.post(common::PAGE)
             .acting_as(&editor())
@@ -689,7 +723,11 @@ async fn a_shared_action_replaces_the_model_update_inside_the_same_transaction()
             }
             Ok(())
         });
-    let app = table_app(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([table])]),
+    );
     app.scope(seed).await?;
     let call = |method, arguments| {
         app.post(common::PAGE)
@@ -791,7 +829,11 @@ async fn custom_records_use_the_registered_user_handler_both_inside_and_outside_
                     Ok(context.request().header("DenyTrigger").is_none())
                 })
         });
-    let app = table_app(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])]));
+    let app = table_app(
+        Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content([table])]),
+    );
     let call = |method, arguments| {
         app.post(common::PAGE)
             .acting_as(&editor())

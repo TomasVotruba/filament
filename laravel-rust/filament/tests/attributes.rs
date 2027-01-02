@@ -178,7 +178,9 @@ async fn only_bound_timestamp_columns_get_a_default_date_format() {
         ),
         table("replaced", TextColumn::new(Order::paid_at).state("Due")),
     ];
-    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content(tables)])]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content(tables)])]);
     app.get(PAGE)
         .await
         .assert_ok()
@@ -372,7 +374,9 @@ fn case(attribute: Option<&Attribute>) -> Value {
 
 /// An app with one page, `/admin/invoices`, holding `content`.
 fn invoices(content: Vec<Component>) -> Application {
-    common::app([Panel::new("admin").guest_access(true).pages([Page::new("invoices").content(content)])])
+    common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("invoices").content(content)])])
 }
 
 async fn rendered(app: &Application) -> Value {
@@ -1195,8 +1199,11 @@ mod access {
                     .attribute_schema(Order::status, json!(false))
                     .without_attribute_schema(Order::status),
             );
-        let app =
-            common::configure([Panel::new("admin").guest_access(true).open_api(true).resources([orders])]).create();
+        let app = common::configure([Panel::new("admin")
+            .guest_access(true)
+            .open_api(true)
+            .resources([orders])])
+        .create();
         let staff = Staff {
             id: 1,
             role: "finance".to_owned(),
@@ -1649,9 +1656,12 @@ mod access {
             ))
             .subject(orders.get_record_subject(1)),
         )]);
-        let app = common::configure([Panel::new("admin").guest_access(true).pages([page]).resources([orders])])
-            .with_migrations(access_orders())
-            .create();
+        let app = common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([page])
+            .resources([orders])])
+        .with_migrations(access_orders())
+        .create();
         let seeded = json!([{"id": 1, "status": "paid", "total": 100, "note": "Rush"}]);
         app.scope(|| seed(&seeded)).await?;
         let staff = Staff {

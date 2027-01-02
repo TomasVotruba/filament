@@ -124,7 +124,7 @@ it('needs an access decision before registering a panel with pages, resources or
     expect(fn () => Panel::make('embeds')->pages([])->embeddableSchemas([Schema::make('directory')])->register())
         ->toThrow(LogicException::class, 'Panel [embeds] needs an access decision.');
     expect(fn () => Panel::make('shop')->guestAccess()->canAccessPanel(true)->register())
-        ->toThrow(LogicException::class, 'Panel [shop] can\'t use both `guestAccess()` and `canAccessPanel()`.');
+        ->toThrow(LogicException::class, "Panel [shop] can't use both `guestAccess()` and `canAccessPanel()`.");
     expect(fn () => Panel::make('teams')->guestAccess()->tenant(User::class)->register())
         ->toThrow(LogicException::class, 'Panel [teams] needs `canAccessPanel()` to use tenancy.');
 

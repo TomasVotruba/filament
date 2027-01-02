@@ -384,13 +384,16 @@ async fn enabled_options_follow_replaced_and_merged_disabling_conditions() {
 
 #[laravel::test]
 async fn the_attribute_supplies_options_and_a_label_that_settings_replace() {
-    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content((
-        Form::new("form").schema([CheckboxList::from_attribute(TaskAttribute::Labels)]),
-        Form::new("override").schema([CheckboxList::from_attribute(TaskAttribute::Labels)
-            .label("Other")
-            .options([("docs", "Docs")])]),
-    ))])])
-    .create();
+    let app =
+        common::configure([Panel::new("admin")
+            .guest_access(true)
+            .pages([Page::new("settings").content((
+                Form::new("form").schema([CheckboxList::from_attribute(TaskAttribute::Labels)]),
+                Form::new("override").schema([CheckboxList::from_attribute(TaskAttribute::Labels)
+                    .label("Other")
+                    .options([("docs", "Docs")])]),
+            ))])])
+        .create();
 
     let response = app.get(PAGE).await;
     let page = response.assert_inertia();

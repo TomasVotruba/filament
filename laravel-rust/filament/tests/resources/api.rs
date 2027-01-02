@@ -1194,7 +1194,11 @@ async fn each_route_can_reset_its_overrides_without_changing_the_resource_or_oth
     let registered = Arc::clone(&resource);
     let app = configure()
         .with_providers(|providers| {
-            let panel = |id| Panel::new(id).guest_access(true).api_middleware(Authenticate::via::<Tokens>());
+            let panel = |id| {
+                Panel::new(id)
+                    .guest_access(true)
+                    .api_middleware(Authenticate::via::<Tokens>())
+            };
             providers.add(panel("staff").resources([registered]));
             providers.add(
                 panel("office").resources([projects().api(
@@ -1452,8 +1456,17 @@ async fn the_document_schemas_match_real_records_sparse_lists_and_errors() {
 async fn publishing_the_document_and_publishing_reads_are_independent() {
     let app = configure()
         .with_providers(|providers| {
-            providers.add(Panel::new("staff").guest_access(true).resources([projects().api(true)]));
-            providers.add(Panel::new("office").guest_access(true).open_api(true).open_api(false));
+            providers.add(
+                Panel::new("staff")
+                    .guest_access(true)
+                    .resources([projects().api(true)]),
+            );
+            providers.add(
+                Panel::new("office")
+                    .guest_access(true)
+                    .open_api(true)
+                    .open_api(false),
+            );
             providers.add(
                 Panel::new("empty")
                     .guest_access(true)
@@ -2067,8 +2080,13 @@ async fn api_requests_enforce_verification_and_preserve_policy_denials_and_failu
 fn route_segments_and_explicit_list_names_must_be_valid_unique_and_registered() {
     assert!(catch_unwind(|| Panel::new("bad/id").guest_access(true).open_api(true)).is_err());
     assert!(
-        catch_unwind(|| Panel::new("staff").guest_access(true).resources([projects()
-            .api(Api::new().attribute_schema(MappedProject::status, json!({"type":"string"})))]))
+        catch_unwind(
+            || Panel::new("staff")
+                .guest_access(true)
+                .resources([projects().api(
+                    Api::new().attribute_schema(MappedProject::status, json!({"type":"string"}))
+                )])
+        )
         .is_err()
     );
     for (panel, slug, lists) in [

@@ -869,7 +869,9 @@ async fn modal_drafts_preview_each_distinct_permitted_permanent_image_once() {
         .file_attachments(|_: Context| async { panic!("modal upload permission") })
         .default(r#"<span data-type="mergeTag" data-id="name"></span><img data-id="7"><img data-id="7"><img data-id="8"><img data-id="8"><img data-id="tmp:expired">"#);
     let draft = Action::new("draft").schema([Form::new("post").schema([editor])]);
-    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([draft])])]);
+    let app = common::app([Panel::new("admin")
+        .guest_access(true)
+        .pages([Page::new("settings").content([draft])])]);
     app.scope(async || {
         storage::fake("local").unwrap().put("images/photo.png", png()).await.unwrap();
         let prepare = |member| app.post(METHODS).header("x-member", member).json(json!({"component":"draft", "method":"prepareSurface", "arguments":{"surface":"modal"}}));
