@@ -75,7 +75,7 @@ func multipartClient(t *testing.T, upload *filament.Upload, handle http.HandlerF
 	}
 
 	return laraveltest.New(t, laravel.Options{
-		Config: configuration, Packages: []laravel.Package{uploadPanel("admin", upload), uploadPanel("staff", upload)},
+		Config: configuration, Packages: []laravel.Package{uploadPanel("admin", upload).GuestAccess(), uploadPanel("staff", upload).GuestAccess()},
 	}).FreezeSecond()
 }
 

@@ -61,7 +61,7 @@ async fn page_headers_keep_content_keys_and_only_dispatch_the_visible_actions() 
         .breadcrumb("Join")
         .header([export("Hidden")])
         .footer([Text::new("Help")]);
-    let app = common::app([Panel::new("admin").pages([reports, custom, simple])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([reports, custom, simple])]);
     app.get("/admin/reports")
         .await
         .assert_ok()
@@ -136,7 +136,7 @@ async fn page_headers_keep_content_keys_and_only_dispatch_the_visible_actions() 
 #[laravel::test]
 async fn page_areas_require_a_keyed_component_for_lazy_loading() {
     let reports = Page::new("reports").footer(Schema::center(["Totals"]).lazy_loaded(true));
-    let app = common::app([Panel::new("admin").pages([reports])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([reports])]);
     let error = app.boot().await.unwrap_err().to_string();
     assert!(error.contains("keyed component"), "{error}");
 }
@@ -158,7 +158,7 @@ async fn page_breadcrumbs_replace_the_default_trail_for_the_current_request() {
         .breadcrumb("Help")
         .breadcrumbs([])
         .footer([Action::new("contact").url("/support")]);
-    let app = common::app([Panel::new("admin").pages([reports, summary, help])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([reports, summary, help])]);
     for year in ["2025", "2026"] {
         app.get("/admin/reports")
             .header("X-Year", year)
@@ -198,6 +198,7 @@ async fn popups_cross_a_redirect_without_replaying_on_reload() {
     }
 
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .middleware(publish)
         .notification_duration(8500)
         .pages(pages())]);
@@ -224,7 +225,7 @@ async fn popups_cross_a_redirect_without_replaying_on_reload() {
 
 #[laravel::test]
 async fn a_panel_redirects_to_its_first_page() {
-    let app = common::app([Panel::new("admin").pages(pages())]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages(pages())]);
 
     app.get("/admin")
         .await
@@ -233,7 +234,7 @@ async fn a_panel_redirects_to_its_first_page() {
 
 #[laravel::test]
 async fn simple_pages_only_appear_in_navigation_when_registered() {
-    let app = common::app([Panel::new("admin").pages([
+    let app = common::app([Panel::new("admin").guest_access(true).pages([
         Page::simple("onboarding"),
         Page::new("dashboard"),
         Page::simple("welcome").register_navigation(true),
@@ -263,7 +264,7 @@ async fn simple_pages_only_appear_in_navigation_when_registered() {
 
 #[laravel::test]
 async fn a_panel_path_gets_a_leading_slash_and_loses_a_trailing_one() {
-    let app = common::app([Panel::new("admin").path("backend/").pages(pages())]);
+    let app = common::app([Panel::new("admin").guest_access(true).path("backend/").pages(pages())]);
 
     app.get("/backend")
         .await
@@ -278,7 +279,7 @@ async fn a_panel_path_gets_a_leading_slash_and_loses_a_trailing_one() {
 
 #[laravel::test]
 async fn a_panel_at_the_root_has_no_double_slashes() {
-    let app = common::app([Panel::new("admin").path("/").pages(pages())]);
+    let app = common::app([Panel::new("admin").guest_access(true).path("/").pages(pages())]);
 
     app.get("/").await.assert_redirect_to("/dashboard");
     app.get("/settings")
@@ -288,14 +289,14 @@ async fn a_panel_at_the_root_has_no_double_slashes() {
         .equals("panel.path", "/")
         .equals("panel.navigation.0.items.0.url", "/dashboard");
 
-    let app = common::app([Panel::new("admin").path("").pages(pages())]);
+    let app = common::app([Panel::new("admin").guest_access(true).path("").pages(pages())]);
 
     app.get("/").await.assert_redirect_to("/dashboard");
 }
 
 #[laravel::test]
 async fn a_panel_page_sends_its_panel_and_navigation() {
-    let app = common::app([Panel::new("admin").brand_name("Acme").pages(pages())]);
+    let app = common::app([Panel::new("admin").guest_access(true).brand_name("Acme").pages(pages())]);
 
     app.get("/admin/settings")
         .await
@@ -318,7 +319,7 @@ async fn a_panel_page_sends_its_panel_and_navigation() {
 
 #[laravel::test]
 async fn a_panel_has_a_default_dashboard_and_the_app_name_as_its_brand_name() {
-    let app = common::app([Panel::new("admin")]);
+    let app = common::app([Panel::new("admin").guest_access(true)]);
 
     app.get("/admin")
         .await
@@ -351,7 +352,7 @@ async fn a_panel_has_a_default_dashboard_and_the_app_name_as_its_brand_name() {
 
 #[laravel::test]
 async fn a_page_title_defaults_to_its_slug_as_a_headline() {
-    let app = common::app([Panel::new("admin").pages([Page::new("weekly-reports")])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("weekly-reports")])]);
 
     app.get("/admin/weekly-reports")
         .await
@@ -364,7 +365,7 @@ async fn a_page_title_defaults_to_its_slug_as_a_headline() {
 #[laravel::test]
 async fn a_panel_sorts_groups_and_hides_navigation_items_and_sends_page_headings() {
     let app = common::configure([
-        Panel::new("admin").brand_name("").pages([
+        Panel::new("admin").guest_access(true).brand_name("").pages([
             Page::new("site-settings")
                 .title("")
                 .heading("")
@@ -389,11 +390,11 @@ async fn a_panel_sorts_groups_and_hides_navigation_items_and_sends_page_headings
                 .navigation_sort(1),
             Page::new("help").subheading("").navigation_icon(""),
         ]),
-        Panel::new("staff").pages([
+        Panel::new("staff").guest_access(true).pages([
             Page::new("audit").register_navigation(false),
             Page::new("reports"),
         ]),
-        Panel::new("hidden").pages([Page::new("audit").register_navigation(false)]),
+        Panel::new("hidden").guest_access(true).pages([Page::new("audit").register_navigation(false)]),
     ])
     .with_env("APP_NAME", "Acme")
     .create();
@@ -498,6 +499,7 @@ impl Plugin for Staff {
 #[laravel::test]
 async fn navigation_and_plugin_access_follow_the_user_on_every_request() {
     let app = common::app([Panel::new("shop")
+        .guest_access(true)
         .plugin(Staff)
         .pages([
             Page::new("archive").register_navigation(is_staff),
@@ -578,21 +580,21 @@ async fn navigation_home_skips_custom_links_and_denials_but_propagates_policy_fa
     let denied = Page::new("billing").authorize_access(Access::deny_as_not_found());
     let help = NavigationItem::new("Help").url("/admin");
     let app = common::app([
-        Panel::new("admin").navigation_items([help.clone()]).pages([
+        Panel::new("admin").guest_access(true).navigation_items([help.clone()]).pages([
             denied.clone(),
             Page::new("archive")
                 .authorize_access(Access::deny_as_not_found())
                 .without_authorize_access()
                 .register_navigation(false),
         ]),
-        Panel::new("staff").navigation_items([help]).pages([denied]),
-        Panel::new("news").pages([
+        Panel::new("staff").guest_access(true).navigation_items([help]).pages([denied]),
+        Panel::new("news").guest_access(true).pages([
             Page::new("reports")
                 .register_navigation(false)
                 .authorize_access(|_: Context| async { Err(laravel::Error::msg("policy failed")) }),
             Page::new("latest"),
         ]),
-        Panel::new("broken").pages([Page::new("reports")
+        Panel::new("broken").guest_access(true).pages([Page::new("reports")
             .authorize_access(|_: Context| async { Err(laravel::Error::msg("policy failed")) })]),
     ]);
     app.get("/news").await.assert_redirect_to("/news/latest");
@@ -607,6 +609,7 @@ async fn navigation_home_skips_custom_links_and_denials_but_propagates_policy_fa
 #[laravel::test]
 async fn navigation_resolves_badges_attributes_and_activity_only_on_their_own_items() {
     let app = common::app([Panel::new("shop")
+        .guest_access(true)
         .pages([
             Page::new("orders")
                 .navigation_label("Purchases")
@@ -691,8 +694,8 @@ async fn navigation_resolves_badges_attributes_and_activity_only_on_their_own_it
 #[laravel::test]
 async fn a_panel_page_loads_the_default_theme_or_its_own() {
     let app = common::app([
-        Panel::new("admin").pages(pages()),
-        Panel::new("app").vite_theme("resources/css/filament/app/theme.css"),
+        Panel::new("admin").guest_access(true).pages(pages()),
+        Panel::new("app").guest_access(true).vite_theme("resources/css/filament/app/theme.css"),
     ]);
 
     let response = app.get("/admin/dashboard").await;
@@ -736,7 +739,7 @@ struct RoutedPageQuery {
 #[laravel::test]
 async fn direct_submissions_use_the_absolute_key_and_redirect_with_the_original_query() {
     let submitted = Submitted::default();
-    let app = common::app([Panel::new("admin").pages([
+    let app = common::app([Panel::new("admin").guest_access(true).pages([
         Page::new("preferences").content((
             Form::new("other").submit_directly(true).hidden(true),
             Section::new("Project")
@@ -807,6 +810,7 @@ async fn a_panel_preserves_page_query_inputs_for_method_record_resolution() {
         })
     });
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .path("staff")
         .pages([
             Page::new("edit").content([Form::new("form").subject(subject).schema((
@@ -840,6 +844,7 @@ async fn a_panel_preserves_page_query_inputs_for_method_record_resolution() {
 #[laravel::test]
 async fn a_panel_runs_its_middleware_on_every_route() {
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .middleware(require_pass)
         .pages([
             Page::new("settings").content([Form::new("settings").schema([Select::new("country")
@@ -918,6 +923,7 @@ async fn a_panel_replaces_only_its_base_group_and_retains_additions_and_native_p
         .with(inertia::middleware(common::HandleInertiaRequests))
         .with(MiddlewareTrace("base"));
     let panel = Panel::new("staff")
+        .guest_access(true)
         .middleware(MiddlewareTrace("first"))
         .middleware(require_pass)
         .middleware_group(MiddlewareGroup::new().with(deny_host))
@@ -933,9 +939,10 @@ async fn a_panel_replaces_only_its_base_group_and_retains_additions_and_native_p
             })
             .schema([TextInput::new("name")])])]);
     let app = common::configure([
-        Panel::new("admin"),
+        Panel::new("admin").guest_access(true),
         panel,
         Panel::new("bare")
+            .guest_access(true)
             .middleware_group(MiddlewareGroup::new())
             .middleware(MiddlewareTrace("bare")),
     ])
@@ -1017,6 +1024,7 @@ async fn a_panel_replaces_only_its_base_group_and_retains_additions_and_native_p
 #[laravel::test]
 async fn each_navigation_groups_call_adds_to_the_registered_groups() {
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .navigation_groups(["Reports"])
         .navigation_groups([NavigationGroup::new("Settings").icon(Heroicon::OutlinedCog6Tooth)])
         .pages([
@@ -1057,6 +1065,7 @@ async fn navigation_groups_from_an_enum_resolve_collapse_settings_per_request() 
     }
 
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .top_navigation(|context: Context| async move {
             Ok(context.request().header("Compact").is_some())
         })
@@ -1094,6 +1103,7 @@ async fn navigation_groups_from_an_enum_resolve_collapse_settings_per_request() 
 async fn simple_pages_keep_navigation_items_without_resolving_layout_callbacks() {
     let unexpected = |_: Context| async { Err(laravel::Error::msg("unexpected layout callback")) };
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .top_navigation(unexpected)
         .sidebar_collapsible_on_desktop(unexpected)
         .sidebar_fully_collapsible_on_desktop(unexpected)
@@ -1117,7 +1127,7 @@ async fn simple_pages_keep_navigation_items_without_resolving_layout_callbacks()
 #[test]
 #[should_panic(expected = "navigation settings do not support form expressions")]
 fn panel_navigation_rejects_form_expressions() {
-    let _ = Panel::new("admin").sidebar_collapsible_on_desktop(state("compact").is_true());
+    let _ = Panel::new("admin").guest_access(true).sidebar_collapsible_on_desktop(state("compact").is_true());
 }
 
 #[test]
@@ -1130,6 +1140,7 @@ fn navigation_groups_reject_form_expressions() {
 async fn pages_get_their_error_notifications_by_status_code_outside_debug_mode() {
     let app = common::configure([
         Panel::new("admin")
+            .guest_access(true)
             .register_error_notification("An error occurred", |_: Context| async {
                 Ok("Please try again.".to_owned())
             })
@@ -1143,7 +1154,7 @@ async fn pages_get_their_error_notifications_by_status_code_outside_debug_mode()
                     .disabled_error_notification(403),
                 Page::new("audit").error_notifications(false),
             ]),
-        Panel::new("office").error_notifications(false),
+        Panel::new("office").guest_access(true).error_notifications(false),
     ])
     .with_env("APP_DEBUG", "false")
     .create();
@@ -1183,7 +1194,7 @@ async fn pages_get_their_error_notifications_by_status_code_outside_debug_mode()
 
 #[laravel::test]
 async fn debug_mode_leaves_out_error_notifications() {
-    common::app([Panel::new("admin")])
+    common::app([Panel::new("admin").guest_access(true)])
         .get("/admin/dashboard")
         .header("x-inertia", "true")
         .await

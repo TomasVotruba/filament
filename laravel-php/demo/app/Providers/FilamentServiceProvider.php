@@ -224,6 +224,7 @@ class FilamentServiceProvider extends ServiceProvider
             ->sidebarFullyCollapsibleOnDesktop()
             ->userMenu(position: UserMenuPosition::Sidebar)
             ->middleware(['auth'])
+            ->canAccessPanel(true)
             ->resources([
                 $sharedTemplates
                     ->table(Table::make()

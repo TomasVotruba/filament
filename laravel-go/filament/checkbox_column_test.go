@@ -93,7 +93,7 @@ func TestCheckboxColumnsCheckTheFreshResourceAndAttributeBeforeSavingAndRefreshO
 		AuthorizeRecordUsing(func(_ context.Context, record *project) error { return auth.Allow(record.Status != "hidden") }).
 		AuthorizeEditUsing(func(_ context.Context, record *project) error { return auth.Allow(record.Status != "closed") }).
 		Table(tables.NewTable().Columns(summary, column).RecordActions(inspect).RecordAction("inspect"))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(
 		filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())),
 	))
 	if err := db.Table("projects").Insert(client.Context(), inactiveProject(7, "Travel"), inactiveProject(8, "Rent")); err != nil {
@@ -340,7 +340,7 @@ func TestCheckboxColumnsRefreshEligibilityWithoutUsingTheBulkSelection(t *testin
 		})
 	projects := filament.NewResource[project]().Table(table).Actions(archive)
 	page := filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable()))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 1})
 	if err := db.Table("projects").Insert(client.Context(), inactiveProject(7, "Travel")); err != nil {
 		t.Fatal(err)
 	}
@@ -362,7 +362,7 @@ func TestCheckboxColumnsRemoveRecordsThatLeaveTheSelectedTabAndRejectStaleKeys(t
 		}),
 	)
 	projects := filament.NewResource[project]().Table(tables.NewTable().Columns(tables.NewCheckboxColumn("active"))).Pages(map[string]*filament.Page{"index": page})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects))
 	if err := db.Table("projects").Insert(client.Context(), inactiveProject(7, "Travel")); err != nil {
 		t.Fatal(err)
 	}

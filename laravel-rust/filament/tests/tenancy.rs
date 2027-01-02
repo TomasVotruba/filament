@@ -1364,6 +1364,7 @@ fn resource_pages_app() -> Application {
             .pages([("index", ListRecords::route("/"))]),
     );
     let staff = Panel::new("staff")
+        .guest_access(true)
         .pages([])
         .resources([catalogue.clone()])
         .resources([projects()]);
@@ -3786,6 +3787,7 @@ fn resource_defaults_app() -> Application {
                 .content(forms),
         )]);
     common::configure([Panel::new("staff")
+        .guest_access(true)
         .error_notifications(false)
         .disabled_error_notification(503)
         .resources([projects, catalogue])])
@@ -4570,6 +4572,7 @@ async fn resource_pages_cannot_shadow_panel_pages() {
         .table(|table| table.columns([TextColumn::new(Project::name)]))
         .pages([("index", ListRecords::route("/"))]);
     let app = common::app([Panel::new("staff")
+        .guest_access(true)
         .resources([projects])
         .pages([Page::new("projects")])]);
     let error = app.boot().await.unwrap_err().to_string();
@@ -4592,7 +4595,7 @@ async fn resource_pages_prefer_static_siblings_and_preserve_label_capitalization
         let projects = Resource::<_, User>::new(Project::query)
             .plural_model_label("API keys")
             .pages(pages);
-        let app = common::app([Panel::new("staff").pages([]).resources([projects])]);
+        let app = common::app([Panel::new("staff").guest_access(true).pages([]).resources([projects])]);
         for (slug, title) in [("browse", "API Keys"), ("11", "Show")] {
             app.get(format!("/staff/projects/{slug}"))
                 .acting_as(&member())
@@ -4616,7 +4619,7 @@ async fn resource_pages_reject_overlapping_dynamic_paths_in_either_order() {
             pages.reverse();
         }
         let projects = Resource::<_, User>::new(Project::query).pages(pages);
-        let app = common::app([Panel::new("staff").resources([projects])]);
+        let app = common::app([Panel::new("staff").guest_access(true).resources([projects])]);
         let error = app.boot().await.unwrap_err().to_string();
         assert!(error.contains("dynamic route overlaps"), "{error}");
     }

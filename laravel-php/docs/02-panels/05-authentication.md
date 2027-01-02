@@ -24,7 +24,7 @@ Serve the panel over HTTPS or localhost so Inertia can encrypt its browser histo
 
 After sign-in, Filament returns the user to the requested page or redirects them to the panel's path. If you remove all panel pages, register a route at that path that returns an Inertia page or an Inertia location response for a full-page visit.
 
-You may enable [multi-factor authentication](multi-factor-authentication) with the built-in login page or your own. The built-in page doesn't run your application's login controller. Keep your [application's middleware](overview#protecting-a-panel) for any additional sign-in requirements.
+You may enable [multi-factor authentication](multi-factor-authentication) with the built-in login page or your own. The built-in page doesn't run your application's login controller. Keep your [application's middleware](overview#adding-middleware) for any additional sign-in requirements.
 
 ## Checking panel access without a login page
 

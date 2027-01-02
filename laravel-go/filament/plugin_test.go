@@ -65,14 +65,14 @@ func navigationURLs(t *testing.T, items []map[string]any) []string {
 
 func TestAPluginKeepsThePanelsOwnPagesWhetherTheyAreRegisteredBeforeOrAfterIt(t *testing.T) {
 	client := newClient(t,
-		filament.NewPanel("admin").
+		filament.NewPanel("admin").GuestAccess().
 			Resources(filament.NewResource[project]().
 				Table(tables.NewTable().Columns(tables.NewTextColumn("name"))).
 				Pages(map[string]*filament.Page{"index": filament.NewListRecords("/")})).
 			Pages(filament.NewPage("settings")).
 			Plugin(newReportsPlugin()),
-		filament.NewPanel("staff").Plugin(newReportsPlugin()).Pages(filament.NewPage("settings")),
-		filament.NewPanel("guest").Plugin(newReportsPlugin()),
+		filament.NewPanel("staff").GuestAccess().Plugin(newReportsPlugin()).Pages(filament.NewPage("settings")),
+		filament.NewPanel("guest").GuestAccess().Plugin(newReportsPlugin()),
 	)
 
 	for path, want := range map[string][]string{
@@ -89,9 +89,9 @@ func TestAPluginKeepsThePanelsOwnPagesWhetherTheyAreRegisteredBeforeOrAfterIt(t 
 
 func TestEachPanelReadsItsOwnPluginSettingsOnItsRequests(t *testing.T) {
 	client := newClient(t,
-		filament.NewPanel("admin").Plugin(newReportsPlugin().Currency("GBP")),
-		filament.NewPanel("staff").Plugin(newReportsPlugin()),
-		filament.NewPanel("guest").Pages(filament.NewPage("dashboard").Content(filament.NewSchema(
+		filament.NewPanel("admin").GuestAccess().Plugin(newReportsPlugin().Currency("GBP")),
+		filament.NewPanel("staff").GuestAccess().Plugin(newReportsPlugin()),
+		filament.NewPanel("guest").GuestAccess().Pages(filament.NewPage("dashboard").Content(filament.NewSchema(
 			schemas.NewText(func(ctx *filament.Context) (string, error) {
 				_, ok := filament.CurrentPlugin[*reportsPlugin](ctx)
 
@@ -112,8 +112,8 @@ func TestEachPanelReadsItsOwnPluginSettingsOnItsRequests(t *testing.T) {
 
 func TestPluginMiddlewareRunsOnlyOnItsPanel(t *testing.T) {
 	client := newClient(t,
-		filament.NewPanel("admin").Plugin(newReportsPlugin().Currency("GBP")),
-		filament.NewPanel("guest"),
+		filament.NewPanel("admin").GuestAccess().Plugin(newReportsPlugin().Currency("GBP")),
+		filament.NewPanel("guest").GuestAccess(),
 	)
 
 	client.Get("/admin/revenue").AssertOK().AssertHeader("X-Currency", "GBP")
@@ -134,8 +134,8 @@ func TestAPluginReadsItsSettingsOnATenantPanel(t *testing.T) {
 func TestPluginMiddlewareReadsThePluginOnItsPanelsResourceAPI(t *testing.T) {
 	projects := filament.NewResource[project]().Attributes([]filament.ResourceAttribute{filament.NewAttribute("name")}).API(true)
 	client := newClient(t,
-		filament.NewPanel("staff").Plugin(newReportsPlugin().Currency("GBP")).Resources(projects),
-		filament.NewPanel("office").Resources(projects),
+		filament.NewPanel("staff").GuestAccess().Plugin(newReportsPlugin().Currency("GBP")).Resources(projects),
+		filament.NewPanel("office").GuestAccess().Resources(projects),
 	).ActingAs(&panelUser{ID: 1}).WithHeader("Accept", apiMediaType)
 
 	client.Get("/api/staff/projects").AssertOK().AssertHeader("X-Currency", "GBP")
@@ -150,5 +150,5 @@ func TestAPanelRejectsASecondPluginOfTheSameType(t *testing.T) {
 		}
 	}()
 
-	filament.NewPanel("admin").Plugin(newReportsPlugin()).Plugin(newReportsPlugin().Currency("GBP"))
+	filament.NewPanel("admin").GuestAccess().Plugin(newReportsPlugin()).Plugin(newReportsPlugin().Currency("GBP"))
 }

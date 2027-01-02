@@ -144,7 +144,7 @@ func TestBulkActionsRecheckTableSearchAndSelectabilityForTheWholeSelection(t *te
 					return allowed || record.Key != int64(3), nil
 				}).ToolbarActions(actions.NewBulkAction(settle))
 			projects := filament.NewResource[project]().Actions(settle).Table(table)
-			client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).ActingAs(&projectUser{ID: 1})
+			client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).ActingAs(&projectUser{ID: 1})
 			for _, id := range whole.Records {
 				if err := model.Create(client.Context(), &project{ID: id, Status: "open"}); err != nil {
 					t.Fatal(err)

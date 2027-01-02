@@ -180,7 +180,7 @@ func uploadStoreClient(t *testing.T, upload *filament.Upload, stored *string) *l
 			return err
 		})
 
-	return newClient(t, filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{form})))
+	return newClient(t, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{form})))
 }
 
 func assertUploadFiles(t *testing.T, client *laraveltest.Client, disk string, want ...string) {
@@ -229,14 +229,14 @@ func TestUploadsRejectInvalidConfigurationAtStartup(t *testing.T) {
 		{documents().Directory("filament-uploads/sub"), "Directory"},
 		{documents().Directory("../other"), "Directory"},
 	} {
-		err := startupError(uploadPanel("admin", test.upload))
+		err := startupError(uploadPanel("admin", test.upload).GuestAccess())
 		if err == nil || !strings.Contains(err.Error(), test.problem) {
 			t.Errorf("got %v, want a problem with %s", err, test.problem)
 		}
 	}
 
 	form := forms.NewForm("form").Schema([]filament.Component{receipt(documents())})
-	panel := filament.NewPanel("admin").Pages(filament.NewPage("uploads/documents").Content([]filament.Component{form}))
+	panel := filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("uploads/documents").Content([]filament.Component{form}))
 	if err := startupError(panel); err != nil {
 		t.Errorf("an upload policy must not reserve a page route: %v", err)
 	}
@@ -251,7 +251,7 @@ func TestUploadsRejectTemporaryBucketsWithBlankNamesOrPublicURLs(t *testing.T) {
 		configuration.Filesystems.Disks["s3"] = disk
 		_, err := laravel.New(laravel.Options{
 			Config: configuration, Env: config.NewEnv(nil),
-			Packages: []laravel.Package{uploadPanel("admin", documents().TemporaryDisk("s3"))},
+			Packages: []laravel.Package{uploadPanel("admin", documents().TemporaryDisk("s3")).GuestAccess()},
 		})
 		if err == nil || !strings.Contains(err.Error(), "TemporaryDisk") {
 			t.Errorf("got %v, want a problem with TemporaryDisk", err)
@@ -278,7 +278,7 @@ func TestUploadsMayOnlyResolveExistingFilesOnDisksThatNeverPromoteReads(t *testi
 		})
 		app, err := laravel.New(laravel.Options{
 			Config: configuration, Env: config.NewEnv(nil),
-			Packages: []laravel.Package{uploadPanel("admin", upload)},
+			Packages: []laravel.Package{uploadPanel("admin", upload).GuestAccess()},
 		})
 		if err == nil {
 			if err := app.Close(); err != nil {
@@ -299,7 +299,7 @@ func TestUploadsCheckDynamicDisksBeforeOpeningFallbackFiles(t *testing.T) {
 	upload := documents().Disk(func(*filament.Context) (string, error) { return disk, nil }).
 		ResolveExistingUsing(func(*filament.Context, string) (string, error) { return "receipt.png", nil })
 	client := laraveltest.New(t, laravel.Options{
-		Config: configuration, Packages: []laravel.Package{uploadPanel("admin", upload)},
+		Config: configuration, Packages: []laravel.Package{uploadPanel("admin", upload).GuestAccess()},
 	}, laraveltest.FakeDisk("local", "public"))
 	image := webtest.FakeImage("file", "receipt.png", 8, 8)
 	if err := client.Disk("public").Put(client.Context(), "receipt.png", image.Content); err != nil {
@@ -320,7 +320,7 @@ func TestUploadsRespectPanelMiddlewareAndTheirOwnRequestLimits(t *testing.T) {
 
 		return next(request)
 	})
-	client := newClient(t, uploadPanel("admin", documents()).Path("/").Middleware(gate))
+	client := newClient(t, uploadPanel("admin", documents()).GuestAccess().Path("/").Middleware(gate))
 	const endpoint = "/edit"
 	image := webtest.FakeImage("file", "receipt.png", 8, 8)
 	uploadFile(client, endpoint, "form.reference", image).AssertForbidden()
@@ -436,7 +436,7 @@ func TestResourcePagesDecodeMultipartStateAndBindUploadsToTheRecord(t *testing.T
 	projects := filament.NewResource[project]().Pages(map[string]*filament.Page{
 		"history": filament.NewResourcePage("/{record}/history").Content(filament.NewSchema(form)),
 	})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects))
 	const path = "/admin/projects/11/history"
 	image := webtest.FakeImage("file", "photo.png", 8, 8)
 	file := client.WithHeader("X-Filament-Upload", "upload").Upload(path, url.Values{
@@ -562,7 +562,7 @@ func TestUploadsApplyTheSameInputTransformsAsMethodsBeforeCheckingVisibility(t *
 }
 
 func TestUploadsRejectMalformedStateAndKeepMethodAndUploadBodyLimits(t *testing.T) {
-	client := newClient(t, uploadPanel("admin", documents()))
+	client := newClient(t, uploadPanel("admin", documents()).GuestAccess())
 	image := webtest.FakeImage("file", "receipt.png", 8, 8)
 	const key = "form.reference"
 	whole := client.WithHeader("X-Filament-Upload", "upload")
@@ -621,8 +621,8 @@ func TestUploadsKeepAttachmentsImageOnlyInEitherSetterOrder(t *testing.T) {
 }
 
 func TestUploadsRequireOptInForNativePartsAndRejectUnknownOperations(t *testing.T) {
-	client := s3UploadClient(t, uploadPanel("admin", documents().TemporaryDisk("s3").Direct(true)),
-		uploadPanel("staff", multipartDocuments().RateLimit(2)))
+	client := s3UploadClient(t, uploadPanel("admin", documents().TemporaryDisk("s3").Direct(true)).GuestAccess(),
+		uploadPanel("staff", multipartDocuments().RateLimit(2)).GuestAccess())
 	for _, operation := range []string{"start", "sign-part", "complete", "abort"} {
 		client.WithHeader("X-Filament-Upload", operation).PostJSON(methodsURL, map[string]string{"component": "form.reference"}).AssertNotFound()
 	}
@@ -641,8 +641,8 @@ func TestUploadsRequireOptInForNativePartsAndRejectUnknownOperations(t *testing.
 
 func TestUploadsOnS3RemainMultipartUnlessDirectIsEnabled(t *testing.T) {
 	client := s3UploadClient(t,
-		uploadPanel("admin", documents().TemporaryDisk("s3")),
-		uploadPanel("staff", documents().Direct(true).Direct(false)),
+		uploadPanel("admin", documents().TemporaryDisk("s3")).GuestAccess(),
+		uploadPanel("staff", documents().Direct(true).Direct(false)).GuestAccess(),
 	)
 	for _, endpoint := range []string{methodsURL, "/staff/edit"} {
 		client.WithHeader("X-Filament-Upload", "sign").PostJSON(endpoint, map[string]any{"component": "form.reference", "size": 8}).AssertNotFound()
@@ -680,7 +680,7 @@ func TestUploadsPublishOnlyTheApprovedBytesFromASignedPut(t *testing.T) {
 
 			return err
 		})
-	client := s3UploadClient(t, filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{form})))
+	client := s3UploadClient(t, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{form})))
 	response := client.WithHeader("X-Filament-Upload", "sign").PostJSON(methodsURL, map[string]any{"component": "form.reference", "size": len(image.Content)}).AssertOK()
 	signed := response.JSON[signedUpload]()
 	response.AssertExactJSON(map[string]any{"ticket": signed.Ticket, "url": signed.URL, "headers": map[string]string{}})
@@ -710,7 +710,7 @@ func TestUploadsPublishOnlyTheApprovedBytesFromASignedPut(t *testing.T) {
 
 func TestUploadsStillAllowWholeFilesWhenMultipartIsEnabled(t *testing.T) {
 	upload := multipartDocuments().MinSize(1)
-	client := s3UploadClient(t, uploadPanel("admin", upload))
+	client := s3UploadClient(t, uploadPanel("admin", upload).GuestAccess())
 	sign := client.WithHeader("X-Filament-Upload", "sign")
 	sign.PostJSON(methodsURL, map[string]any{"component": "form.reference", "size": 1023}).AssertUnprocessable()
 	file := webtest.File{Field: "file", Name: "file.pdf", Content: append([]byte("%PDF-1.7\n"), make([]byte, 1024-9)...)}
@@ -729,7 +729,7 @@ func TestUploadsCheckDirectSizesAndContentsBeforeIssuingAReference(t *testing.T)
 
 		return false, nil
 	})
-	client := s3UploadClient(t, uploadPanel("admin", upload))
+	client := s3UploadClient(t, uploadPanel("admin", upload).GuestAccess())
 	sign := client.WithHeader("X-Filament-Upload", "sign")
 	finish := client.WithHeader("X-Filament-Upload", "finish")
 	for _, operation := range []string{"", "multipart", "metadata"} {
@@ -774,7 +774,7 @@ func TestUploadsReauthorizeAndBindTheDirectTicketToItsScopePanelNameSizeAndExpir
 	upload := documents().ScopeUsing(authorize).Direct(true).TemporaryDisk("s3").Disk("s3").
 		ResolveExistingUsing(func(*filament.Context, string) (string, error) { return existing, nil })
 	avatars := filament.NewUpload("avatars").TemporaryDisk("s3").Direct(true).ScopeUsing(authorize).MaxSize(1).AcceptedFileTypes("image/png")
-	client := s3UploadClient(t, uploadPanel("admin", upload, avatars), uploadPanel("staff", upload)).FreezeSecond()
+	client := s3UploadClient(t, uploadPanel("admin", upload, avatars).GuestAccess(), uploadPanel("staff", upload).GuestAccess()).FreezeSecond()
 	sign := client.WithHeader("X-Filament-Upload", "sign")
 	finish := client.WithHeader("X-Filament-Upload", "finish")
 	image := webtest.FakeImage("file", "receipt.png", 8, 8)
@@ -809,7 +809,7 @@ func TestUploadsThrottleTheDispatchedOperationPerClientPanelAndName(t *testing.T
 	upload := documents().TemporaryDisk("s3").Direct(true).RateLimit(3).RateLimit(1).MetadataRateLimit(1).MetadataRateLimit(2)
 	avatars := filament.NewUpload("avatars").ScopeUsing(func(*filament.Context) (string, error) { return "member", nil }).
 		MaxSize(1).AcceptedFileTypes("image/png").RateLimit(1)
-	client := s3UploadClient(t, uploadPanel("admin", upload, avatars), uploadPanel("staff", upload))
+	client := s3UploadClient(t, uploadPanel("admin", upload, avatars).GuestAccess(), uploadPanel("staff", upload).GuestAccess())
 	image := webtest.FakeImage("file", "receipt.png", 8, 8)
 	sign := client.WithHeader("X-Filament-Upload", "sign")
 	request := map[string]any{"component": "form.reference", "size": len(image.Content)}
@@ -831,7 +831,7 @@ func TestUploadsThrottleTheDispatchedOperationPerClientPanelAndName(t *testing.T
 }
 
 func TestUploadsRequireSameOriginOrAValidCSRFToken(t *testing.T) {
-	client := newClient(t, uploadPanel("admin", documents()))
+	client := newClient(t, uploadPanel("admin", documents()).GuestAccess())
 	page := client.Get("/admin/edit").AssertOK()
 
 	// `Response.Cookie()` decrypts the value, but the browser sends it encrypted.
@@ -877,7 +877,7 @@ func TestUploadsPreserveClientCancellationDuringAuthorization(t *testing.T) {
 
 		return "", fmt.Errorf("authorizing upload: %w", ctx.Err())
 	})
-	client := newClient(t, uploadPanel("admin", upload)).WithContext(func(ctx context.Context) context.Context {
+	client := newClient(t, uploadPanel("admin", upload).GuestAccess()).WithContext(func(ctx context.Context) context.Context {
 		ctx, cancel = context.WithCancel(ctx)
 
 		return ctx
@@ -886,7 +886,7 @@ func TestUploadsPreserveClientCancellationDuringAuthorization(t *testing.T) {
 }
 
 func TestUploadsCanRetryAfterATemporaryWriteFails(t *testing.T) {
-	client := newClient(t, uploadPanel("admin", documents()))
+	client := newClient(t, uploadPanel("admin", documents()).GuestAccess())
 	disk := client.Disk("local")
 	if err := disk.Put(client.Context(), "filament-uploads", []byte("not a directory")); err != nil {
 		t.Fatal(err)
@@ -945,7 +945,7 @@ func TestUploadsBindReferencesToTheOwnerNameAndExpiry(t *testing.T) {
 	client := newClient(t, uploadPanel("admin",
 		documents().ScopeUsing(authorize).ExpiresAfter(time.Minute),
 		filament.NewUpload("avatars").ScopeUsing(authorize).MaxSize(1).AcceptedFileTypes("image/png"),
-	)).FreezeSecond()
+	).GuestAccess()).FreezeSecond()
 	const endpoint = methodsURL + "?team=42"
 	image := webtest.FakeImage("file", "receipt.png", 8, 8)
 	image.Name = "../../private.php"
@@ -982,8 +982,8 @@ func TestUploadsUseTheCurrentPanelForURLsResolutionAndFormHandoff(t *testing.T) 
 			}),
 	})
 	client := newClient(t,
-		filament.NewPanel("admin").Pages(page),
-		filament.NewPanel("staff").Path("/desk").Pages(page),
+		filament.NewPanel("admin").GuestAccess().Pages(page),
+		filament.NewPanel("staff").GuestAccess().Path("/desk").Pages(page),
 	)
 	client.Get("/desk/edit?team=42&record=a%2Fb").AssertOK().
 		AssertProp("page.methodsUrl", "/desk/edit?team=42&record=a%2Fb")
@@ -1003,7 +1003,7 @@ func TestUploadsOmitBlankPreviewOpenThumbnailAndDownloadURLsIndependently(t *tes
 		GetOpenableFileURLUsing(func(*filament.Context, filament.UploadFile) (string, error) { return open, nil }).
 		ThumbnailURLUsing(func(*filament.Context, filament.UploadFile) (string, error) { return thumbnail, nil }).
 		GetDownloadableFileURLUsing(func(*filament.Context, filament.UploadFile) (string, error) { return download, nil })
-	client := newClient(t, uploadPanel("admin", upload))
+	client := newClient(t, uploadPanel("admin", upload).GuestAccess())
 	image := webtest.FakeImage("file", "receipt.png", 8, 8)
 	response := uploadFile(client, methodsURL, "form.reference", image).AssertCreated()
 	reference := response.JSON[filament.UploadFile]().Reference
@@ -1075,7 +1075,7 @@ func TestUploadsOnlyResolveAndLinkAuthorizedExistingFiles(t *testing.T) {
 
 			return err
 		})
-	client := newClient(t, filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{form})))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{form})))
 	image := webtest.FakeImage("file", "receipt.png", 8, 8)
 	if err := client.Disk("public").Put(client.Context(), name, image.Content); err != nil {
 		t.Fatal(err)
@@ -1189,7 +1189,7 @@ func TestUploadsCanBeProcessedAndCopiedAgainAfterAFailedSubmit(t *testing.T) {
 
 			return err
 		})
-	client := newClient(t, filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{form})))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{form})))
 	image := webtest.FakeImage("file", "receipt.png", 8, 8)
 	file := uploadFile(client, methodsURL, "form.reference", image).AssertCreated().JSON[filament.UploadFile]()
 	body := map[string]any{"reference": file.Reference}

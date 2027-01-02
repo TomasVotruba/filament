@@ -193,7 +193,7 @@ async fn a_picker_keeps_choices_across_pages_searches_and_filters_and_rechecks_e
                 .modal(|modal: Modal| modal.slide_over(false))
         });
     let app = picker_app(
-        Panel::new("admin"),
+        Panel::new("admin").guest_access(true),
         Form::new("settings")
             .subject(
                 Subject::of::<Post>()
@@ -321,7 +321,7 @@ async fn a_resource_picker_replaces_one_choice_without_enabling_the_tables_actio
         .select_action(|action: Action| action.button())
         .table_configuration(users.get_table());
     let app = picker_app(
-        Panel::new("admin").resources([users]),
+        Panel::new("admin").guest_access(true).resources([users]),
         Form::new("settings")
             .persistence(persistence())
             .schema([author]),
@@ -440,7 +440,7 @@ async fn pickers_using_ordinary_options_reject_disabled_choices_and_another_fiel
             )
     };
     let app = picker_app(
-        Panel::new("admin"),
+        Panel::new("admin").guest_access(true),
         Form::new("settings").schema(vec![
             field("first"),
             field("second"),
@@ -549,7 +549,7 @@ async fn a_picker_limits_relationship_overrides_but_labels_every_local_choice() 
         .options(choices)
         .table_configuration(Table::new().columns([TextColumn::new(Tag::name)]));
     let app = picker_app(
-        Panel::new("admin"),
+        Panel::new("admin").guest_access(true),
         Form::new("settings")
             .subject(Subject::of::<Post>())
             .schema([local, related]),
@@ -623,7 +623,7 @@ async fn relationship_actions_create_fill_and_edit_without_saving_the_parent() {
         .edit_option_action(|_: Context, action: Action, value: String| async move {
             Ok(action.authorize(value != "1"))
         });
-    let app = common::configure([Panel::new("admin").pages([Page::new("settings").content([
+    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
         Form::new("settings")
             .persistence(persistence())
             .schema([field]),
@@ -738,7 +738,7 @@ fn app(mapping: ModelPersistence<Post>) -> Application {
         )
         .persistence(mapping)
         .schema(fields());
-    common::configure([Panel::new("admin").pages([
+    common::configure([Panel::new("admin").guest_access(true).pages([
         Page::new("settings").content([edit]),
         Page::new("create").content([create]),
     ])])
@@ -966,6 +966,7 @@ fn edit_app_with(form: Form, mapping: ModelPersistence<Post>) -> Application {
         }))
         .persistence(mapping);
     common::configure([Panel::new("admin")
+        .guest_access(true)
         .middleware(common::request_locale)
         .pages([Page::new("settings").content([form])])])
     .with_migrations(migrations())
@@ -1814,7 +1815,7 @@ async fn a_relationship_filter_matches_any_authorized_choice_or_records_without_
                 .authorize_option_using(|_, record: Tag| async move { Ok(record.allowed) }),
         ]);
     let app =
-        common::configure([Panel::new("admin").pages([Page::new("settings").content([table])])])
+        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])])
             .with_migrations(migrations())
             .create();
     app.scope(async || {
@@ -1934,7 +1935,7 @@ async fn a_relationship_filter_requires_a_model_query() {
         };
         let app =
             common::configure(
-                [Panel::new("admin").pages([Page::new("settings").content([table])])],
+                [Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])],
             )
             .with_migrations(migrations())
             .create();

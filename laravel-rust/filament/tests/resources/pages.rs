@@ -48,7 +48,7 @@ fn shared_schema_app(dialogs: bool) -> laravel::Result<Application> {
                 ("view", ViewRecord::route("/{record}")),
             ])
     };
-    Ok(table_app(Panel::new("admin").resources([projects])))
+    Ok(table_app(Panel::new("admin").guest_access(true).resources([projects])))
 }
 
 /// The fields of the page's form, or of the dialog opened from the list page.

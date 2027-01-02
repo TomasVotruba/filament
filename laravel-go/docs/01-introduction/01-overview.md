@@ -10,9 +10,13 @@ Filament for Laravel Go builds admin panels for [Laravel Go](https://laravel.com
 import (
 	"github.com/filamentphp/filament-laravel-go"
 	"github.com/filamentphp/filament-laravel-go/forms"
+
+	"app/models"
 )
 
 filament.NewPanel("admin").
+	Login[models.User]().
+	CanAccessPanel(func(user *models.User) bool { return user.IsAdmin }).
 	Pages(
 		filament.NewPage("settings").
 			Title("Settings").

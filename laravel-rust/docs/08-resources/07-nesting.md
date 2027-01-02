@@ -37,6 +37,7 @@ fn courses_panel() -> Panel<User> {
         ]);
     Panel::new("admin")
         .login::<User>()
+        .can_access_panel(true)
         .resources([courses])
         .resources([lessons])
 }

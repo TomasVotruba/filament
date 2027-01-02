@@ -147,7 +147,7 @@ beforeEach(function (): void {
             'tasks' => $this->related,
             'details' => ViewProject::route('/{record}/details')->combinedRelationManagerTabsWithContent(),
         ]);
-    $this->panel = Panel::make('app')->resources([$this->projects, $this->tasks]);
+    $this->panel = Panel::make('app')->guestAccess()->resources([$this->projects, $this->tasks]);
 });
 
 it('loads visible tabs on demand and rechecks both policies', function (): void {

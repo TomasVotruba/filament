@@ -125,7 +125,7 @@ beforeEach(function (): void {
 function registerTable(ReplicateAction $action): void
 {
     $table = Table::make()->query(Project::withTrashed())->columns([TextColumn::make('name')])->recordActions([$action]);
-    Panel::make('studio')->pages([Page::make('projects')->content([$table])])->register();
+    Panel::make('studio')->guestAccess()->pages([Page::make('projects')->content([$table])])->register();
 }
 
 /** @return list<array<string, mixed>> */
@@ -430,7 +430,7 @@ it('keeps the copy in the relationship of a related records page', function (): 
     $related = static fn (string $relationship, Resource $resource): ManageRelatedRecords => ManageRelatedRecords::route("/{record}/{$relationship}")
         ->relationship($relationship)->relatedResource($resource)
         ->table(static fn (Table $table): Table => $table->recordActions([ReplicateAction::make()]));
-    Panel::make('studio')->resources([
+    Panel::make('studio')->guestAccess()->resources([
         Resource::make(Project::class)->pages(['tasks' => $related('tasks', $tasks), 'tags' => $related('tags', $tags)]),
         $tasks, $tags,
     ])->register();
@@ -455,7 +455,7 @@ it('opens the copy from a record page when the user may edit it', function (bool
             'view' => ViewRecord::route('/{record}')->headerActions([$stays ? $replicate->successRedirectUrl(null) : $replicate]),
             'edit' => EditRecord::route('/{record}/edit'),
         ]);
-    Panel::make('studio')->resources([$projects])->register();
+    Panel::make('studio')->guestAccess()->resources([$projects])->register();
     $key = $this->get('/studio/projects/1', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.headerActions.0.surfaces.modal.props.heading', 'Replicate Atlas')
         ->json('props.page.headerActions.0.key');
@@ -507,7 +507,7 @@ it('replicates a project from its edit page', function (): void {
     $projects = Resource::make(Project::class)->recordTitleAttribute('name')
         ->form(Schema::make()->components([TextInput::make('name')]))
         ->pages(['edit' => EditRecord::route('/{record}/edit')->headerActions([$replicate])]);
-    Panel::make('studio')->resources([$projects])->register();
+    Panel::make('studio')->guestAccess()->resources([$projects])->register();
     $button = $this->get('/studio/projects/1/edit', ['X-Inertia' => 'true'])->assertOk()->json('props.page.headerActions.0');
     expect($button['props']['label'])->toBe($fixture['label'])
         ->and($button['surfaces']['modal']['props'])->toMatchArray(['heading' => $fixture['heading'], 'submitActionLabel' => $fixture['submit']]);

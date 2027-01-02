@@ -7,7 +7,7 @@ use Filament\Schemas\Components\Stat;
 use Illuminate\Support\HtmlString;
 
 it('shows zero and other filled values, and a translated placeholder for blank ones', function (): void {
-    Panel::make('admin')->pages([Page::make('stats')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('stats')->content([
         Stat::make('Zero', 0),
         Stat::make('Zero text', '0'),
         Stat::make('False', false),
@@ -28,7 +28,7 @@ it('shows zero and other filled values, and a translated placeholder for blank o
 it('formats a value with the last of `numeric()`, `money()` and `formatStateUsing()`, keeping its unit', function (): void {
     $stat = static fn (): Stat => Stat::make('Revenue', 1234.5)->suffix(' net');
 
-    Panel::make('admin')->pages([Page::make('stats')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('stats')->content([
         $stat()->money('eur')->numeric(decimalPlaces: 1),
         $stat()->value(123456)->numeric()->money('eur', divideBy: 100),
         $stat()->money('eur')->formatStateUsing(static fn (float $state): string => "~{$state}"),
@@ -50,7 +50,7 @@ it('formats a value with the last of `numeric()`, `money()` and `formatStateUsin
 });
 
 it('describes a trend only when the developer gives no description', function (): void {
-    Panel::make('admin')->pages([Page::make('stats')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('stats')->content([
         Stat::make('Up', 1)->chart(collect([2, null, 5])),
         Stat::make('Flat', 1)->chart([4, 1, 4]),
         Stat::make('Single', 1)->chart([null, 4]),
@@ -69,7 +69,7 @@ it('describes a trend only when the developer gives no description', function ()
 it('reads its value and trend on each load and refresh, and stops when the stat is hidden', function (): void {
     $report = (object) ['visible' => true, 'reads' => 0];
 
-    Panel::make('admin')->pages([Page::make('stats')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('stats')->content([
         Stat::make('Orders', static fn (): int => ++$report->reads)
             ->chart(static fn (): array => [$report->reads, $report->reads * 2])
             ->color(static fn (): string => $report->reads > 1 ? 'danger' : 'success')
@@ -101,7 +101,7 @@ it('requires a stable key for a refreshed stat without evaluating its label', fu
 })->throws(LogicException::class, 'Give this stat a key() or a fixed label.');
 
 it('rejects a chart point that is not a finite number', function (): void {
-    Panel::make('admin')->pages([Page::make('stats')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('stats')->content([
         Stat::make('Revenue', 1)->chart([1, '1e999']),
     ])])->register();
 

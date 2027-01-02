@@ -167,6 +167,7 @@ fn member_app_with<S: Into<Schema>>(
         .schema(fields());
     let create = Form::new("create").persistence(mapping).schema(fields());
     common::configure([Panel::new("admin")
+        .guest_access(true)
         .middleware(common::request_locale)
         .pages([
             Page::new("settings").content([edit]),
@@ -266,6 +267,7 @@ async fn default_messages_resolve_in_the_request_locale() {
         .bulk_toggleable(true)
         .select_all_action(|action: Action| action)]);
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .middleware(common::request_locale)
         .pages([Page::new("settings").content([form])])]);
 
@@ -382,7 +384,7 @@ async fn enabled_options_follow_replaced_and_merged_disabling_conditions() {
 
 #[laravel::test]
 async fn the_attribute_supplies_options_and_a_label_that_settings_replace() {
-    let app = common::configure([Panel::new("admin").pages([Page::new("settings").content((
+    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content((
         Form::new("form").schema([CheckboxList::from_attribute(TaskAttribute::Labels)]),
         Form::new("override").schema([CheckboxList::from_attribute(TaskAttribute::Labels)
             .label("Other")

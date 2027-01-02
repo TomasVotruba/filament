@@ -4,7 +4,7 @@ title: Authorizing users
 
 ## Introduction
 
-A panel's [access decision](../panels/authentication) or [middleware](../panels/overview#protecting-a-panel) decides who may open the panel and send its requests. It doesn't decide what each user may see or change inside it. Your callbacks decide that, from the request.
+A panel's [access decision](../panels/overview#protecting-a-panel) decides who may open the panel and send its requests. It doesn't decide what each user may see or change inside it. Your callbacks decide that, from the request.
 
 ## Treating browser input as untrusted
 
@@ -16,7 +16,7 @@ Validation checks values against your fields' settings and [rules](../forms/vali
 
 ## Reading the user from the request
 
-Use Laravel Go's `auth` package to check the signed-in user's permissions. Both panel login and your application's middleware use the [authentication guard](../panels/overview#protecting-a-panel) on the request:
+Use Laravel Go's `auth` package to check the signed-in user's permissions. Both panel login and your application's middleware use the [authentication guard](../panels/overview#adding-middleware) on the request:
 
 ```go
 import (

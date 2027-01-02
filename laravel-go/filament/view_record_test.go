@@ -74,7 +74,7 @@ func TestViewRecordOpensAuthorizedRowsAndRechecksAccessForEveryRequest(t *testin
 	locale := web.MiddlewareFunc(func(request *web.Request, next web.Next) *web.Response {
 		return next(request.WithContext(lang.WithLocale(request.Context(), request.Header.Get("X-Locale"))))
 	})
-	client := newClient(t, filament.NewPanel("admin").Middleware(locale).Resources(projects))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Middleware(locale).Resources(projects))
 	if err := model.Create(client.Context(), &persistedArticle{ID: item.ID, Title: item.Name, Subtitle: &item.Notes, Owner: item.Cost}); err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +136,7 @@ func TestViewRecordAuthorizesRowDestinationsWithoutReloadingEachRecord(t *testin
 		if strings.Contains(query.SQL, "projects") {
 			queries = append(queries, query.SQL)
 		}
-	}, filament.NewPanel("admin").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	}, filament.NewPanel("admin").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	for index, name := range []string{"Atlas", "Orion", "Vega", "Nova"} {
 		if err := model.Create(client.Context(), &project{ID: int64(index + 1), Name: name}); err != nil {
 			t.Fatal(err)
@@ -181,7 +181,7 @@ func TestViewRecordDisablesFormFieldsProtectsTheTitleAndLinksOnlyToAnAuthorizedE
 			"view": view,
 			"edit": filament.NewEditRecord("/{record}/change").AuthorizeAccess(func(*filament.Context) error { return auth.Allow(editor) }),
 		})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Atlas", Status: "Ready"}); err != nil {
 		t.Fatal(err)
 	}
@@ -217,7 +217,7 @@ func TestViewRecordAndSearchRecheckTheDestinationScopeAndEditAction(t *testing.T
 			"view": filament.NewViewRecord("/{record}").AuthorizeAccess(func(*filament.Context) error { return auth.Allow(viewable) }),
 			"edit": filament.NewEditRecord("/{record}/edit"),
 		})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	if err := model.Create(client.Context(), &namedProject{ID: 1, Name: "atlas"}); err != nil {
 		t.Fatal(err)
 	}
@@ -259,7 +259,7 @@ func TestViewRecordDisablesFieldsInCustomContentAndCanLinkToAnEditorWithoutAnEdi
 				return auth.Allow(ctx.Request().URL.RequestURI() == "/admin/projects/1/edit" && ctx.Request().Header.Get("X-Workspace") == "north")
 			}),
 		})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Atlas", Status: "Ready"}); err != nil {
 		t.Fatal(err)
 	}
@@ -350,7 +350,7 @@ func TestViewRecordRefreshesTheCurrentURLAfterEditingAndResolvesDynamicFieldsPer
 		}),
 		"details": filament.NewViewRecord("/{record}/details"),
 	})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Atlas"}); err != nil {
 		t.Fatal(err)
 	}
@@ -372,7 +372,7 @@ func TestViewRecordRejectsSeparateFormsIncludingThoseReturnedByASection(t *testi
 	section := schemas.NewSection("Details").Key("details").Schema(func(*filament.Context) (*filament.Schema, error) {
 		return filament.NewSchema(editor), nil
 	})
-	panel := filament.NewPanel("admin").Resources(
+	panel := filament.NewPanel("admin").GuestAccess().Resources(
 		filament.NewResource[project]().Slug("fixed").Infolist(filament.NewSchema(editor)).
 			Pages(map[string]*filament.Page{"view": filament.NewViewRecord("/{record}")}),
 		filament.NewResource[project]().Slug("dynamic").
@@ -410,7 +410,7 @@ func TestViewRecordRebuildsMaskedValuesForPollingAndLazyLoadingWithoutReopeningT
 	projects := filament.NewResource[project]().Form(filament.NewSchema(
 		forms.NewTextInput("name"), schemas.NewText(name).Key("summary").Poll(time.Second), schemas.NewText(name).Key("details").LazyLoaded(true),
 	)).Pages(map[string]*filament.Page{"view": view})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Confidential"}); err != nil {
 		t.Fatal(err)
 	}
@@ -452,7 +452,7 @@ func TestViewRecordMasksReconstructedComponentOriginsAndPresenceWithoutOpeningTh
 		})
 	projects := filament.NewResource[project]().Form(filament.NewSchema(forms.NewTextInput("name"), presence)).
 		Pages(map[string]*filament.Page{"view": view})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Confidential"}); err != nil {
 		t.Fatal(err)
 	}
@@ -474,7 +474,7 @@ func TestViewRecordKeepsFormDataMaskedWhenPollingAnEntryWithoutFields(t *testing
 	})
 	projects := filament.NewResource[project]().Form(filament.NewSchema(infolists.NewTextEntry("name").Poll(time.Second))).
 		Pages(map[string]*filament.Page{"view": view})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Confidential"}); err != nil {
 		t.Fatal(err)
 	}
@@ -489,7 +489,7 @@ func TestViewRecordReplacesOnlyTheRootSubjectWhenWrappingFieldsAndEntries(t *tes
 	nested := schemas.NewSection("Owner").Subject(filament.NewMapSubject(map[string]any{"name": "Anna"})).Schema(filament.NewSchema(infolists.NewTextEntry("name")))
 	content := filament.NewSchema(forms.NewTextInput("name"), infolists.NewTextEntry("status"), nested).Subject(stale)
 	projects := filament.NewResource[project]().Infolist(content).Pages(map[string]*filament.Page{"view": filament.NewViewRecord("/{record}")})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Atlas", Status: "Approved"}); err != nil {
 		t.Fatal(err)
 	}
@@ -506,7 +506,7 @@ func (nullableViewArticle) RouteKeyName() string { return "subtitle" }
 func TestViewRecordSkipsRowsWithoutARouteKey(t *testing.T) {
 	articles := filament.NewResource[nullableViewArticle]().Slug("articles").Table(tables.NewTable().Columns(tables.NewTextColumn("title"))).
 		Pages(map[string]*filament.Page{"index": filament.NewListRecords("/"), "view": filament.NewViewRecord("/{record}")})
-	client := newClient(t, filament.NewPanel("admin").Resources(articles)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(articles)).ActingAs(&projectUser{ID: 7})
 	slug := "atlas"
 	for index, subtitle := range []*string{nil, &slug} {
 		if err := model.Create(client.Context(), &persistedArticle{ID: int64(index + 1), Title: "Project", Subtitle: subtitle}); err != nil {
@@ -523,7 +523,7 @@ func TestViewRecordSkipsInvalidRouteSegmentsOnlyForDefaultRowNavigation(t *testi
 	projects := filament.NewResource[namedProject]().Slug("projects").Table(tables.NewTable().Columns(tables.NewTextColumn("name"))).
 		Pages(map[string]*filament.Page{"view": filament.NewViewRecord("/{record}")})
 	table := projects.GetTable()
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(table)))).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(table)))).ActingAs(&projectUser{ID: 7})
 	for index, name := range []string{"..", "2026/Atlas", "Orion"} {
 		if err := model.Create(client.Context(), &project{ID: int64(index + 1), Name: name}); err != nil {
 			t.Fatal(err)
@@ -563,7 +563,7 @@ func TestViewRecordChecksCustomRouteKeyAccessForRowAndEditLinksIndependentlyOfTa
 
 		return auth.Allow(record == nil || record.ID != 2)
 	}), filament.NewAttribute("status")})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	for index, name := range []string{"Atlas", "Orion"} {
 		if err := model.Create(client.Context(), &project{ID: int64(index + 1), Name: name, Status: "Active"}); err != nil {
 			t.Fatal(err)
@@ -590,7 +590,7 @@ func TestViewRecordRespectsExplicitRowDestinationsAndOptOut(t *testing.T) {
 	projects := filament.NewResource[project]().Table(tables.NewTable().Columns(tables.NewTextColumn("name"))).
 		Pages(map[string]*filament.Page{"view": filament.NewViewRecord("/{record}")})
 	table := projects.GetTable().RecordActions(actions.NewAction("history").URL("/history")).RecordAction("history")
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(table))))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(table))))
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Atlas"}); err != nil {
 		t.Fatal(err)
 	}

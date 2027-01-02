@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 /// message instead when sending fails.
 fn sender(notification: Notification) -> laravel::Application {
     common::app([
-        Panel::new("admin").pages([Page::new("reports").content([Action::new("send").action(
+        Panel::new("admin").guest_access(true).pages([Page::new("reports").content([Action::new("send").action(
             Method::write(move |context: Context, _: IgnoredAny| {
                 let notification = notification.clone();
                 async move {
@@ -182,7 +182,7 @@ async fn keeps_notification_only_settings_out_of_schemas() {
     ];
     for action in actions {
         let error =
-            common::configure([Panel::new("admin").pages([Page::new("posts").content([action])])])
+            common::configure([Panel::new("admin").guest_access(true).pages([Page::new("posts").content([action])])])
                 .create()
                 .boot()
                 .await
@@ -205,7 +205,7 @@ async fn runs_a_page_action_from_a_notification_button_with_the_pages_own_access
         })
     };
     let visible = Arc::clone(&allowed);
-    let app = common::app([Panel::new("admin").pages([Page::new("orders")
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("orders")
         .header_actions([
             Action::new("unship")
                 .visible(move |_| {
@@ -272,7 +272,7 @@ async fn runs_a_page_action_from_a_notification_button_with_the_pages_own_access
 async fn refuses_an_action_name_that_more_than_one_action_on_the_page_uses() {
     let refresh =
         || Action::new("refresh").action(Method::write(|_, _: IgnoredAny| async { Ok(()) }));
-    let app = common::app([Panel::new("admin").pages([Page::new("orders")
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("orders")
         .header_actions([refresh()])
         .content([Section::new("Totals").key("totals").schema([refresh()])])])]);
 

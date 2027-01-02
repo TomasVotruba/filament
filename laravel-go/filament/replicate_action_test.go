@@ -163,7 +163,7 @@ func replicaTable(t *testing.T, replicate *filament.Action) *laraveltest.Client 
 		tables.NewTable().Key("table").Query[replicaProject](model.Query[replicaProject]()).Columns(tables.NewTextColumn("name")).RecordActions(replicate),
 	))
 
-	return newClient(t, filament.NewPanel("studio").Pages(page)).ActingAs(&projectUser{ID: 7})
+	return newClient(t, filament.NewPanel("studio").GuestAccess().Pages(page)).ActingAs(&projectUser{ID: 7})
 }
 
 func replicaRow(t *testing.T, client *laraveltest.Client, path string) map[string]any {
@@ -487,7 +487,7 @@ func TestReplicateActionKeepsALinkedRecordInsteadOfCopyingIt(t *testing.T) {
 	page := filament.NewPage("projects").Content(filament.NewSchema(
 		tables.NewTable().Key("table").Query[replicaProject](model.Query[replicaProject]()).RecordActions(actions.NewReplicateAction().Schema(linked)),
 	))
-	if err := startupError(filament.NewPanel("studio").Pages(page)); !rejected(err) {
+	if err := startupError(filament.NewPanel("studio").GuestAccess().Pages(page)); !rejected(err) {
 		t.Fatalf("got %v, want the form rejected when the panel starts", err)
 	}
 
@@ -580,7 +580,7 @@ func TestReplicateActionRejectsALinkedRecordNestedInACopiedRepeaterItem(t *testi
 			forms.NewRepeater("tasks").Relationship[replicaProject, replicaTask]("tasks").Schema(items),
 		))),
 	))
-	if err := startupError(filament.NewPanel("studio").Pages(fixed)); !rejected(err) {
+	if err := startupError(filament.NewPanel("studio").GuestAccess().Pages(fixed)); !rejected(err) {
 		t.Fatalf("got %v, want the nested linked layout rejected when the panel starts", err)
 	}
 
@@ -610,7 +610,7 @@ func TestReplicateActionChecksViewCreateAndReplicateAccessToTheSourceOnTheServer
 				AuthorizeReplicateUsing(func(context.Context, *replicaProject) error { return auth.Allow(deny != "replicate") }).
 				Table(tables.NewTable().Columns(tables.NewTextColumn("name")).RecordActions(actions.NewReplicateAction().ExcludeAttributes([]string{"slug"}))).
 				Pages(map[string]*filament.Page{"index": filament.NewListRecords("/")})
-			client := newClient(t, filament.NewPanel("studio").Resources(projects)).ActingAs(&projectUser{ID: 7})
+			client := newClient(t, filament.NewPanel("studio").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 			seedReplicaProject(t, client)
 			const path = "/studio/replica-projects"
 			row := replicaRow(t, client, path)
@@ -711,7 +711,7 @@ func TestReplicateActionOpensTheCopyFromARecordPageWhenTheUserMayEditIt(t *testi
 					"view": filament.NewViewRecord("/{record}").HeaderActions(replicate),
 					"edit": filament.NewEditRecord("/{record}/edit"),
 				})
-			client := newClient(t, filament.NewPanel("studio").Resources(projects)).ActingAs(&projectUser{ID: 7})
+			client := newClient(t, filament.NewPanel("studio").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 			project := seedReplicaProject(t, client)
 			path := "/studio/replica-projects/" + strconv.FormatInt(project.ID, 10)
 			client.Get(path).AssertOK().AssertProp("page.headerActions.0.surfaces.modal.props.heading", "Replicate Atlas")
@@ -730,7 +730,7 @@ func TestReplicateActionOpensTheCopyFromARecordPageWhenTheUserMayEditIt(t *testi
 func TestReplicateActionKeepsTheCopyOfANestedRecordInItsParent(t *testing.T) {
 	courses, lessons, _ := nestedResources()
 	lessons.Table(tables.NewTable().Columns(tables.NewTextColumn("title")).RecordActions(actions.NewReplicateAction()))
-	client := newClient(t, filament.NewPanel("admin").Resources(courses, lessons)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(courses, lessons)).ActingAs(&projectUser{ID: 7})
 	seedNestedResources(t, client)
 	const path = "/admin/courses/1/lessons"
 	component := client.Get(path).AssertOK().Prop[string]("page.schema.0.key")
@@ -760,7 +760,7 @@ func TestReplicateActionKeepsTheCopyInTheRelationshipOfARelatedRecordsPage(t *te
 		"tasks": filament.NewManageRelatedRecords("/{record}/tasks").Relationship[replicaProject, replicaTask]("tasks").RelatedResource(tasks).Table(withReplicate),
 		"tags":  filament.NewManageRelatedRecords("/{record}/tags").Relationship[replicaProject, replicaTag]("tags").RelatedResource(tags).Table(withReplicate),
 	})
-	client := newClient(t, filament.NewPanel("studio").Resources(projects, tasks, tags)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("studio").GuestAccess().Resources(projects, tasks, tags)).ActingAs(&projectUser{ID: 7})
 	project := seedReplicaProject(t, client, "Plan")
 	tag := replicaTag{Name: "Urgent", Allowed: true}
 	if err := model.Create(client.Context(), &tag); err != nil {
@@ -878,7 +878,7 @@ func TestReplicateActionKeepsTheOwnerSourceAndCopyDistinctThroughoutItsCallbacks
 						Relationship[replicaProject, replicaTask]("tasks").RelatedResource(tasks).
 						Table(func(table *tables.Table) *tables.Table { return table.RecordActions(replicate) }),
 				})
-				client := newClient(t, filament.NewPanel("studio").Resources(projects, tasks)).ActingAs(&projectUser{ID: 9})
+				client := newClient(t, filament.NewPanel("studio").GuestAccess().Resources(projects, tasks)).ActingAs(&projectUser{ID: 9})
 				if err := model.Create(client.Context(), &replicaProject{ID: 7, Name: "Atlas"}); err != nil {
 					t.Fatal(err)
 				}
@@ -924,7 +924,7 @@ func TestReplicateActionCopiesOwnedMorphRecordsWithTheCopysKeyAndType(t *testing
 	page := filament.NewPage("orders").Content(filament.NewSchema(
 		tables.NewTable().Key("table").Query[ownedOrder](model.Query[ownedOrder]()).Columns(tables.NewTextColumn("title")).RecordActions(replicate),
 	))
-	client := newClient(t, filament.NewPanel("studio").Pages(page)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("studio").GuestAccess().Pages(page)).ActingAs(&projectUser{ID: 7})
 	ctx := client.Context()
 	order := ownedOrder{Title: "Atlas"}
 	if err := model.Create(ctx, &order); err != nil {
@@ -1007,7 +1007,7 @@ func TestReplicateActionReplicatesAProjectFromItsEditPage(t *testing.T) {
 		AuthorizeReplicateUsing(func(context.Context, *replicaProject) error { return auth.Allow(!denied) }).
 		Form(filament.NewSchema(forms.NewTextInput("name"))).
 		Pages(map[string]*filament.Page{"edit": filament.NewEditRecord("/{record}/edit").HeaderActions(replicate)})
-	client := newClient(t, filament.NewPanel("studio").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("studio").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	ctx := client.Context()
 	source := replicaProject{Name: example.Source.Name, Status: example.Source.Status, CompletedAt: example.Source.CompletedAt}
 	if err := model.Create(ctx, &source); err != nil {
@@ -1119,7 +1119,7 @@ func TestReplicateActionTranslatesItsBuiltInText(t *testing.T) {
 		tables.NewTable().Key("table").Query[replicaProject](model.Query[replicaProject]()).Columns(tables.NewTextColumn("name")).
 			RecordActions(actions.NewReplicateAction().ExcludeAttributes([]string{"slug"})),
 	))
-	client := newClient(t, filament.NewPanel("studio").Middleware(locale).Pages(page)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("studio").GuestAccess().Middleware(locale).Pages(page)).ActingAs(&projectUser{ID: 7})
 	seedReplicaProject(t, client)
 	row := replicaRow(t, client, replicaPath)
 	modal := replicaAction(row)["surfaces"].(map[string]any)["modal"].(map[string]any)["props"].(map[string]any)

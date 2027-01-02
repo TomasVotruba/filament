@@ -57,7 +57,7 @@ func historyConformancePanel() *filament.Panel {
 		filament.NewAttribute("owner"),
 	})
 
-	return filament.NewPanel("admin").Resources(posts).Pages(filament.NewPage("history").Content([]filament.Component{
+	return filament.NewPanel("admin").GuestAccess().Resources(posts).Pages(filament.NewPage("history").Content([]filament.Component{
 		schemas.NewTimeline().Subject(filament.NewSubject[persistedArticle]().ResolveUsing(func(ctx *filament.Context) (*persistedArticle, error) {
 			post, err := model.Find[persistedArticle](ctx, 7)
 			return &post, err
@@ -666,7 +666,7 @@ func conformanceFixture() *filament.Panel {
 		return auth.Allow(!ok || here.Request().Header.Get("X-Hide-Posts") == "")
 	})
 
-	return filament.NewPanel("admin").Middleware(web.MiddlewareFunc(requestLocale)).Resources(countries, posts).RealtimeNavigationBadges("posts").Pages(
+	return filament.NewPanel("admin").GuestAccess().Middleware(web.MiddlewareFunc(requestLocale)).Resources(countries, posts).RealtimeNavigationBadges("posts").Pages(
 		filament.NewPage("source-table").Content(filament.NewSchema(countries.GetTable())),
 		filament.NewPage("discussions").Content([]filament.Component{
 			schemas.NewTimeline().Sources([]filament.TimelineSource{
@@ -3984,7 +3984,7 @@ func TestEveryConformanceCasePasses(t *testing.T) {
 				).Columns(2))
 			})
 			panel := conformanceFixture()
-			sidebar := filament.NewPanel("sidebar").BrandName("Shop").ErrorNotifications(false).
+			sidebar := filament.NewPanel("sidebar").GuestAccess().BrandName("Shop").ErrorNotifications(false).
 				SidebarCollapsibleOnDesktop(func(ctx *filament.Context) (bool, error) {
 					return ctx.Request().URL.Query().Get("layout") == "icons", nil
 				}).
@@ -4001,8 +4001,8 @@ func TestEveryConformanceCasePasses(t *testing.T) {
 					filament.NewPage("billing").NavigationGroup("Settings"),
 					filament.NewSimplePage("welcome"),
 				)
-			top := filament.NewPanel("top").BrandName("Support").ErrorNotifications(false).TopNavigation(true)
-			drafts := filament.NewPanel("drafts").BrandName("Drafts").ErrorNotifications(false).
+			top := filament.NewPanel("top").GuestAccess().BrandName("Support").ErrorNotifications(false).TopNavigation(true)
+			drafts := filament.NewPanel("drafts").GuestAccess().BrandName("Drafts").ErrorNotifications(false).
 				UnsavedChangesAlerts(func(ctx *filament.Context) (bool, error) {
 					return ctx.Request().URL.Query().Has("alerts"), nil
 				}).
@@ -4015,7 +4015,7 @@ func TestEveryConformanceCasePasses(t *testing.T) {
 				)
 			updates := realtime.New().ScopeUsing(func(*filament.Context) (string, error) { return "reader", nil })
 			changes := history.New()
-			plugins := filament.NewPanel("plugins").Plugin(newConformancePlugin().Currency("GBP")).Pages(filament.NewPage("overview"))
+			plugins := filament.NewPanel("plugins").GuestAccess().Plugin(newConformancePlugin().Currency("GBP")).Pages(filament.NewPage("overview"))
 			isHistory := strings.HasPrefix(filepath.ToSlash(name), "cases/history/")
 			updates.Observe[persistedArticle]()
 			if isHistory {
@@ -4438,7 +4438,7 @@ func (p *conformancePlugin) Register(panel *filament.Panel) {
 }
 
 func shopConformancePanel() *filament.Panel {
-	return filament.NewPanel("shop").ErrorNotifications(false).Pages(
+	return filament.NewPanel("shop").GuestAccess().ErrorNotifications(false).Pages(
 		filament.NewPage("archive").RegisterNavigation(false),
 		filament.NewPage("orders").NavigationGroup("Sales").NavigationParentItem("manage").
 			NavigationBadge(func(*filament.Context) (int, error) { return 0, nil }).
@@ -4457,7 +4457,7 @@ func shopConformancePanel() *filament.Panel {
 }
 
 func navigationConformancePanel() *filament.Panel {
-	return filament.NewPanel("navigation").BrandName("Acme").NavigationGroups(
+	return filament.NewPanel("navigation").GuestAccess().BrandName("Acme").NavigationGroups(
 		filament.NewNavigationGroup("Settings").Icon(filament.HeroiconOutlinedCog6Tooth),
 		filament.NewNavigationGroup("Content"),
 	).Pages(

@@ -64,7 +64,7 @@ fn panel(id: &str, policies: impl IntoIterator<Item = Upload>) -> Panel {
         }
     }
     let form = Form::new("settings").schema(fields);
-    Panel::new(id).pages([
+    Panel::new(id).guest_access(true).pages([
         Page::new("settings").content([form.clone()]),
         Page::new("another").content([form]),
     ])
@@ -108,7 +108,7 @@ async fn uploads_only_resolve_for_the_ordinary_form_on_a_mixed_page() {
     let settings =
         Form::new("settings").schema([FileUpload::new("attachment").upload(upload("documents"))]);
     let app = common::app([
-        Panel::new("admin").pages([Page::new("settings").content([direct, settings])])
+        Panel::new("admin").guest_access(true).pages([Page::new("settings").content([direct, settings])])
     ]);
     app.scope(async || {
         storage::fake("local").expect("local");
@@ -134,7 +134,7 @@ async fn direct_forms_reject_uploads_on_dynamically_resolved_editors() {
     let form = Form::new("settings")
         .submit_directly(true)
         .schema([section]);
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([form])])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])]);
     app.get(PAGE).await.assert_server_error();
     app.post(METHODS)
         .header("X-Filament-Form", "settings")
@@ -329,7 +329,7 @@ async fn custom_fields_validate_attachments_in_drafts_but_only_store_them_on_sav
         submitted.form().schema((editor.clone(), preview)),
         Action::new("draft").schema([draft.form().schema([editor])]),
     ));
-    let app = common::app([Panel::new("admin").pages([page])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([page])]);
     app.scope(async || {
         let disk = storage::fake("local").expect("disk");
         app.get(PAGE).await.assert_inertia().equals(
@@ -400,7 +400,7 @@ async fn custom_fields_use_their_keys_and_respect_visibility_and_disabling_throu
             .disabled(true)
             .schema([editor.key("disabled")]),
     ));
-    let app = common::app([Panel::new("admin").pages([
+    let app = common::app([Panel::new("admin").guest_access(true).pages([
         Page::new("settings").content([form.clone()]),
         Page::new("locked").content([Section::new("Locked").disabled(true).schema([form.clone()])]),
         Page::new("private").content([Section::new("Private").hidden(true).schema([form])]),
@@ -455,7 +455,7 @@ async fn the_explicit_form_selects_dynamic_children_and_scopes_references_even_w
     let dynamic = Section::new("Current").schema(move |_: Context| async move {
         Ok(Schema::new([editor("archive.body", "current")]))
     });
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content((
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content((
         Form::new("settings").schema([dynamic]),
         Form::new("settings.archive").schema([editor("body", "archive")]),
         editor("settings.banner", "page"),
@@ -570,6 +570,7 @@ async fn uploads_resolve_protected_row_state_without_hooks_and_bind_the_referenc
             }
         });
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .middleware(TrimStrings::default())
         .middleware(ConvertEmptyStringsToNull::default())
         .pages([Page::new("settings").content([form])])]);
@@ -814,7 +815,7 @@ async fn finishing_copies_only_the_checked_bytes_to_a_fresh_temporary_key() {
             assert!(file.is_temporary());
             Ok(Some("/thumbnail".to_owned()))
         });
-    let app = s3_app([Panel::new("admin").pages([saved.page(documents)])]);
+    let app = s3_app([Panel::new("admin").guest_access(true).pages([saved.page(documents)])]);
     app.freeze_second();
     app.scope(async || {
         let disk = storage::fake("s3").expect("s3");
@@ -1106,7 +1107,7 @@ struct Saved(Arc<Mutex<Vec<String>>>);
 
 impl Saved {
     fn app(&self, documents: Upload) -> Application {
-        common::app([Panel::new("admin").pages([self.page(documents)])])
+        common::app([Panel::new("admin").guest_access(true).pages([self.page(documents)])])
     }
 
     fn page(&self, documents: Upload) -> Page {
@@ -1654,6 +1655,7 @@ async fn existing_files_need_permission_and_valid_bytes_before_links_or_submissi
             })
             .get_downloadable_file_url_using(|_, _| async { Ok(Some("/download/42".to_owned())) });
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .middleware(TrimStrings::default())
         .middleware(ConvertEmptyStringsToNull::default())
         .pages([saved.page(documents)])]);
@@ -1911,6 +1913,7 @@ async fn require_pass(request: Request, next: Next) -> laravel::Result<Response>
 async fn the_advertised_route_preserves_query_context_and_uses_panel_middleware_and_its_own_limits()
 {
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .path("/")
         .middleware(require_pass)
         .pages([
@@ -2015,7 +2018,7 @@ async fn dynamic_storage_rejects_invalid_destinations_before_writing_or_promotin
         let saved = Saved::default();
         let documents =
             documents.resolve_existing_using(|_, _| async { Ok(Some("existing.png".to_owned())) });
-        let app = common::configure([Panel::new("admin").pages([saved.page(documents)])])
+        let app = common::configure([Panel::new("admin").guest_access(true).pages([saved.page(documents)])])
             .with_config(|config, _| {
                 config
                     .filesystems

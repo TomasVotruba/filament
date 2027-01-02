@@ -160,7 +160,7 @@ func TestEntriesSelectOnlyTheRequestedScalarAndSkipOverriddenData(t *testing.T) 
 		infolists.NewTextEntry("name").State("Replaced").State(nil).Default("Public"),
 		infolists.NewTextEntry("name").State("").Default("Replaced").Label(" "),
 	).Subject(filament.NewMapSubject(map[string]any{"contacts": []any{map[string]any{"name": "Ada"}}, "name": make(chan int)})))
-	newClient(t, filament.NewPanel("admin").Pages(page)).Get(editPage).AssertOK().
+	newClient(t, filament.NewPanel("admin").GuestAccess().Pages(page)).Get(editPage).AssertOK().
 		AssertProp("page.schema.0.props.state", "Ada").
 		AssertProp("page.schema.1.props.state", "Grace").
 		AssertProp("page.schema.2.props.state", "Unassigned").
@@ -456,7 +456,7 @@ func TestEntriesSnapshotMapSubjectsWithoutNormalizingNativeScalarsOrSerializingR
 	page := filament.NewPage("edit").Content(schema)
 	schema.WithoutSubject().InlineLabel(false)
 	contact["id"] = 1
-	newClient(t, filament.NewPanel("admin").Pages(page)).Get(editPage).AssertOK().
+	newClient(t, filament.NewPanel("admin").GuestAccess().Pages(page)).Get(editPage).AssertOK().
 		AssertProp("page.schema.0.props.state", "9007199254740993").
 		AssertProp("page.schema.0.props.tooltip", "Customer").
 		AssertProp("page.schema.0.props.inlineLabel", true).
@@ -587,7 +587,7 @@ func TestEntriesInSlotsBodiesAndFormsKeepIndependentScopes(t *testing.T) {
 			"name": "Account", "header": map[string]any{"name": "Header"}, "footer": map[string]any{"name": "Footer"},
 		},
 	})).InlineLabel(true))
-	newClient(t, filament.NewPanel("admin").Pages(page)).Get(editPage).AssertOK().
+	newClient(t, filament.NewPanel("admin").GuestAccess().Pages(page)).Get(editPage).AssertOK().
 		AssertProp("page.schema.0.schema.0.schema.0.props.content", "Account").
 		AssertProp("page.schema.0.schema.0.schema.1.props.state", "Header").
 		AssertProp("page.schema.0.schema.0.schema.1.props.inlineLabel", true).
@@ -1184,7 +1184,7 @@ func TestTextEntriesLocalizeOnlyNamesInGoLayoutsResolvedByCallbacks(t *testing.T
 			DateTooltip().DateTooltipFormat(func(*filament.Context) (string, error) { return "Monday 2 Jan", nil }),
 		infolists.NewTextEntry("soon").State(published.Add(time.Hour)).Since(),
 	})
-	client := newClient(t, filament.NewPanel("admin").Middleware(web.MiddlewareFunc(requestLocale)).Pages(page)).TravelTo(published)
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Middleware(web.MiddlewareFunc(requestLocale)).Pages(page)).TravelTo(published)
 
 	for _, locale := range []string{"ar-EG", "ar-EG-u-ca-islamic"} {
 		client.WithHeader("X-Locale", locale).Get(editPage).AssertOK().
@@ -1202,7 +1202,7 @@ func TestTextEntriesLocalizeBothGoDayPeriodTokensForEachItem(t *testing.T) {
 		infolists.NewTextEntry("at").State([]string{"2026-03-02 08:30:00", "2026-03-02 20:30:00"}).
 			Time().TimeFormat("3:04 PM").TimeTooltip().TimeTooltipFormat("pm 03:04"),
 	})
-	client := newClient(t, filament.NewPanel("admin").Middleware(web.MiddlewareFunc(requestLocale)).Pages(page))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Middleware(web.MiddlewareFunc(requestLocale)).Pages(page))
 	client.WithHeader("X-Locale", "ar").Get(editPage).AssertOK().
 		AssertProp("page.schema.0.props.items.0.text", "8:30 ص").
 		AssertProp("page.schema.0.props.items.0.tooltip", "ص 08:30").
@@ -1333,7 +1333,7 @@ func TestTextEntriesSummarizeOnlyTheSelectedRowsOnTheCurrentSubject(t *testing.T
 		"returns": []order{},
 		"orders":  []map[string]any{{"total": 9007199254740991, "discount": nil}, {"total": "2", "discount": nil}},
 	}))
-	newClient(t, filament.NewPanel("admin").Pages(filament.NewPage("edit").Content(schema))).Get(editPage).
+	newClient(t, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content(schema))).Get(editPage).
 		AssertOK().AssertDontSee("private").
 		AssertProp("page.schema.0.props.state", 8).
 		AssertProp("page.schema.1.props.state", nil).
@@ -1362,7 +1362,7 @@ func TestTextEntriesKeepExactFractionalTotalsWithoutTurningOrdinarySummariesInto
 			{"total": nil, "tax": nil, "quantity": 0},
 		},
 	}))
-	newClient(t, filament.NewPanel("admin").Pages(filament.NewPage("edit").Content(schema))).Get(editPage).
+	newClient(t, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content(schema))).Get(editPage).
 		AssertOK().AssertProp("page.schema.0.props.state", "9007199254740992.25").
 		AssertProp("page.schema.1.props.items.0.text", "9007199254740992.25").
 		AssertProp("page.schema.2.props.state", 0.3).
@@ -1474,7 +1474,7 @@ func TestACustomEntryCanReuseTextEntrySummariesAndFormatting(t *testing.T) {
 	schema := filament.NewSchema(entry).Subject(filament.NewMapSubject(map[string]any{
 		"orders": []map[string]any{{"total": 12}, {"total": "0.50"}},
 	}))
-	newClient(t, filament.NewPanel("admin").Pages(filament.NewPage("edit").Content(schema))).Get(editPage).
+	newClient(t, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content(schema))).Get(editPage).
 		AssertOK().AssertProp("page.schema.0.type", "subtotal").
 		AssertProp("page.schema.0.props.state", nil).
 		AssertProp("page.schema.0.props.items.0.text", "€12.50")
@@ -1500,7 +1500,7 @@ func TestTextEntriesRejectMapsAndNestedListsAndOmitOptionalPropsThatFollowAnExpr
 
 func TestAKeyedEntryKeysItsActionsByItsKeyAndAPlainEntrySendsNoWrapperSettings(t *testing.T) {
 	edit := actions.NewAction("edit").Action(filament.NewMethod(func(*filament.Context, struct{}) (any, error) { return "Edited", nil }))
-	client := newClient(t, filament.NewPanel("admin").Pages(filament.NewPage("edit").Content(filament.NewSchema(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content(filament.NewSchema(
 		infolists.NewTextEntry("name").Key("profile").HintAction(actions.NewAction("copy")).Action(edit),
 		infolists.NewTextEntry("plain"),
 	).Subject(filament.NewMapSubject(map[string]any{"name": "Ada"})))))

@@ -102,7 +102,7 @@ func TestSharedActionRunsAgainstAFreshScopedModelIndependentlyOfReadsAndUI(t *te
 		return record.Name, nil
 	})
 	projects := scopedProjects().Actions(rename, currentName)
-	client := newClient(t, filament.NewPanel("studio").Pages().Resources(projects))
+	client := newClient(t, filament.NewPanel("studio").GuestAccess().Pages().Resources(projects))
 	client.Get("/studio/projects/rename").AssertNotFound()
 	if _, err := rename.Run(client.Context(), projects, 42, renameInput{}); !errors.Is(err, auth.ErrUnauthenticated) {
 		t.Fatalf("got %v, want an unauthenticated error", err)
@@ -151,7 +151,7 @@ func TestSharedActionPlacementsValidateIndependentlyAndKeepTheModelOffTheWire(t 
 		Handler(renameProject)
 	projects := scopedProjects().Actions(rename)
 	modal.Heading("Changed after registration")
-	panel := filament.NewPanel("studio").Resources(projects)
+	panel := filament.NewPanel("studio").GuestAccess().Resources(projects)
 	resource, err := panel.Resource("projects")
 	if err != nil {
 		t.Fatal(err)
@@ -261,7 +261,7 @@ func TestSharedActionsWithoutRecordsUseTheCallerAndRequireTheExactRegistration(t
 	other := actions.NewAction("sync").InputHandler(func(ctx context.Context, offset int64) (int64, error) {
 		return auth.User[projectUser](ctx).OrganizationID + offset, nil
 	})
-	panel := filament.NewPanel("studio").Actions(sync)
+	panel := filament.NewPanel("studio").GuestAccess().Actions(sync)
 	projects := scopedProjects().Actions(other)
 	if tenant, err := other.Run(ctx, projects, 2); err != nil || tenant != 9 {
 		t.Fatalf("got %d, %v, want tenant plus offset 9", tenant, err)
@@ -317,7 +317,7 @@ func TestSharedActionBindingsNeverUseOpeningArgumentsAsSubmittedInput(t *testing
 		Schema([]filament.Component{forms.NewTextInput("name").Required(true)}).
 		InputHandler(syncCatalogue)
 	registered := []filament.RegisteredAction{direct, form}
-	panel := filament.NewPanel("admin").Actions(registered...)
+	panel := filament.NewPanel("admin").GuestAccess().Actions(registered...)
 	type wrappedPanel struct{ *filament.Panel }
 	lookup := func(name string) *actions.Action {
 		action, err := actions.Lookup(wrappedPanel{panel}, name)
@@ -341,7 +341,7 @@ func TestSharedActionBindingsNeverUseOpeningArgumentsAsSubmittedInput(t *testing
 
 		return nil
 	})
-	other := filament.NewPanel("other").Pages(filament.NewPage("edit").Content([]filament.Component{button}))
+	other := filament.NewPanel("other").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{button}))
 	client := newClient(t, other, panel.Pages(filament.NewPage("edit").Content([]filament.Component{
 		button, lookup("sync").WithoutSchema().WithoutFillForm(), custom,
 		lookup("sync").Key("form").WithoutFillForm(),

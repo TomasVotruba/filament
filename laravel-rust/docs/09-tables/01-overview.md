@@ -62,6 +62,7 @@ fn panel(projects: Resource<Project, User>) -> Panel<User> {
 
     Panel::new("admin")
         .login::<User>()
+        .can_access_panel(true)
         .resources([projects])
         .pages([overview])
 }
@@ -424,6 +425,7 @@ fn panel() -> laravel::Result<Panel<User>> {
 
     Ok(Panel::new("admin")
         .login::<User>()
+        .can_access_panel(true)
         .resources([projects])
         .pages([Page::new("priorities").content([table])]))
 }

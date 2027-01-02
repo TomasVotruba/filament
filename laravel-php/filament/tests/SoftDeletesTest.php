@@ -126,7 +126,7 @@ beforeEach(function (): void {
             $this->projects->getAction('forceDelete'),
         ]),
     ]);
-    Panel::make('app')->resources([$this->projects])->pages([
+    Panel::make('app')->guestAccess()->resources([$this->projects])->pages([
         \Filament\Page::make('overview')->content([$this->projects->getTable()]),
     ])->register();
 });
@@ -157,7 +157,7 @@ it('only opens deleted rows when the resource allows deleted route bindings', fu
     $this->project->delete();
     $projects = Resource::make(Project::class)->pages(['view' => ViewRecord::route('/{record}')])
         ->table(Table::make()->columns([TextColumn::make('slug')])->filters([TrashedFilter::make()]));
-    Panel::make('staff')->resources([$projects])->pages([\Filament\Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('staff')->guestAccess()->resources([$projects])->pages([\Filament\Page::make('overview')->content([$projects->getTable()])])->register();
     $arguments = ['filters' => ['trashed' => ['value' => '0']]];
     $read = ['component' => 'projects', 'method' => 'getRecords', 'arguments' => $arguments];
     $open = ['component' => 'projects', 'method' => 'openRecord', 'arguments' => $arguments + ['key' => '1']];
@@ -235,7 +235,7 @@ it('restores or permanently deletes a trashed route without widening ordinary re
 });
 
 it('keeps deleted records off custom record pages', function (): void {
-    Panel::make('staff')->resources([ProjectResource::make(Project::class)->pages(['statement' => RecordPage::route('/{record}/statement')])])->register();
+    Panel::make('staff')->guestAccess()->resources([ProjectResource::make(Project::class)->pages(['statement' => RecordPage::route('/{record}/statement')])])->register();
     $this->get('/staff/projects/atlas/statement', ['X-Inertia' => 'true'])->assertOk();
     $this->project->delete();
 
@@ -264,7 +264,7 @@ it('refuses a retryable force delete for the same key on another route connectio
         ForceDeleteAction::make()->retryable()->authorizeResultUsing(static fn (): bool => true),
     ]);
     $projects->pages(['view' => Page::route('/{record}')->headerActions([$projects->getAction('forceDelete')])]);
-    Panel::make('staff')->resources([$projects])->register();
+    Panel::make('staff')->guestAccess()->resources([$projects])->register();
     $url = $this->get('/staff/projects/archived', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
     $this->postJson($url, [
         'component' => 'headerActions.forceDelete', 'method' => 'action', 'arguments' => ['requestId' => fake()->uuid()],
@@ -290,7 +290,7 @@ it('recovers the outcome after the page or row stops offering the action', funct
     ]);
     $projects->pages(['view' => Page::route('/{record}')->headerActions([$projects->getAction($name)])]);
     $projects->table(Table::make()->columns([TextColumn::make('slug')])->filters([TrashedFilter::make()])->recordActions([$projects->getAction($name)]));
-    Panel::make('staff')->resources([$projects])->pages([\Filament\Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('staff')->guestAccess()->resources([$projects])->pages([\Filament\Page::make('overview')->content([$projects->getTable()])])->register();
     $url = $row ? '/staff/overview' : $this->get('/staff/projects/atlas', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
     $request = [
         'component' => ($row ? 'projects.recordActions-31.' : 'headerActions.') . $name,
@@ -329,7 +329,7 @@ it('rechecks the trashed filter and restored record generation before reordering
     $projects = Resource::make(Project::class)
         ->generationUsing(static fn (Project $record): int => $record->generation)
         ->table(Table::make()->columns([TextColumn::make('slug')])->reorderable('position')->filters([TrashedFilter::make()]));
-    Panel::make('staff')->resources([$projects])->pages([\Filament\Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('staff')->guestAccess()->resources([$projects])->pages([\Filament\Page::make('overview')->content([$projects->getTable()])])->register();
     $url = '/staff/overview';
     $read = ['component' => 'projects', 'method' => 'getRecords', 'arguments' => ['reordering' => true]];
     $token = $this->postJson($url, $read)->assertOk()->json('result.reorderToken');
@@ -359,7 +359,7 @@ it('rechecks the generation and filters of a saved table selection before deleti
             TrashedFilter::make(),
             Filter::make('newest')->baseQuery(static fn (Builder $query) => $query->whereKey((clone $query)->max('id'))),
         ]));
-    Panel::make('staff')->resources([$projects])->pages([\Filament\Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('staff')->guestAccess()->resources([$projects])->pages([\Filament\Page::make('overview')->content([$projects->getTable()])])->register();
     $delete = TestAction::make('delete')->table()->bulk();
     $page = page($this, '/staff/overview')
         ->filterTable('trashed', ['value' => '1'])

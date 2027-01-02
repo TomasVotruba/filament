@@ -187,10 +187,10 @@ fn panels() -> BTreeMap<&'static str, Panel> {
         .attributes([Attribute::new("name")]);
 
     BTreeMap::from([
-        ("staff", Panel::new("staff").pages([]).resources([staff])),
+        ("staff", Panel::new("staff").guest_access(true).pages([]).resources([staff])),
         (
             "customer",
-            Panel::new("customer").pages([]).resources([customer]),
+            Panel::new("customer").guest_access(true).pages([]).resources([customer]),
         ),
     ])
 }
@@ -341,6 +341,7 @@ async fn record_actions_reject_the_same_key_on_another_connection() {
             ])
     };
     let app = common::without_test_transaction([Panel::new("admin")
+        .guest_access(true)
         .resources([Arc::clone(&registered)])
         .pages([Page::new("settings").content([
             table("primary", Project::query()),
@@ -588,10 +589,11 @@ async fn api_actions_share_the_handler_and_check_every_supplied_identifier() {
         )
         .after(|context| async move { context.partial_success("Saved. Receipt not sent.") });
     let panel = Panel::new("studio")
+        .guest_access(true)
         .resources([Arc::clone(&projects)])
         .pages([Page::new("edit").content([button])])
         .open_api(true);
-    let staff = Panel::new("staff").resources([Arc::clone(&projects)]);
+    let staff = Panel::new("staff").guest_access(true).resources([Arc::clone(&projects)]);
     let app = common::configure([])
         .with_providers(|providers| {
             providers.add(panel);
@@ -851,7 +853,7 @@ async fn echo_input(_: &User, _: Project, input: Value) -> laravel::Result<Value
 fn studio_api(projects: Resource<Project, User>) -> Application {
     common::configure([])
         .with_providers(|providers| {
-            providers.add(Panel::new("studio").resources([projects]).open_api(true));
+            providers.add(Panel::new("studio").guest_access(true).resources([projects]).open_api(true));
         })
         .with_auth(|auth, _| {
             auth.session::<Users<User>>();
@@ -1105,6 +1107,7 @@ async fn api_input_and_results_can_be_described_independently_of_the_form() {
         .with_providers(|providers| {
             providers.add(
                 Panel::new("studio")
+                    .guest_access(true)
                     .resources([projects, table_only])
                     .open_api(true),
             );
@@ -1513,7 +1516,7 @@ async fn a_record_handler_without_input_loads_the_scoped_key_for_both_interfaces
             assert!(!context.subject::<Project>()?.unwrap().active);
             Ok(())
         });
-    let panel = Panel::new("studio").pages([Page::new("projects").content([button])]);
+    let panel = Panel::new("studio").guest_access(true).pages([Page::new("projects").content([button])]);
     let app = common::configure([panel])
         .with_migrations(migrations())
         .create();
@@ -1616,7 +1619,7 @@ async fn authenticated_recordless_placements_receive_only_validated_input_or_an_
 async fn a_panel_cannot_run_a_removed_or_replaced_handler_through_an_existing_button() {
     let sync = Action::new("sync").handler(sync_catalogue);
     let other = Action::new("sync").handler(sync_catalogue);
-    let panel = Panel::new("studio").actions([&sync]);
+    let panel = Panel::new("studio").guest_access(true).actions([&sync]);
     let button = sync
         .for_user(&panel)
         .unwrap()
@@ -1625,7 +1628,7 @@ async fn a_panel_cannot_run_a_removed_or_replaced_handler_through_an_existing_bu
     let page = Page::new("settings").content([button]);
     let app = common::app([
         panel.actions([]).pages([page.clone()]),
-        Panel::new("other").actions([&other]).pages([page]),
+        Panel::new("other").guest_access(true).actions([&other]).pages([page]),
     ]);
     for url in ["/studio/settings", "/other/settings"] {
         app.post(url)
@@ -1660,7 +1663,7 @@ async fn panel_and_resource_actions_accept_recordless_handlers_with_or_without_i
     );
     let preview = Action::new("preview").action(Method::write(|_, _: Value| async { Ok("ready") }));
     let projects = Resource::<Project, Access>::new(Project::query).actions([&sync, &offset]);
-    let panel = Panel::new("studio").actions([&sync, &offset, &preview]);
+    let panel = Panel::new("studio").guest_access(true).actions([&sync, &offset, &preview]);
     let access = Access {
         tenant: 7,
         manager: true,
@@ -1767,7 +1770,7 @@ async fn filter_forms_read_from_application_code_resolve_with_the_current_panel_
             query.filter(Project::budget.ge(data["from"].as_i64().unwrap()))
         });
     let panel =
-        Panel::new("staff").resources([scoped_projects().list(RecordList::new().filters([cost]))]);
+        Panel::new("staff").guest_access(true).resources([scoped_projects().list(RecordList::new().filters([cost]))]);
     let staff = panel.clone();
     let summary = Text::new(move |context: Context| {
         let staff = staff.clone();
@@ -2081,7 +2084,7 @@ async fn grouping_controls_use_a_standalone_list_without_displaying_or_offering_
         .grouping_settings_in_dropdown_on_desktop(true)
         .grouping_direction_setting_hidden(true)
         .group_records_trigger_action(|action| action.button().label("Group projects"));
-    let app = table_app(Panel::new("admin").pages([Page::new("settings").content([table])]));
+    let app = table_app(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])]));
     app.scope(seed).await.unwrap();
     let read = async |arguments| {
         app.post(common::PAGE)
@@ -2170,7 +2173,7 @@ async fn standalone_grouping_lists_keep_table_overrides_in_either_order() {
         )),
         configure(lists(Table::new().key("after").query(Project::query()))),
     ]);
-    let app = table_app(Panel::new("admin").pages([page]));
+    let app = table_app(Panel::new("admin").guest_access(true).pages([page]));
     app.scope(seed).await.unwrap();
     for key in ["before", "after"] {
         for (page, expected, more) in [(1, json!(["3", "6"]), true), (3, json!(["8"]), false)] {
@@ -2703,7 +2706,7 @@ async fn pagination_modes_bind_cursors_to_the_resolved_key_of_each_nested_table(
         Action::new("preview").modal(Modal::new().schema([custom()])),
         Action::new("compare").modal(Modal::new().schema([custom()])),
     ));
-    let app = table_app(Panel::new("admin").pages([page]));
+    let app = table_app(Panel::new("admin").guest_access(true).pages([page]));
     app.scope(seed).await.unwrap();
     let user = member(1, 7);
     let page = app
@@ -2817,7 +2820,7 @@ async fn pagination_modes_recheck_table_positions_and_recover_disappearing_pages
             Ok(Records::simple(rows.into_iter().collect(), false))
         });
     let page = Page::new("settings").content(vec![model, custom_cursor_table(), simple]);
-    let app = table_app(Panel::new("admin").pages([page]));
+    let app = table_app(Panel::new("admin").guest_access(true).pages([page]));
     app.scope(seed).await.unwrap();
     let call = async |key: &str, method: &str, arguments: Value| {
         app.post(common::PAGE)
@@ -2917,7 +2920,7 @@ async fn table_cursors_follow_the_applied_searches_on_model_and_provider_pages()
         .query(Project::query())
         .pagination_mode(PaginationMode::Simple);
     let page = Page::new("settings").content(vec![model, provider, simple]);
-    let app = table_app(Panel::new("admin").pages([page]));
+    let app = table_app(Panel::new("admin").guest_access(true).pages([page]));
     app.scope(seed).await.unwrap();
     let read = async |key: &str, arguments| {
         app.post(common::PAGE)
@@ -2995,7 +2998,7 @@ async fn table_search_groups_mapped_fields_and_query_alternatives_without_exposi
                 })
         });
     let page = Page::new("settings").content([projects.get_table()]);
-    let app = table_app(Panel::new("admin").resources([projects]).pages([page]));
+    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
     app.scope(seed).await.unwrap();
     let read = |method, arguments| {
         app.post(common::PAGE)
@@ -3207,6 +3210,7 @@ async fn named_sorts_cannot_reintroduce_an_unreadable_attribute_as_a_standalone_
     let projects = Arc::new(projects);
     let app = table_app(
         Panel::new("admin")
+            .guest_access(true)
             .resources([projects.clone()])
             .pages([page]),
     );
@@ -3267,6 +3271,7 @@ async fn named_sorts_match_calculated_columns_and_respect_the_list_and_column_co
     let projects = Arc::new(projects);
     let app = table_app(
         Panel::new("admin")
+            .guest_access(true)
             .resources([projects.clone()])
             .pages([page]),
     );
@@ -3357,7 +3362,7 @@ async fn standalone_tables_filter_sort_and_page_fixed_and_contextual_queries() {
         project_table(Table::new().key("cursor").query(projects(7)))
             .pagination_mode(PaginationMode::Cursor),
     ]);
-    let app = table_app(Panel::new("admin").pages([page]));
+    let app = table_app(Panel::new("admin").guest_access(true).pages([page]));
     app.scope(async || {
         seed().await?;
         let user = member(1, 7);
@@ -3447,7 +3452,7 @@ async fn a_query_table_paginates_by_default_and_can_switch_to_custom_records() {
         .records(|_, _| async { Ok(Vec::new()) })
         .without_records();
     let page = Page::new("settings").content(vec![table(), custom, restored]);
-    let app = table_app(Panel::new("admin").pages([page]));
+    let app = table_app(Panel::new("admin").guest_access(true).pages([page]));
     app.get(common::PAGE)
         .await
         .assert_inertia()
@@ -3478,7 +3483,7 @@ async fn a_query_row_is_styled_from_the_attribute_of_a_toggled_off_column() -> l
             let status = record.attributes.get("status").and_then(Value::as_str);
             Ok((status == Some("closed")).then_some(Color::Danger))
         });
-    let app = table_app(Panel::new("admin").pages([Page::new("settings").content([table])]));
+    let app = table_app(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])]));
     app.scope(seed).await?;
 
     let response = app
@@ -3535,6 +3540,7 @@ async fn a_page_may_change_a_resource_tables_list_settings_and_replace_its_query
             .query(Project::query().filter(Project::id.eq(3_u64))),
     ];
     let panel = Panel::new("admin")
+        .guest_access(true)
         .resources([projects])
         .pages([Page::new("settings").content(content)]);
     let app = table_app(panel);
@@ -3568,7 +3574,7 @@ async fn a_mounted_table_can_disable_or_replace_the_resources_record_url() {
             .without_record_url()
             .record_url("/overview".to_owned()),
     ]);
-    let app = table_app(Panel::new("admin").resources([projects]).pages([page]));
+    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
     app.scope(seed).await.expect("seed projects");
     let user = member(1, 7);
     app.get(common::PAGE)
@@ -3623,6 +3629,7 @@ async fn embedded_tables_require_login_and_recheck_the_resource_and_table_withou
     let unconfigured = scoped_projects().slug("unconfigured");
     let app = table_app(
         Panel::new("admin")
+            .guest_access(true)
             .pages([])
             .middleware(identify_user)
             .resources([projects, private, unconfigured]),
@@ -3698,6 +3705,7 @@ async fn embedded_tables_use_verified_request_extensions_and_preserve_policy_sta
         });
     let app = table_app(
         Panel::new("admin")
+            .guest_access(true)
             .middleware(membership)
             .resources([projects]),
     );
@@ -3726,6 +3734,7 @@ async fn resource_pages_hide_missing_callers_without_hiding_policy_errors() {
         .slug("catalogue")
         .pages_from_extension([("index", Page::route("/"))]);
     let panel = Panel::new("staff")
+        .guest_access(true)
         .resources([projects])
         .resources([catalogue]);
     let app = common::configure([panel])
@@ -3776,6 +3785,7 @@ async fn a_resource_page_table_reads_through_the_registered_resource_with_its_sl
         Page::new("missing").content([missing.get_table()]),
     ];
     let panel = Panel::new("admin")
+        .guest_access(true)
         .middleware(membership)
         .resources([registered])
         .pages(pages);
@@ -3845,6 +3855,7 @@ async fn record_actions_recheck_the_named_list_current_page_and_policies() -> la
     let table = projects.get_table_for_list_from_extension("active");
     let app = table_app(
         Panel::new("admin")
+            .guest_access(true)
             .middleware(membership)
             .resources([projects])
             .pages([Page::new("settings").content([table])]),
@@ -3947,6 +3958,7 @@ async fn a_bound_table_resolves_its_named_list_once_and_rechecks_the_page_when_o
         });
     let table = projects.get_table_for_list_from_extension("active");
     let panel = Panel::new("admin")
+        .guest_access(true)
         .middleware(membership)
         .resources([projects])
         .pages([Page::new("settings").content([table])]);
@@ -4040,6 +4052,7 @@ async fn a_page_table_overrides_or_clears_the_resource_empty_state_and_heading_i
             }),
     ];
     let panel = Panel::new("admin")
+        .guest_access(true)
         .resources([projects])
         .pages([Page::new("settings").content(content)]);
     let app = table_app(panel);
@@ -4084,6 +4097,7 @@ async fn named_list_tables_key_by_slug_and_list_and_name_the_plural_model_label_
         projects.get_table_for_list("open").key("mine"),
     ];
     let panel = Panel::new("admin")
+        .guest_access(true)
         .resources([projects])
         .pages([Page::new("settings").content(content)]);
     let app = table_app(panel);
@@ -4242,6 +4256,7 @@ async fn scalar_filter_defaults_narrow_table_queries_but_not_direct_list_reads()
     let projects = Arc::new(projects);
     let content = [projects.get_table()];
     let panel = Panel::new("admin")
+        .guest_access(true)
         .resources([Arc::clone(&projects)])
         .pages([Page::new("settings").content(content)]);
     let app = table_app(panel);
@@ -4322,6 +4337,7 @@ async fn a_resource_table_reads_its_bound_columns_and_text_filters_keep_the_colu
         )),
     ];
     let panel = Panel::new("admin")
+        .guest_access(true)
         .resources([projects])
         .pages([Page::new("settings").content(content)]);
     let app = table_app(panel);
@@ -4604,6 +4620,7 @@ struct SalesRegion {
 #[laravel::test]
 async fn a_panel_uses_the_model_name_key_and_mapped_columns_and_keeps_earlier_registrations() {
     let panel = Panel::new("staff")
+        .guest_access(true)
         .resources(
             [Resource::<_, Access>::new(Project::query).attributes([Attribute::new("name")])],
         )
@@ -5664,6 +5681,7 @@ async fn skipped_fields_and_values_that_differ_from_the_model_are_unavailable() 
 #[should_panic(expected = "duplicate resource slug")]
 fn two_resources_cannot_share_a_slug_in_one_panel() {
     let _ = Panel::new("staff")
+        .guest_access(true)
         .resources([Resource::<_, Access>::new(Project::query)])
         .resources([Resource::<_, Access>::new(Project::query)]);
 }

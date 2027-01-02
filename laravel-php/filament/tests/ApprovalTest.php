@@ -224,7 +224,7 @@ it('requests review only after validating and normalizing the submitted modal in
                 })),
     ]);
     $action = $this->orders->getAction('refund')->subject(Order::findOrFail(42));
-    Panel::make('staff')->resources([$this->orders])->pages([Page::make('support')->content([$action])])->register();
+    Panel::make('staff')->guestAccess()->resources([$this->orders])->pages([Page::make('support')->content([$action])])->register();
     $this->get('/staff/support', ['X-Inertia' => 'true'])->assertOk();
     $submit = fn (string $amount) => $this->postJson('/staff/support', [
         'component' => 'refund', 'method' => 'applySurface',
@@ -266,7 +266,7 @@ it('checks mapped API input under lock and on replay without consulting it for r
                 return ['amount' => $input['units'] * config('testing.rate', 100) + (DB::transactionLevel() ? config('testing.extra', 0) : 0)];
             }))->action(Refund::class),
     ]);
-    Panel::make('staff')->resources([$orders])->register();
+    Panel::make('staff')->guestAccess()->resources([$orders])->register();
     $post = fn (int | string $units, string $requestId = 'refund-1') => $this->postJson('/api/staff/orders/42/actions/refund', ['meta' => [
         'input' => ['units' => $units], 'requestId' => $requestId,
     ]], ['Content-Type' => JsonApi::MEDIA_TYPE, 'Accept' => JsonApi::MEDIA_TYPE]);
@@ -295,7 +295,7 @@ it('matches a modal request to mapped HTTP input and checks approval on replay',
                 ->retryable()->authorizeResultUsing(static fn (): bool => true)->action(Refund::class),
         ]);
     $refund = $orders->getAction('refund')->subject(Order::findOrFail(42));
-    Panel::make('staff')->resources([$orders])->pages([Page::make('support')->content([$refund])])->openApi()->register();
+    Panel::make('staff')->guestAccess()->resources([$orders])->pages([Page::make('support')->content([$refund])])->openApi()->register();
     $meta = json_decode(json_encode($this->getJson('/api/staff/openapi.json')->assertOk()->getData()->paths->{'/api/staff/orders/{key}/actions/refund'}->post->requestBody->content->{JsonApi::MEDIA_TYPE}->schema->properties->meta), true);
     expect($meta['required'])->toBe(['input', 'requestId', 'approvalId'])
         ->and($meta['properties']['approvalId'])->toBe(['type' => 'string', 'format' => 'uuid']);
@@ -337,7 +337,7 @@ it('shows the API outcome alongside the decision', function (bool $retryable): v
             ->retryable($retryable)->authorizeResultUsing(static fn (): bool => true)->action(Refund::class),
     ]);
     $refund = $orders->getAction('refund')->subject(Order::findOrFail(42));
-    Panel::make('staff')->resources([$orders])->pages([Page::make('support')->content([$refund])])->register();
+    Panel::make('staff')->guestAccess()->resources([$orders])->pages([Page::make('support')->content([$refund])])->register();
     $this->postJson('/staff/support', [
         'component' => 'refund', 'method' => 'applySurface',
         'arguments' => ['surface' => 'modal', 'key' => 'modal', 'mount' => (object) [], 'request' => [
@@ -358,7 +358,7 @@ it('does not report a conflict from the handler as a refusal to start', function
     $orders = Resource::make(Order::class)->api()->attributes([Attribute::make('refunded')])->actions([
         Action::make('refund')->requiresApproval($this->review)->schema([TextInput::make('amount')])->api()->action(Refund::class),
     ]);
-    Panel::make('staff')->resources([$orders])->pages([Page::make('support')])->register();
+    Panel::make('staff')->guestAccess()->resources([$orders])->pages([Page::make('support')])->register();
     $this->get('/staff/support', ['X-Inertia' => 'true'])->assertOk();
     $request = $orders->getAction('refund')->requestApproval(42, ['amount' => '50']);
     $this->actingAs($this->reviewer);
@@ -677,7 +677,7 @@ describe('approvals for soft-deleted orders', function (): void {
 
     it('only offers restore and force delete approvals for a trashed record', function (string $actionName): void {
         $action = $this->orders->getAction($actionName);
-        Panel::make('staff')->resources([$this->orders])->pages([Page::make('review')->content([
+        Panel::make('staff')->guestAccess()->resources([$this->orders])->pages([Page::make('review')->content([
             Timeline::make()->subject(static fn (): RestorableOrder => RestorableOrder::withTrashed()->findOrFail(43))->sources([Approvals::forRecord($this->orders)]),
         ])])->register();
         $entries = fn () => $this->get('/staff/review', ['X-Inertia' => 'true'])->assertOk()->json('props.page.schema.0.props.sources.0.entries');
@@ -809,7 +809,7 @@ it('guards built-in resource actions with the same approval', function (): void 
 it('runs agent create tools only with an approved request, without requesting approval itself', function (): void {
     $this->orders->attributes([Attribute::make('refunded')])->form(Schema::start([TextInput::make('refunded')->integer()]))
         ->actions([CreateAction::make()->requiresApproval($this->review)]);
-    Panel::make('staff')->resources([$this->orders])->pages([Page::make('support')])->register();
+    Panel::make('staff')->guestAccess()->resources([$this->orders])->pages([Page::make('support')])->register();
     $tool = ResourceTools::make(['orders' => ['create']])->getTools('staff')[0];
     $create = static fn (array $meta): array => json_decode($tool->handle(new ToolRequest(['attributes' => ['refunded' => 5], 'meta' => $meta])), true, flags: JSON_THROW_ON_ERROR);
 
@@ -828,10 +828,10 @@ it('runs agent create tools only with an approved request, without requesting ap
 
 it('requires the reviewing panel’s own action even for requests without a record', function (bool $shared): void {
     $review = $this->review->sharedAcrossPanels($shared ? $this->case['sharedPanels'] : null);
-    $app = Panel::make('app')->pages([Page::make('exports')])->actions([
+    $app = Panel::make('app')->guestAccess()->pages([Page::make('exports')])->actions([
         Action::make('export')->requiresApproval($review)->action(HaltExport::class),
     ]);
-    $staff = Panel::make('staff')->pages([Page::make('exports')])->actions([
+    $staff = Panel::make('staff')->guestAccess()->pages([Page::make('exports')])->actions([
         Action::make('export')->requiresApproval($review->authorizeDecisionUsing(static fn (): bool => false))->action(HaltExport::class),
     ]);
     $app->register();
@@ -856,7 +856,7 @@ it('shares decisions only between opted-in panels and keeps execution with the o
         $orders = Resource::make(Order::class)->actions([
             Action::make('refund')->requiresApproval($approval)->schema([TextInput::make('amount')->required()])->action(Refund::class),
         ]);
-        Panel::make($panel)->resources([$orders])->pages([Page::make('order')->content([
+        Panel::make($panel)->guestAccess()->resources([$orders])->pages([Page::make('order')->content([
             ...($panel === 'app' ? [$orders->getAction('refund')->subject($order)] : []),
             Timeline::make()->subject($order)->sources([Approvals::forRecord($orders)]),
         ])])->register();
@@ -905,7 +905,7 @@ it('lets reviewers decide and requesters run approvals from the record timeline'
     $orders->pages(['view' => ResourcePage::route('/{record}')->headerActions([$orders->getAction('refund')->subject($order)])->content([
         Timeline::make()->subject($order)->sources([Approvals::forRecord($orders)]),
     ])]);
-    Panel::make('staff')->resources([$orders])->register();
+    Panel::make('staff')->guestAccess()->resources([$orders])->register();
     $url = $this->get('/staff/orders/42', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
     $timeline = fn () => $this->postJson($url, ['component' => 'timeline', 'method' => 'getTimeline', 'arguments' => (object) []])->assertOk()->json('result.sources');
     $call = fn (string $method, array $arguments) => $this->postJson($url, ['component' => 'timeline', 'method' => "approvals:{$method}", 'arguments' => $arguments]);
@@ -993,7 +993,7 @@ it('pages the record timeline past requests the viewer cannot see', function ():
     $orders->pages(['view' => ResourcePage::route('/{record}')->headerActions([$orders->getAction('refund')->subject($order)])->content([
         Timeline::make()->subject($order)->sources([PagedApprovals::forRecord($orders)]),
     ])]);
-    Panel::make('staff')->resources([$orders])->register();
+    Panel::make('staff')->guestAccess()->resources([$orders])->register();
     $url = $this->get('/staff/orders/42', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
     $other = Member::create(['id' => 11, 'name' => 'Kim Yu', 'support' => true]);
 
@@ -1036,7 +1036,7 @@ it('hides requests for a page subject outside the resource query', function (): 
     $orders->pages(['view' => ResourcePage::route('/{record}')->headerActions([$orders->getAction('refund')->subject($order)])->content([
         Timeline::make()->subject($order)->sources([Approvals::forRecord($orders)]),
     ])]);
-    Panel::make('staff')->resources([$orders])->register();
+    Panel::make('staff')->guestAccess()->resources([$orders])->register();
     $url = $this->get('/staff/orders/42', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
     $this->postJson($url, ['component' => 'headerActions.refund', 'method' => 'applySurface', 'arguments' => ['surface' => 'modal', 'key' => 'modal', 'mount' => (object) [], 'request' => [
         'component' => 'form', 'method' => 'submit', 'state' => ['amount' => '50'], 'arguments' => (object) [],
@@ -1057,7 +1057,7 @@ it('lists pending requests in the inbox and decides them with the same checks', 
         Action::make('export')->label('Export orders')->requiresApproval($review)->schema([TextInput::make('format')])->action(HaltExport::class),
     ]);
     $orders->pages(['view' => ResourcePage::route('/{record}')->headerActions([$orders->getAction('refund')->subject($order)])]);
-    Panel::make('staff')->resources([$orders])->pages([
+    Panel::make('staff')->guestAccess()->resources([$orders])->pages([
         Page::make('support')->content([$orders->getAction('export')]),
         Page::make('inbox')->content([Inbox::make()->sources([Approvals::inbox($orders)])]),
     ])->register();
@@ -1136,7 +1136,7 @@ it("lists a nested resource's requests only under their parent record", function
     $orders->pages(['view' => ResourcePage::route('/{record}')->headerActions([$orders->getAction('refund')->subject($order)])]);
     $inbox = Inbox::make()->sources([Approvals::inbox($orders)]);
     $shops->pages(['view' => ResourcePage::route('/{record}')->content([$inbox])]);
-    Panel::make('staff')->resources([$shops, $orders])->pages([Page::make('inbox')->content([$inbox])])->register();
+    Panel::make('staff')->guestAccess()->resources([$shops, $orders])->pages([Page::make('inbox')->content([$inbox])])->register();
     $this->postJson('/staff/shops/1/orders/42', ['component' => 'headerActions.refund', 'method' => 'applySurface', 'arguments' => ['surface' => 'modal', 'key' => 'modal', 'mount' => (object) [], 'request' => [
         'component' => 'form', 'method' => 'submit', 'state' => ['amount' => '50'], 'arguments' => (object) [],
     ]]])->assertOk();

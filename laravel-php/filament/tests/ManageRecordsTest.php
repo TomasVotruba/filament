@@ -46,7 +46,7 @@ beforeEach(function (): void {
     $projects->table(($this->table)(['view', 'edit']))
         ->pages(['index' => ManageRecords::route('/')->headerActions([$projects->getAction('create')])]);
     $this->projects = $projects;
-    Panel::make('app')->resources([$projects])->register();
+    Panel::make('app')->guestAccess()->resources([$projects])->register();
 });
 
 it('opens a row dialog for a record on another page of the scoped list', function (): void {
@@ -129,7 +129,7 @@ it('keeps the view page link instead of a default row dialog', function (): void
         ->actions([ViewAction::make()]);
     $projects->table(Table::make()->columns([TextColumn::make('name')])->recordActions([$projects->getAction('view')]))
         ->pages(['index' => ManageRecords::route('/'), 'view' => ViewRecord::route('/{record}')]);
-    Panel::make('views')->resources([$projects])->register();
+    Panel::make('views')->guestAccess()->resources([$projects])->register();
     $page = $this->get('/views/projects', ['X-Inertia' => 'true'])->assertOk()->json('props.page');
     $nodes = collect(Arr::dot($page['schema']));
     $component = $nodes[str_replace('.type', '.key', $nodes->search('table', true))];
@@ -149,7 +149,7 @@ it('opens a row dialog for a data source record on another page', function (): v
         ->actions([EditAction::make()]);
     $projects->table(Table::make()->columns([TextColumn::make('name')])->recordActions([$projects->getAction('edit')]))
         ->pages(['index' => ManageRecords::route('/')]);
-    Panel::make('sources')->resources([$projects])->register();
+    Panel::make('sources')->guestAccess()->resources([$projects])->register();
     $page = $this->get('/sources/projects', ['X-Inertia' => 'true'])->assertOk()->json('props.page');
     $nodes = collect(Arr::dot($page['schema']));
     $component = $nodes[str_replace('.type', '.key', $nodes->search('table', true))];

@@ -111,7 +111,7 @@ fn editor() -> Editor {
 }
 
 fn app(projects: Resource<Project, Editor>, tasks: Resource<Task, Editor>) -> Application {
-    panel_app(Panel::new("admin").resources([projects]).resources([tasks]))
+    panel_app(Panel::new("admin").guest_access(true).resources([projects]).resources([tasks]))
 }
 
 fn panel_app(panel: Panel) -> Application {
@@ -454,7 +454,7 @@ async fn page_managers_can_use_the_owner_and_filter_children_without_a_resource(
                 tabs
             }),
     )]);
-    let app = panel_app(Panel::new("admin").resources([projects]));
+    let app = panel_app(Panel::new("admin").guest_access(true).resources([projects]));
     app.scope(seed).await?;
     let response = app
         .get(PAGE)
@@ -626,6 +626,7 @@ async fn view_pages_can_restore_inherited_managers_and_the_owner_specific_read_o
         ),
     ]);
     let panel = Panel::new("admin")
+        .guest_access(true)
         .read_only_relation_managers_on_resource_view_pages_by_default(
             |context: Context| async move {
                 Ok(context.owner_record::<Project>()?.name == "Atlas")
@@ -1131,6 +1132,7 @@ async fn a_duplicate_row_edits_its_own_links_role_and_an_ambiguous_link_is_refus
             .await
     }));
     let panel = Panel::new("admin")
+        .guest_access(true)
         .resources([projects().pages([("tasks", page.into())])])
         .resources([tasks])
         .pages([Page::new("direct").content([run])]);
@@ -1273,7 +1275,7 @@ async fn a_polymorphic_owner_shows_sorts_and_searches_only_its_own_links() -> la
             ))
         });
     let posts = Resource::<Post, Editor>::new(Post::query).pages([("tags", page.into())]);
-    let app = panel_app(Panel::new("admin").resources([posts]).resources([tags]));
+    let app = panel_app(Panel::new("admin").guest_access(true).resources([posts]).resources([tags]));
     app.scope(async || {
         for owners in ["posts", "videos"] {
             db::table(owners)

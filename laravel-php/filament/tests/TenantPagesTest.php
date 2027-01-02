@@ -100,7 +100,7 @@ beforeEach(function (): void {
     DB::table('members')->insert(['id' => 7, 'name' => 'Asha', 'email' => 'asha@example.com']);
     $this->member = Member::findOrFail(7);
     $this->actingAs($this->member);
-    $this->panel = Panel::make('app')->tenant(Team::class, 'slug')
+    $this->panel = Panel::make('app')->canAccessPanel(true)->tenant(Team::class, 'slug')
         ->tenantRegistration(RegisterTeam::class)
         ->tenantProfile(EditTenantProfile::make()->label('Team profile'));
 });
@@ -125,7 +125,7 @@ it('customizes the built-in links without changing access to their pages', funct
 });
 
 it('registers the first tenant and binds its profile separately from the personal profile on cached routes', function (): void {
-    $this->panel->canAccessPanel(true)->profile()->tenantRoutePrefix('teams')->register();
+    $this->panel->profile()->tenantRoutePrefix('teams')->register();
     $routes = Route::getRoutes();
 
     foreach ($routes as $route) {

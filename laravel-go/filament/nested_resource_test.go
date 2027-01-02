@@ -304,7 +304,7 @@ func lessonDocument(t *testing.T, data map[string]any) string {
 
 func TestNestedResourcesConformToTheSharedCases(t *testing.T) {
 	courses, lessons, exercises := nestedResources()
-	client := newClient(t, filament.NewPanel("admin").OpenAPI(true).Resources(courses, lessons, exercises)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().OpenAPI(true).Resources(courses, lessons, exercises)).ActingAs(&projectUser{ID: 7})
 	cases := seedNestedResources(t, client)
 
 	for _, visit := range cases.Visits {
@@ -467,7 +467,7 @@ func TestNestedResourcePagesLinkUnderTheirParentAndStayOutOfNavigation(t *testin
 			})),
 		"edit": filament.NewEditRecord("/{record}/edit"),
 	})
-	client := newClient(t, filament.NewPanel("admin").Resources(courses, lessons)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(courses, lessons)).ActingAs(&projectUser{ID: 7})
 	seedNestedResources(t, client)
 
 	for _, test := range []struct {
@@ -515,7 +515,7 @@ func TestNestedResourceKeepsWritesInItsParentAndRefusesAMoveFromAHook(t *testing
 
 		return err
 	}), actions.NewDeleteAction())
-	client := newClient(t, filament.NewPanel("admin").Resources(courses, lessons)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(courses, lessons)).ActingAs(&projectUser{ID: 7})
 	seedNestedResources(t, client)
 
 	client.Do(writeRequest("DELETE", "/api/admin/courses/2/lessons/11", "")).AssertNotFound()
@@ -542,7 +542,7 @@ func TestNestedResourceChecksOnlyRelationshipMembershipAfterASave(t *testing.T) 
 	lessons.ModifyQueryUsing(func(_ context.Context, query *model.Builder[lesson]) *model.Builder[lesson] {
 		return query.Where("title", "!=", "Archived")
 	})
-	client := newClient(t, filament.NewPanel("admin").Resources(courses, lessons)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(courses, lessons)).ActingAs(&projectUser{ID: 7})
 	seedNestedResources(t, client)
 
 	client.Do(writeRequest("PATCH", "/api/admin/courses/1/lessons/11", lessonDocument(t, map[string]any{"type": "lessons", "id": "11", "attributes": map[string]any{"title": "Archived"}}))).
@@ -569,7 +569,7 @@ func TestNestedResourceScopesARelationPageOnANestedRecordToThatRecordAndItsParen
 		"index":     filament.NewListRecords("/"),
 		"exercises": filament.NewManageRelatedRecords("/{record}/exercises").Relationship[lesson, exercise]("exercises").RelatedResource(exercises),
 	}).RecordSubNavigation()
-	client := newClient(t, filament.NewPanel("admin").Resources(courses, lessons, exercises)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(courses, lessons, exercises)).ActingAs(&projectUser{ID: 7})
 	seedNestedResources(t, client)
 	if err := db.Table("exercises").Insert(client.Context(), test.Exercise); err != nil {
 		t.Fatal(err)
@@ -649,7 +649,7 @@ func TestNestedResourceOffersAgentToolsThatReadAndCreateLessonsOnlyUnderTheCours
 	}
 	cases := fixture.Nested
 	courses, lessons, exercises := nestedResources()
-	client := newClient(t, filament.NewPanel(cases.Panel).Resources(courses, lessons, exercises)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel(cases.Panel).GuestAccess().Resources(courses, lessons, exercises)).ActingAs(&projectUser{ID: 7})
 	seedNestedResources(t, client)
 	ctx := auth.WithUser(client.Context(), &projectUser{ID: 7})
 	tools, err := orderedResourceTools(t, cases.Resources).Tools(ctx, cases.Panel)
@@ -706,7 +706,7 @@ func TestNestedResourceOffersAgentToolsThatReadAndCreateLessonsOnlyUnderTheCours
 func TestNestedResourceOffersAgentToolsThatVerifyEveryAncestor(t *testing.T) {
 	courses, lessons, exercises := nestedResources()
 	exercises.Attributes([]filament.ResourceAttribute{filament.NewAttribute("prompt")}).API(filament.NewAPI())
-	client := newClient(t, filament.NewPanel("admin").Resources(courses, lessons, exercises)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(courses, lessons, exercises)).ActingAs(&projectUser{ID: 7})
 	seedNestedResources(t, client)
 	ctx := auth.WithUser(client.Context(), &projectUser{ID: 7})
 	tools, err := orderedResourceTools(t, json.RawMessage(`{"exercises":["read","list"]}`)).Tools(ctx, "admin")
@@ -795,7 +795,7 @@ func TestNestedResourceManagesASimpleResourceOnOnePageUnderItsParent(t *testing.
 	}
 	lessons.Table(tables.NewTable().Columns(tables.NewTextColumn("title")).RecordActions(edit)).
 		Pages(map[string]*filament.Page{"index": filament.NewManageRecords("/").HeaderActions(create)}).RecordSubNavigation()
-	client := newClient(t, filament.NewPanel("admin").Resources(courses, lessons)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(courses, lessons)).ActingAs(&projectUser{ID: 7})
 	test := seedNestedResources(t, client).SimpleResource
 
 	page := client.Get(test.Path).AssertOK()
@@ -923,7 +923,7 @@ func TestNestedResourceRejectsAHasOneRelationship(t *testing.T) {
 	}
 	courses := filament.NewResource[syllabusCourse]().Slug("courses")
 	syllabi := filament.NewResource[syllabus]().Slug("syllabi").ParentResource(courses.AsParent().Relationship("Syllabus"))
-	if err := startupError(filament.NewPanel("admin").Resources(courses, syllabi)); err == nil || !strings.Contains(err.Error(), "has-many or many-to-many relationship") {
+	if err := startupError(filament.NewPanel("admin").GuestAccess().Resources(courses, syllabi)); err == nil || !strings.Contains(err.Error(), "has-many or many-to-many relationship") {
 		t.Errorf("got %v, want a has-one relationship refused", err)
 	}
 }
@@ -942,7 +942,7 @@ func TestNestedResourceListCannotShareAPathWithAParentRecordPage(t *testing.T) {
 		"archived": filament.NewRecordPage("/archived/{record}"),
 	})
 	tasks := filament.NewResource[task]().Slug("tasks").ParentResource(projects).Pages(map[string]*filament.Page{"index": filament.NewResourcePage("/")})
-	if err := startupError(filament.NewPanel("admin").Resources(projects, tasks)); err == nil {
+	if err := startupError(filament.NewPanel("admin").GuestAccess().Resources(projects, tasks)); err == nil {
 		t.Error("got no error, want projects/{project}/tasks and projects/archived/{record} refused")
 	}
 
@@ -952,7 +952,7 @@ func TestNestedResourceListCannotShareAPathWithAParentRecordPage(t *testing.T) {
 		"view":   filament.NewRecordPage("/{record}"),
 	})
 	tasks = filament.NewResource[task]().Slug("tasks").ParentResource(projects).Pages(map[string]*filament.Page{"index": filament.NewResourcePage("/")})
-	if err := startupError(filament.NewPanel("admin").Resources(projects, tasks)); err != nil {
+	if err := startupError(filament.NewPanel("admin").GuestAccess().Resources(projects, tasks)); err != nil {
 		t.Errorf("got %v, want create beside {record} accepted", err)
 	}
 }
@@ -961,7 +961,7 @@ func TestNestedResourceUsesACustomRelationshipAndInverseName(t *testing.T) {
 	test := nestedResourceCases(t).CustomNames
 	courses, lessons, _ := nestedResources()
 	lessons.ParentResource(courses.AsParent().Relationship(test.Relationship).InverseRelationship(test.Inverse))
-	client := newClient(t, filament.NewPanel("admin").Resources(courses, lessons)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(courses, lessons)).ActingAs(&projectUser{ID: 7})
 	seedNestedResources(t, client)
 
 	if got, err := lessons.URL().Page("edit").Parent(test.Inverse, 1).Record(11).Absolute(false).Build(client.Context()); err != nil || got != test.URL {
@@ -973,7 +973,7 @@ func TestNestedResourceUsesACustomRelationshipAndInverseName(t *testing.T) {
 	// The relationship's own scope leaves out Types.
 	courses, lessons, _ = nestedResources()
 	lessons.ParentResource(courses.AsParent().Relationship("Featured").InverseRelationship(test.Inverse))
-	client = newClient(t, filament.NewPanel("admin").Resources(courses, lessons)).WithContext(db.From(client.Context()).Context).ActingAs(&projectUser{ID: 7})
+	client = newClient(t, filament.NewPanel("admin").GuestAccess().Resources(courses, lessons)).WithContext(db.From(client.Context()).Context).ActingAs(&projectUser{ID: 7})
 	client.Get(test.URL).AssertOK()
 	client.GetJSON("/admin/courses/1/lessons/12/edit").AssertNotFound()
 }
@@ -989,7 +989,7 @@ func TestNestedResourceScopesAManyToManyResourceToTheCurrentPivotMembership(t *t
 			"create": filament.NewCreateRecord("/create"),
 			"edit":   filament.NewEditRecord("/{record}/edit"),
 		})
-	client := newClient(t, filament.NewPanel("admin").Resources(courses, instructors)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(courses, instructors)).ActingAs(&projectUser{ID: 7})
 	test := seedNestedResources(t, client).ManyToMany
 
 	client.Get(test.Member).AssertOK()
@@ -1017,18 +1017,18 @@ func TestNestedResourceScopesAManyToManyResourceToTheCurrentPivotMembership(t *t
 func TestNestedResourceRejectsAnInvalidRelationshipOrAParentMissingFromThePanel(t *testing.T) {
 	courses, lessons, _ := nestedResources()
 	lessons.ParentResource(courses.AsParent().Relationship("Instructors"))
-	if err := startupError(filament.NewPanel("admin").Resources(courses, lessons)); err == nil || !strings.Contains(err.Error(), "has-many or many-to-many relationship") {
+	if err := startupError(filament.NewPanel("admin").GuestAccess().Resources(courses, lessons)); err == nil || !strings.Contains(err.Error(), "has-many or many-to-many relationship") {
 		t.Errorf("got %v, want an invalid relationship error", err)
 	}
 
 	_, orphan, _ := nestedResources()
-	if err := startupError(filament.NewPanel("studio").Resources(orphan)); err == nil || !strings.Contains(err.Error(), "register the parent") {
+	if err := startupError(filament.NewPanel("studio").GuestAccess().Resources(orphan)); err == nil || !strings.Contains(err.Error(), "register the parent") {
 		t.Errorf("got %v, want a missing parent error", err)
 	}
 
 	courses, lessons, _ = nestedResources()
 	lessons.ParentResource(courses.AsParent().InverseRelationship("Record"))
-	if err := startupError(filament.NewPanel("admin").Resources(courses, lessons)); err == nil || !strings.Contains(err.Error(), "distinct parent route parameter") {
+	if err := startupError(filament.NewPanel("admin").GuestAccess().Resources(courses, lessons)); err == nil || !strings.Contains(err.Error(), "distinct parent route parameter") {
 		t.Errorf("got %v, want a reserved parameter error", err)
 	}
 }
@@ -1039,7 +1039,7 @@ func TestNestedResourceListsTheRecordsOfTheParentRecordPageThatEmbedsItsTable(t 
 		"index": filament.NewListRecords("/"),
 		"edit":  filament.NewEditRecord("/{record}/edit").Content([]filament.Component{lessons.GetTable()}),
 	})
-	client := newClient(t, filament.NewPanel("admin").Resources(courses, lessons)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(courses, lessons)).ActingAs(&projectUser{ID: 7})
 
 	for _, test := range seedNestedResources(t, client).EmbeddedTable {
 		var keys []string
@@ -1177,7 +1177,7 @@ func TestNestedResourceParentRecordReturnsTheVerifiedParent(t *testing.T) {
 			return parent.Name, nil
 		})}),
 	}).RecordSubNavigation()
-	client := newClient(t, filament.NewPanel("admin").Resources(courses, lessons)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(courses, lessons)).ActingAs(&projectUser{ID: 7})
 	seedNestedResources(t, client)
 
 	client.Get("/admin/courses/2/lessons").AssertOK().AssertProp("page.schema.0.props.content", "Rust")
@@ -1227,7 +1227,7 @@ func TestNestedResourcePassesTheVerifiedParentToItsDataSource(t *testing.T) {
 		Attributes([]filament.ResourceAttribute{filament.NewAttribute("body")}).
 		Actions(actions.NewCreateAction()).
 		API(filament.NewAPI().Create(true))
-	client := newClient(t, filament.NewPanel("admin").Resources(courses, resource)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(courses, resource)).ActingAs(&projectUser{ID: 7})
 	seedNestedResources(t, client)
 
 	response := client.Do(writeRequest("GET", "/api/admin/courses/2/notes", "")).AssertOK()
@@ -1303,7 +1303,7 @@ func TestNestedResourcePassesTheVerifiedParentToItsDataSource(t *testing.T) {
 
 	catalog := filament.NewResourceFromSource(filament.NewDataSource().Name("catalog").
 		Records(func(*filament.Context, filament.DataSourceOptions) ([]filament.Record, error) { return nil, nil }))
-	if err := startupError(filament.NewPanel("studio").Resources(catalog, filament.NewResource[lesson]().ParentResource(catalog))); err == nil || !strings.Contains(err.Error(), "backed by a model") {
+	if err := startupError(filament.NewPanel("studio").GuestAccess().Resources(catalog, filament.NewResource[lesson]().ParentResource(catalog))); err == nil || !strings.Contains(err.Error(), "backed by a model") {
 		t.Errorf("got %v, want a source-backed parent refused", err)
 	}
 }
@@ -1331,7 +1331,7 @@ func TestNestedResourceBreadcrumbLinksToTheParentPageInsteadOfAMissingList(t *te
 			} else {
 				lessons.Pages(map[string]*filament.Page{"edit": filament.NewEditRecord("/{record}/edit")}).RecordSubNavigation()
 			}
-			client := newClient(t, filament.NewPanel("admin").Resources(courses, lessons)).ActingAs(&projectUser{ID: 7})
+			client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(courses, lessons)).ActingAs(&projectUser{ID: 7})
 			seedNestedResources(t, client)
 
 			assertJSONEqual(t, client.Get(test.path).AssertOK().Prop[any]("page.breadcrumbs.2"), test.breadcrumb)
@@ -1341,7 +1341,7 @@ func TestNestedResourceBreadcrumbLinksToTheParentPageInsteadOfAMissingList(t *te
 
 func TestNestedResourceServesItsEmbeddedTableUnderTheParentAndLinksRowsThere(t *testing.T) {
 	courses, lessons, _ := nestedResources()
-	client := newClient(t, filament.NewPanel("admin").Resources(courses, lessons)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(courses, lessons)).ActingAs(&projectUser{ID: 7})
 	seedNestedResources(t, client)
 
 	response := client.GetJSON("/admin/_schemas/resources/courses/1/lessons").AssertOK()

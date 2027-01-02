@@ -139,7 +139,7 @@ func TestDeleteBulkActionSharesTheBulkDeleteCases(t *testing.T) {
 			locales := web.MiddlewareFunc(func(request *web.Request, next web.Next) *web.Response {
 				return next(request.WithContext(lang.WithLocale(request.Context(), request.Header.Get("X-Locale"))))
 			})
-			client := newClient(t, filament.NewPanel("admin").Middleware(locales).Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).
+			client := newClient(t, filament.NewPanel("admin").GuestAccess().Middleware(locales).Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).
 				ActingAs(&projectUser{ID: 1}).WithHeader("X-Locale", locale)
 			events := eventtest.New(client, eventtest.Only(model.Deleted[project]{}))
 			for _, test := range example.Cases {
@@ -192,7 +192,7 @@ func TestDeleteBulkActionRunsTheRegisteredDeleteUnlessItWritesOnItsOwn(t *testin
 				return err
 			}))
 			projects.Table(tables.NewTable().Columns(tables.NewTextColumn("status")).ToolbarActions(bulk))
-			panel := filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))
+			panel := filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))
 			client := newClient(t, panel).ActingAs(&projectUser{ID: 1})
 			seedBulkProjects(t, client)
 			client.PostJSON(methodsURL, bulkRequest("projects", test.key, selectProjects(client, "projects", nil, []int64{1, 2, 3}))).AssertOK().
@@ -223,7 +223,7 @@ func TestDeleteBulkActionRunsTheRegisteredDeleteUnlessItWritesOnItsOwn(t *testin
 		other := actions.NewAction("delete").RecordHandler(func(_ context.Context, record *project) (int64, error) { return record.ID, nil })
 		projects := lockedProjects().Actions(other)
 		projects.Table(tables.NewTable().Columns(tables.NewTextColumn("status")).ToolbarActions(actions.NewDeleteBulkAction().Key("deleteSelected")))
-		client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).
+		client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).
 			ActingAs(&projectUser{ID: 1})
 		seedBulkProjects(t, client)
 		client.PostJSON(methodsURL, bulkRequest("projects", "deleteSelected", selectProjects(client, "projects", nil, []int64{1}))).AssertStatus(500)
@@ -238,7 +238,7 @@ func TestDeleteBulkActionPassesCapturedReadIdentifiersToTheRegisteredDelete(t *t
 		ReadIdentifierUsing(func(_ context.Context, record *project) (string, error) { return record.Name, nil }).
 		Actions(actions.NewDeleteAction().RequiresReadIdentifier(true))
 	projects.Table(tables.NewTable().Columns(tables.NewTextColumn("status")).ToolbarActions(actions.NewDeleteBulkAction()))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).
 		ActingAs(&projectUser{ID: 1})
 	seedBulkProjects(t, client)
 	token := selectProjects(client, "projects", nil, []int64{1, 3})
@@ -272,7 +272,7 @@ func TestDeleteBulkActionStopsWhenARecordReportsPartialSuccess(t *testing.T) {
 			}
 			projects := lockedProjects().Actions(remove)
 			projects.Table(tables.NewTable().Columns(tables.NewTextColumn("status")).ToolbarActions(bulk))
-			client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).
+			client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).
 				ActingAs(&projectUser{ID: 1})
 			seedBulkProjects(t, client)
 			client.PostJSON(methodsURL, bulkRequest("projects", "delete", selectProjects(client, "projects", nil, []int64{1, 3}))).AssertOK().
@@ -299,7 +299,7 @@ func TestDeleteBulkActionMarksARecordWhoseDeleteFailsAsFailedInDebugMode(t *test
 	})
 	projects := lockedProjects().Actions(remove)
 	projects.Table(tables.NewTable().Columns(tables.NewTextColumn("status")).ToolbarActions(actions.NewDeleteBulkAction()))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).
 		ActingAs(&projectUser{ID: 1})
 	config.From(client.Context()).App.Debug = true
 	seedBulkProjects(t, client)
@@ -392,7 +392,7 @@ func TestDeleteBulkActionWithoutFetchingSelectedRecordsIsReportedInInspection(t 
 	projects := filament.NewResource[project]().Actions(actions.NewDeleteAction())
 	projects.Table(tables.NewTable().Columns(tables.NewTextColumn("status")).
 		ToolbarActions(actions.NewDeleteBulkAction().WithoutFetchingSelectedRecords("Projects have no observers.")))
-	panel := filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))
+	panel := filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))
 	facts, err := panel.Inspect().Facts(newClient(t, panel).Context())
 	if err != nil {
 		t.Fatal(err)
@@ -441,7 +441,7 @@ func TestBulkActionsAuthorizeEachRecordAndRunTheCallbackForEachChunk(t *testing.
 		})
 	projects := lockedProjects()
 	projects.Table(tables.NewTable().Columns(tables.NewTextColumn("status")).ToolbarActions(remove, archive))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).
 		ActingAs(&projectUser{ID: 1})
 	seedBulkProjects(t, client)
 	client.PostJSON(methodsURL, bulkRequest("projects", "delete", selectProjects(client, "projects", nil, nil))).AssertOK().

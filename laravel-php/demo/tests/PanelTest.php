@@ -32,6 +32,7 @@ it('renders the shared panel page and only loads its selected theme', function (
 
 it('loads an application theme when the panel selects it with `viteTheme()`', function (): void {
     Panel::make('branded')
+        ->guestAccess()
         ->viteTheme('resources/css/app.css')
         ->pages([Page::make('dashboard')])
         ->register();

@@ -61,7 +61,7 @@ beforeEach(function (): void {
     $this->access = (object) ['budget' => true, 'history' => true];
     $access = $this->access;
     $brief = $this->brief;
-    Panel::make('admin')->resources([
+    Panel::make('admin')->guestAccess()->resources([
         HistoryBriefResource::make()->authorizeRecordUsing(static fn (HistoryBrief $record): bool => (bool) $record->published)->attributes([
             Attribute::make('summary'),
             Attribute::make('budget')->readable(static fn (): bool => $access->budget),
@@ -191,7 +191,7 @@ it('pages visible changes without exposing an older hidden entry or accepting a 
 
 it('attributes a panel form save to the signed-in user', function (): void {
     $brief = $this->brief;
-    Panel::make('editor')->pages([Page::make('brief')->content([
+    Panel::make('editor')->guestAccess()->pages([Page::make('brief')->content([
         Form::make('brief')->subject(static fn (): HistoryBrief => $brief->fresh())
             ->persistence(ModelPersistence::make()->authorizeUsing(static fn (): bool => true)
                 ->afterSave(static fn () => $brief->fresh()->update(['budget' => 'after save'])))
@@ -228,7 +228,7 @@ it('signals a live timeline only after its entry is stored and rechecks the view
     FilamentRealtime::observe(HistoryBrief::class);
     $brief = $this->brief;
     $access = $this->access;
-    Panel::make('live')->resources([HistoryBriefResource::make()->attributes([Attribute::make('summary')])])
+    Panel::make('live')->guestAccess()->resources([HistoryBriefResource::make()->attributes([Attribute::make('summary')])])
         ->pages([Page::make('brief')->content([
             Timeline::make()->subject(static fn (): HistoryBrief => $brief)->sources([
                 History::record(HistoryBriefResource::class)->realtime()

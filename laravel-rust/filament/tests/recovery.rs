@@ -208,6 +208,7 @@ impl Test {
             Subject::of::<Customer>().resolve_using(|_| async { Customer::find_or_fail(1).await }),
         );
         let panel = Panel::new("admin")
+            .guest_access(true)
             .resources([resource])
             .pages([Page::new("settings").content([timeline])]);
         let app = common::configure([panel])

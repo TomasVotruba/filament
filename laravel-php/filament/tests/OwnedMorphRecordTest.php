@@ -70,7 +70,7 @@ afterEach(function (): void {
 
 function registerOrderForm(Section | Repeater ...$components): void
 {
-    Panel::make('admin')->pages([Page::make('order')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('order')->content([
         Form::make('form')->subject(static fn (): Order | string => Order::first() ?? Order::class)
             ->persistence(ModelPersistence::make()->authorizeUsing(static fn (): bool => true))
             ->protectAgainstConflicts()

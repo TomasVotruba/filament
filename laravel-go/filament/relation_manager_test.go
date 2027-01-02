@@ -193,7 +193,7 @@ func TestRelationManagersLoadOnlyAuthorizedGroupsAndRecheckBothResources(t *test
 		"view":  filament.NewViewRecord("/{record}").CombinedRelationManagerTabsWithContent(true).RelationManagerTabsInQueryString("tab", true),
 		"tasks": filament.NewManageRelatedRecords("/{record}/tasks").Relationship[relationProject, relationTask]("tasks").RelatedResource(tasks),
 	})
-	client, fixture := relationClient(t, filament.NewPanel("app").Resources(projects, tasks))
+	client, fixture := relationClient(t, filament.NewPanel("app").GuestAccess().Resources(projects, tasks))
 	const path = "/app/projects/1"
 	const group = "relationManagerTabs.work.relation-work-0"
 	client.Get(path).AssertOK().AssertProp("page.schema.0.schema.0.props.label", fixture.ViewTab).
@@ -279,7 +279,7 @@ func TestRelationManagersCustomizeAndResetTheLazyLoadingPlaceholder(t *testing.T
 	manager := filament.NewRelationManager[relationProject, relationTask]("tasks").RelatedResource(tasks).
 		LoadingPlaceholder(filament.HTMLString("<span>Tasks</span>"))
 	projects.Relations(manager).Pages(map[string]*filament.Page{"view": filament.NewViewRecord("/{record}")})
-	client, _ := relationClient(t, filament.NewPanel("app").Resources(projects, tasks))
+	client, _ := relationClient(t, filament.NewPanel("app").GuestAccess().Resources(projects, tasks))
 	const path = "/app/projects/1"
 	const loading = "page.schema.1.lazyLoaded."
 	client.Get(path).AssertOK().AssertProp(loading+"placeholder", "<span>Tasks</span>").AssertDontSee("Review")
@@ -319,7 +319,7 @@ func TestRelationManagersKeepTheEditFormAndItsRefreshTargetOnTheContentTab(t *te
 				CombinedRelationManagerTabsWithContent(true).ContentTabPosition(filament.ContentTabPositionAfter).
 				HeaderActions(actions.NewAction("refresh").RefreshForm("edit")),
 		})
-	client, _ := relationClient(t, filament.NewPanel("app").Resources(projects))
+	client, _ := relationClient(t, filament.NewPanel("app").GuestAccess().Resources(projects))
 	const path = "/app/projects/1/edit"
 	const form = "page.schema.0.schema.1.schema.0"
 	page := client.Get(path).AssertOK().AssertSee("Task summary").AssertProp(form+".props.state.name", "Atlas")
@@ -344,7 +344,7 @@ func TestRelationManagersCanKeepTheSelectedTabOutOfTheURL(t *testing.T) {
 		"other": filament.NewViewRecord("/{record}/other").RelationManagerTabsInQueryString("tab", true).
 			WithoutRelationManagerTabsInQueryString(),
 	})
-	client, _ := relationClient(t, filament.NewPanel("app").Resources(projects, tasks))
+	client, _ := relationClient(t, filament.NewPanel("app").GuestAccess().Resources(projects, tasks))
 	client.Get("/app/projects/1").AssertOK().AssertProp("page.schema.1.props.tabQueryStringKey", "relation").
 		AssertPropMissing("page.schema.1.props.tabQueryStringHistory")
 	client.Get("/app/projects/1/other").AssertOK().AssertProp("page.schema.1.key", "relationManagerTabs").
@@ -360,7 +360,7 @@ func TestRelationManagersKeepCustomContentTabsWhenAllManagersAreHidden(t *testin
 					return append(tabs, filament.NewTab("Summary").Key("summary").Schema([]filament.Component{infolists.NewTextEntry("name")})), nil
 				}),
 		})
-	client, _ := relationClient(t, filament.NewPanel("app").Resources(projects))
+	client, _ := relationClient(t, filament.NewPanel("app").GuestAccess().Resources(projects))
 	client.Get("/app/projects/1").AssertOK().AssertProp("page.schema.0.schema.1.props.label", "Summary").AssertPropMissing("page.schema.0.schema.2")
 }
 
@@ -368,7 +368,7 @@ func TestRelationManagersCanOverrideReadOnlyModeOnThePanelOrManager(t *testing.T
 	projects, tasks := relationResources()
 	manager := filament.NewRelationManager[relationProject, relationTask]("tasks").RelatedResource(tasks).LazyLoaded(false)
 	projects.Relations(manager).Pages(map[string]*filament.Page{"view": filament.NewViewRecord("/{record}")})
-	panel := filament.NewPanel("app").Resources(projects, tasks).ReadOnlyRelationManagersOnResourceViewPagesByDefault(func(ctx *filament.Context) (bool, error) {
+	panel := filament.NewPanel("app").GuestAccess().Resources(projects, tasks).ReadOnlyRelationManagersOnResourceViewPagesByDefault(func(ctx *filament.Context) (bool, error) {
 		project, err := ctx.Subject[relationProject]()
 		return project.ID != 1, err
 	})
@@ -387,7 +387,7 @@ func TestRelationManagersSupplyTheOwnerAndRowToIndependentActions(t *testing.T) 
 	for _, host := range []string{"standalone", "resource"} {
 		t.Run(host, func(t *testing.T) {
 			projects, tasks := relationResources()
-			panel := filament.NewPanel("app")
+			panel := filament.NewPanel("app").GuestAccess()
 			manager := filament.NewRelationManager[relationProject, relationTask]("tasks").Key("work")
 			schema := filament.NewSchema(forms.NewTextInput("name"))
 			create := actions.NewCreateAction()
@@ -439,7 +439,7 @@ func TestRelationManagersCountScopedLinksInListTabBadges(t *testing.T) {
 		"standalone": filament.NewManageRelatedRecords("/{record}/standalone").Relationship[relationProject, relationTask]("links").Table(table),
 		"resource":   filament.NewManageRelatedRecords("/{record}/resource").Relationship[relationProject, relationTask]("links").RelatedResource(tasks).Table(table),
 	})
-	client, _ := relationClient(t, filament.NewPanel("app").Resources(projects, tasks))
+	client, _ := relationClient(t, filament.NewPanel("app").GuestAccess().Resources(projects, tasks))
 	if err := db.Table("relation_links").Insert(client.Context(),
 		db.Values{"id": 33, "project_id": 1, "task_id": 14},
 		db.Values{"id": 34, "project_id": 1, "task_id": 15},
@@ -463,7 +463,7 @@ func TestRelationManagersIsolateFiltersAndColumnsByOwnerAndReusePoliciesOnRelate
 		"other": filament.NewViewRecord("/{record}/other").RelationManagers(),
 		"tasks": filament.NewManageRelatedRecords("/{record}/tasks").Relationship[relationProject, relationTask]("tasks").RelatedResource(tasks),
 	})
-	client, fixture := relationClient(t, filament.NewPanel("app").Resources(projects, tasks))
+	client, fixture := relationClient(t, filament.NewPanel("app").GuestAccess().Resources(projects, tasks))
 	const path = "/app/projects/1"
 	client.Get(path+"/tasks").AssertOK().AssertProp("page.title", fixture.PageTitle).AssertProp("page.schema.0.props.total", len(fixture.VisibleKeys)).AssertSee("change")
 	client.Get(path + "/other").AssertOK().AssertPropMissing("page.schema.1")
@@ -506,7 +506,7 @@ func TestRelationManagersCheckViewOnlyForTheCurrentPageBeforeOfferingCustomURLs(
 			return table.RecordActions().RecordURL("/custom").Paginated(1)
 		})
 	projects.Relations(manager).Pages(map[string]*filament.Page{"view": filament.NewViewRecord("/{record}")})
-	client, _ := relationClient(t, filament.NewPanel("app").Resources(projects, tasks))
+	client, _ := relationClient(t, filament.NewPanel("app").GuestAccess().Resources(projects, tasks))
 	const path = "/app/projects/1"
 	const component = "relation-work.tasks"
 	client.PostJSON(path, call(component, "getRecords", map[string]any{"page": 3}, nil)).AssertOK().
@@ -533,7 +533,7 @@ func TestRelationManagersAuthorizeDuplicateLinksByTheRelatedModelForURLsAndActio
 				})
 			}),
 	})
-	client, _ := relationClient(t, filament.NewPanel("app").Resources(projects, tasks))
+	client, _ := relationClient(t, filament.NewPanel("app").GuestAccess().Resources(projects, tasks))
 	const path = "/app/projects/1/links"
 	const records = "page.schema.0.props.records."
 	client.Get(path).AssertOK().AssertProp(records+"3.key", "21").AssertProp(records+"3.hasRecordUrl", true)
@@ -593,7 +593,7 @@ func TestRelationManagersRecheckTheRelationshipAndTableScopeForEachBulkTarget(t 
 							})
 					}),
 			})
-			client, _ := relationClient(t, filament.NewPanel("app").Resources(projects, tasks))
+			client, _ := relationClient(t, filament.NewPanel("app").GuestAccess().Resources(projects, tasks))
 			if err := db.Table("relation_links").Insert(client.Context(), db.Values{"id": 33, "project_id": 1, "task_id": 14}); err != nil {
 				t.Fatal(err)
 			}
@@ -623,7 +623,7 @@ func TestRelationManagersDiscardOnlyInvalidRestoredFilterFormData(t *testing.T) 
 		"tasks": filament.NewManageRelatedRecords("/{record}/tasks").Relationship[relationProject, relationTask]("tasks").RelatedResource(tasks).
 			Table(func(table *tables.Table) *tables.Table { return table.Filters([]filament.ListFilter{name}) }),
 	})
-	client, _ := relationClient(t, filament.NewPanel("app").Resources(projects, tasks))
+	client, _ := relationClient(t, filament.NewPanel("app").GuestAccess().Resources(projects, tasks))
 	const path = "/app/projects/1/tasks"
 	request := call("tasks", "getRecords", map[string]any{"filters": map[string]any{"task": map[string]any{"name": "Review"}}}, nil)
 	client.PostJSON(path, request).AssertOK().AssertJSONPath("result.total", 1)
@@ -647,7 +647,7 @@ func TestRelationManagersKeepNestedModalWritesOutOfReadOnlyViewPages(t *testing.
 	manager := filament.NewRelationManager[relationProject, relationTask]("tasks").Key("work").RelatedResource(tasks).
 		Table(func(table *tables.Table) *tables.Table { return table.RecordActions(inspect) })
 	projects.Relations(manager).Pages(map[string]*filament.Page{"view": filament.NewViewRecord("/{record}")})
-	client, _ := relationClient(t, filament.NewPanel("app").Resources(projects, tasks))
+	client, _ := relationClient(t, filament.NewPanel("app").GuestAccess().Resources(projects, tasks))
 	const path = "/app/projects/1"
 	request := relationAction("relation-work.tasks", "11", "inspect")
 	request["method"] = "prepareSurface"
@@ -685,7 +685,7 @@ func TestRelationManagersLeaveWritingCellActionsOutOfReadOnlyViewPagesWithoutShi
 			return table.Columns(tables.NewTextColumn("name").Action(rename), tables.NewTextColumn("project_id").Action(peek))
 		})
 	projects.Relations(manager).Pages(map[string]*filament.Page{"view": filament.NewViewRecord("/{record}")})
-	client, _ := relationClient(t, filament.NewPanel("app").Resources(projects, tasks))
+	client, _ := relationClient(t, filament.NewPanel("app").GuestAccess().Resources(projects, tasks))
 	const path = "/app/projects/1"
 	client.PostJSON(path, call("relation-work.tasks", "getRecords", nil, nil)).AssertOK().
 		AssertJSONMissingPath("result.records.0.cellTargets.name").
@@ -756,7 +756,7 @@ func TestRelationManagersSummarizeScopedLinksAndUseRelatedModelsForGroupTitles(t
 				return table.AllowDuplicates(true).Paginated(1).GroupsOnly(true)
 			}),
 	})
-	client, _ := relationClient(t, filament.NewPanel("app").Resources(projects, tasks))
+	client, _ := relationClient(t, filament.NewPanel("app").GuestAccess().Resources(projects, tasks))
 	const path = "/app/projects/1/links"
 	const count = ".columns.name.0.state"
 	// Review's third link is on the next page, so its group summary belongs there.
@@ -789,7 +789,7 @@ func TestRelationManagersPageThroughTiedLinksOnceInEitherDirection(t *testing.T)
 						return table.AllowDuplicates(true).PaginationMode(mode).Paginated(2)
 					}),
 			})
-			client, fixture := relationClient(t, filament.NewPanel("app").Resources(projects, tasks))
+			client, fixture := relationClient(t, filament.NewPanel("app").GuestAccess().Resources(projects, tasks))
 			const path = "/app/projects/1/tasks"
 			client.PostJSON(path, call("tasks", "getRecord", map[string]any{
 				"linked": true, "key": "23", "sort": "name", "direction": "desc", "perPage": 2,
@@ -902,7 +902,7 @@ func assignmentsPage(columns func(*tables.Table) *tables.Table) *filament.Panel 
 		"tasks": filament.NewManageRelatedRecords("/{record}/tasks").Relationship[relationProject, relationTask]("assignments").RelatedResource(tasks).Table(columns),
 	})
 
-	return filament.NewPanel("app").Resources(projects, tasks)
+	return filament.NewPanel("app").GuestAccess().Resources(projects, tasks)
 }
 
 func TestRelationManagersShowTheRoleOfEachLinkOnlyWhenTheOwnerAllowsIt(t *testing.T) {

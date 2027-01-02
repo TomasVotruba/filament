@@ -150,7 +150,7 @@ async fn embedded_panel_schemas_revalidate_lazy_reads_and_reject_actions_and_upl
     )
     .columns(2)
     .inputs([("team", [Rule::required(), Rule::one_of(["north", "south"])])]);
-    let app = common::app([Panel::new("admin").pages([]).embeddable_schemas([schema])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([]).embeddable_schemas([schema])]);
     let url = "/admin/_schemas/report?team=north";
     let response = app.get(url).await.assert_ok().json();
     assert_eq!(response["methodsUrl"], url);
@@ -277,7 +277,7 @@ fn greeter() -> Component {
 
 #[laravel::test]
 async fn a_custom_components_method_gets_its_arguments_and_its_forms_state() {
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content((
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content((
         greeter(),
         Form::new("settings").schema((
             TextInput::new("name"),
@@ -361,7 +361,7 @@ impl tracing::Subscriber for Logs {
 #[laravel::test]
 async fn a_methods_invalid_arguments_are_logged_without_their_values() {
     let app =
-        common::app([Panel::new("admin").pages([Page::new("settings").content([greeter()])])]);
+        common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([greeter()])])]);
     // A second registered subscriber prevents other test threads from caching this callsite as disabled.
     let other = tracing::Dispatch::new(tracing::subscriber::NoSubscriber::default());
     drop(tracing::dispatcher::set_default(&other));
@@ -520,6 +520,7 @@ async fn a_method_request_over_its_size_value_or_depth_limit_fails() {
 async fn a_method_requests_value_limit_follows_server_max_input_vars() {
     let app =
         common::configure([Panel::new("admin")
+            .guest_access(true)
             .pages([Page::new("settings")
                 .content([Form::new("settings").schema([TextInput::new("name")])])])])
         .with_env("SERVER_MAX_INPUT_VARS", "8")

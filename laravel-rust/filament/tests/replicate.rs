@@ -146,7 +146,7 @@ fn app(resource: Resource<Project, Editor>) -> Application {
 }
 
 fn app_builder(resource: Resource<Project, Editor>) -> ApplicationBuilder {
-    common::configure([Panel::new("studio").resources([resource])])
+    common::configure([Panel::new("studio").guest_access(true).resources([resource])])
         .with_auth(|auth, _| {
             auth.session::<Users<Editor>>();
         })
@@ -848,6 +848,7 @@ async fn keeps_the_copy_in_the_relationship_of_a_related_records_page() {
         ),
     ]);
     let app = common::configure([Panel::new("studio")
+        .guest_access(true)
         .resources([projects])
         .resources([tasks])
         .resources([tags])])
@@ -1217,6 +1218,7 @@ async fn translates_its_built_in_text() {
         })
         .pages([("index", ListRecords::route("/"))]);
     let app = common::configure([Panel::new("studio")
+        .guest_access(true)
         .middleware(common::request_locale)
         .resources([resource])])
     .with_auth(|auth, _| {
@@ -1557,6 +1559,7 @@ async fn replicates_a_project_from_its_edit_page() {
 /// An app whose `direct` page runs `run` from its own code, with `projects` registered.
 fn direct_app(projects: Arc<Resource<Project, Editor>>, run: Action) -> Application {
     common::configure([Panel::new("studio")
+        .guest_access(true)
         .resources([projects])
         .pages([Page::new("direct").content([run])])])
     .with_auth(|auth, _| {
@@ -1698,7 +1701,7 @@ async fn boot_source(
             .attributes([Attribute::new("name")])
             .table(|table| table.columns([TextColumn::new("name")])),
     );
-    let app = common::configure([Panel::new("studio").resources([countries])]).create();
+    let app = common::configure([Panel::new("studio").guest_access(true).resources([countries])]).create();
     app.get("/studio/countries").await;
 }
 

@@ -90,14 +90,15 @@ beforeEach(fn (): int => ReportsPlugin::$boots = 0);
 
 it("keeps the panel's own pages, whether they are registered before or after a plugin", function (): void {
     Panel::make('admin')
+        ->guestAccess()
         ->resources([Resource::make(PluginInvoice::class)->slug('invoices')
             ->table(Table::make()->columns([TextColumn::make('number')]))
             ->pages(['index' => ListRecords::route('/')])])
         ->pages([Page::make('settings')])
         ->plugin(ReportsPlugin::make())
         ->register();
-    Panel::make('staff')->plugin(ReportsPlugin::make())->pages([Page::make('settings')])->register();
-    Panel::make('guest')->plugin(ReportsPlugin::make())->register();
+    Panel::make('staff')->guestAccess()->plugin(ReportsPlugin::make())->pages([Page::make('settings')])->register();
+    Panel::make('guest')->guestAccess()->plugin(ReportsPlugin::make())->register();
 
     $this->get('/admin/settings', ['X-Inertia' => 'true'])->assertJsonPath('props.panel.navigation.0.items.*.url', ['/admin/settings', '/admin/revenue', '/admin/invoices']);
     $this->get('/staff/settings', ['X-Inertia' => 'true'])->assertJsonPath('props.panel.navigation.0.items.*.url', ['/staff/settings', '/staff/revenue']);
@@ -105,9 +106,9 @@ it("keeps the panel's own pages, whether they are registered before or after a p
 });
 
 it("reads each panel's own plugin settings from its requests", function (): void {
-    Panel::make('admin')->plugin(ReportsPlugin::make()->currency('GBP'))->register();
-    Panel::make('staff')->plugin(ReportsPlugin::make())->register();
-    Panel::make('guest')->register();
+    Panel::make('admin')->guestAccess()->plugin(ReportsPlugin::make()->currency('GBP'))->register();
+    Panel::make('staff')->guestAccess()->plugin(ReportsPlugin::make())->register();
+    Panel::make('guest')->guestAccess()->register();
 
     $this->get('/admin/revenue', ['X-Inertia' => 'true'])->assertJsonPath('props.page.schema.0.props.content', 'Revenue in GBP');
     $this->get('/staff/revenue', ['X-Inertia' => 'true'])->assertJsonPath('props.page.schema.0.props.content', 'Revenue in USD');
@@ -121,8 +122,8 @@ it("reads each panel's own plugin settings from its requests", function (): void
 });
 
 it('boots a plugin only on requests to its panels', function (): void {
-    Panel::make('admin')->plugin(ReportsPlugin::make())->register();
-    Panel::make('guest')->register();
+    Panel::make('admin')->guestAccess()->plugin(ReportsPlugin::make())->register();
+    Panel::make('guest')->guestAccess()->register();
 
     $this->get('/guest/dashboard', ['X-Inertia' => 'true'])->assertOk();
     expect(ReportsPlugin::$boots)->toBe(0);
@@ -131,15 +132,20 @@ it('boots a plugin only on requests to its panels', function (): void {
     expect(ReportsPlugin::$boots)->toBe(1);
 });
 
+it('needs an access decision for pages a plugin adds', function (): void {
+    expect(static fn () => Panel::make('admin')->pages([])->plugin(ReportsPlugin::make())->register())
+        ->toThrow(LogicException::class, 'Panel [admin] needs an access decision.');
+});
+
 it('rejects a second plugin with the same ID on one panel', function (): void {
-    expect(static fn (): Panel => Panel::make('admin')->plugins([ReportsPlugin::make(), ReportsPlugin::make()]))
+    expect(static fn (): Panel => Panel::make('admin')->guestAccess()->plugins([ReportsPlugin::make(), ReportsPlugin::make()]))
         ->toThrow(LogicException::class, 'Panel [admin] already has the plugin [reports].');
 });
 
 it('boots plugins and reads their settings on resource API requests', function (): void {
     DB::statement('create table invoices (id integer primary key, number text, currency text)');
     DB::table('invoices')->insert([['id' => 1, 'number' => 'INV-1', 'currency' => 'GBP'], ['id' => 2, 'number' => 'INV-2', 'currency' => 'USD']]);
-    Panel::make('admin')->openApi()->plugin(ReportsPlugin::make()->currency('GBP'))->resources([
+    Panel::make('admin')->guestAccess()->openApi()->plugin(ReportsPlugin::make()->currency('GBP'))->resources([
         Resource::make(PluginInvoice::class)->slug('invoices')
             ->modifyQueryUsing(static fn (Builder $query) => $query->where('currency', ReportsPlugin::get()->getCurrency()))
             ->attributes([Attribute::make('number')])
@@ -157,7 +163,7 @@ it('serves plugin pages and settings under each tenant of a tenant panel', funct
     $member = new PluginMember;
     $member->id = 1;
     $this->actingAs($member);
-    Panel::make('app')->tenant(PluginTeam::class, 'slug')->plugin(ReportsPlugin::make()->currency('EUR'))->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(PluginTeam::class, 'slug')->plugin(ReportsPlugin::make()->currency('EUR'))->register();
 
     $this->get('/app/north/revenue', ['X-Inertia' => 'true'])->assertOk()->assertJsonPath('props.page.schema.0.props.content', 'Revenue in EUR');
     $this->get('/app/south/revenue', ['X-Inertia' => 'true'])->assertOk()->assertJsonPath('props.panel.navigation.0.items.*.url', ['/app/south/dashboard', '/app/south/revenue']);

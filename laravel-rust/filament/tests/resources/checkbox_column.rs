@@ -95,6 +95,7 @@ async fn edits_recheck_the_resource_and_attribute_and_refresh_actions_on_the_sav
     let table = projects.get_table();
     let app = table_app(
         Panel::new("admin")
+            .guest_access(true)
             .resources([projects])
             .pages([Page::new("settings").content([table])]),
     );
@@ -200,6 +201,7 @@ async fn table_layout_rechecks_edits_and_refreshes_with_only_the_authorized_proj
     ));
     let app = table_app(
         Panel::new("admin")
+            .guest_access(true)
             .resources([projects])
             .pages([Page::new("settings").content([table])]),
     );
@@ -275,6 +277,7 @@ async fn table_layout_resolves_ordinary_cell_bounds_from_authorized_hidden_bindi
     ]);
     let app = table_app(
         Panel::new("admin")
+            .guest_access(true)
             .resources([projects])
             .pages([Page::new("settings").content([table])]),
     );
@@ -327,7 +330,7 @@ async fn a_denied_column_stays_hidden_even_if_the_attribute_allows_every_record(
         ))
         .default_sort(Project::active);
     let app =
-        table_app(Panel::new("admin").pages([Page::new("settings").content([custom, computed])]));
+        table_app(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([custom, computed])]));
     app.scope(super::seed).await?;
     for table in ["custom", "computed"] {
         let call = |method, arguments| {
@@ -385,7 +388,7 @@ async fn checkbox_edits_respect_the_current_columns_without_applying_new_prefere
             Ok(context.request().header("x-temporary").is_none())
         });
     let page = Page::new("settings").content([table]);
-    let app = table_app(Panel::new("admin").resources([projects]).pages([page]));
+    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
     app.scope(super::seed).await?;
     let hidden = json!({"reordered":false,"columns":[{"name":"active","visible":false}]});
     let shown = json!({"reordered":true,"columns":[{"name":"active","visible":true}]});
@@ -456,7 +459,7 @@ async fn an_alternate_connection_requires_a_custom_save_before_hooks_can_run() -
     let custom = CheckboxColumn::new(Project::active).update_state_using(save_active);
     let page =
         Page::new("settings").content([table("automatic", automatic), table("custom", custom)]);
-    let app = common::without_test_transaction([Panel::new("admin").pages([page])])
+    let app = common::without_test_transaction([Panel::new("admin").guest_access(true).pages([page])])
         .with_env("DATABASE_URL", "sqlite::memory:")
         .with_config(|config, _| {
             config.database.connections.insert(
@@ -517,7 +520,7 @@ async fn failure_after_a_successful_write_is_not_a_validation_error() -> laravel
             .query(Project::query())
             .columns([column().update_state_using(save_active)]),
     ]);
-    let app = table_app(Panel::new("admin").pages([page]));
+    let app = table_app(Panel::new("admin").guest_access(true).pages([page]));
     app.scope(async || {
         super::seed().await?;
         for (table, active) in [("automatic", false), ("custom", true)] {
@@ -558,7 +561,7 @@ async fn edits_recheck_only_the_changed_rows_selectability_without_accepting_a_b
             })
     });
     let page = Page::new("settings").content([projects.get_table()]);
-    let app = table_app(Panel::new("admin").resources([projects]).pages([page]));
+    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
     app.scope(super::seed).await?;
     let call = |method, arguments| {
         app.post(common::PAGE)
@@ -615,7 +618,7 @@ async fn a_typed_column_saves_only_selected_rows_and_removes_rows_that_leave_the
             CheckboxColumn::new(Project::id),
             CheckboxColumn::new(Project::budget).state(true),
         ]);
-    let app = table_app(Panel::new("admin").pages([Page::new("settings").content([table])]));
+    let app = table_app(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])]));
     app.scope(super::seed).await?;
     let save = |column, input, page| {
         app.post(common::PAGE).json(common::call(

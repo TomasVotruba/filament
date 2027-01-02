@@ -172,7 +172,7 @@ async fn a_table_rejects_a_fixed_mismatch_at_startup_and_a_dynamic_mismatch_at_r
         .clone()
         .schema([TextInput::new("name"), TextInput::new("role").hidden(true)]);
     let page = Page::new("settings").content([Form::new("settings").schema([fixed])]);
-    let error = common::configure([Panel::new("admin").pages([page])])
+    let error = common::configure([Panel::new("admin").guest_access(true).pages([page])])
         .create()
         .boot()
         .await
@@ -509,7 +509,7 @@ async fn table_from_schema_rejects_schemas_it_cannot_build_headers_from_at_start
     for (repeater, problem) in cases {
         let page = Page::new("settings")
             .content([Form::new("settings").schema([repeater.table_from_schema()])]);
-        let error = common::configure([Panel::new("admin").pages([page])])
+        let error = common::configure([Panel::new("admin").guest_access(true).pages([page])])
             .create()
             .boot()
             .await

@@ -209,7 +209,7 @@ async fn summaries_reject_incomplete_rows_and_invalid_numbers() {
         let page = Page::new("settings").content([TextEntry::new("total")
             .subject(json!({"orders": [{"price": 4}, row]}))
             .sum("orders", "price")]);
-        common::app([Panel::new("admin").pages([page])])
+        common::app([Panel::new("admin").guest_access(true).pages([page])])
             .get(PAGE)
             .await
             .assert_server_error();
@@ -452,6 +452,7 @@ async fn date_callbacks_keep_jiff_literals_and_offsets_while_names_follow_the_re
             .since(),
     ]);
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .middleware(common::request_locale)
         .pages([page])]);
 
@@ -543,6 +544,7 @@ async fn localized_dates_keep_native_numeric_directives_and_textual_flags() {
             .date_format("%F | %b %Y | %-d %b"),
     ]);
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .middleware(common::request_locale)
         .pages([page])]);
     let english = app.get(PAGE).header("X-Inertia", "true").await;
@@ -650,7 +652,7 @@ async fn lists_drop_blank_values_and_reject_keyed_objects_and_nested_lists() {
     for state in [json!({"secret": "Private"}), json!([["Private"]])] {
         let page =
             Page::new("settings").content(Schema::new([TextEntry::new("profile").state(state)]));
-        common::app([Panel::new("admin").pages([page])])
+        common::app([Panel::new("admin").guest_access(true).pages([page])])
             .get(PAGE)
             .await
             .assert_server_error();
@@ -732,7 +734,7 @@ async fn grid_callbacks_read_the_collection_and_reject_zero_columns() {
         .state(json!([{"name": "North"}]))
         .grid(|_| async { Ok(Responsive::from(0)) })
         .schema([TextEntry::new("name")])]));
-    common::app([Panel::new("admin").pages([page])])
+    common::app([Panel::new("admin").guest_access(true).pages([page])])
         .get(PAGE)
         .await
         .assert_server_error();

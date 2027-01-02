@@ -46,7 +46,7 @@ async fn table<Kind>(columns: impl IntoColumns<Context, Kind>) -> Value {
         ])
     });
     let app =
-        common::configure([Panel::new("admin").pages([Page::new("settings").content([table])])])
+        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])])
             .with_config(|config, _| {
                 config.filesystems.add_disk(
                     "photos",

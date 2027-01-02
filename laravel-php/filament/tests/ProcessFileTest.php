@@ -141,7 +141,7 @@ it('queues only encrypted inputs and publishes one scoped link with the winning 
 });
 
 it('requires the requester on a shared panel with cached routes and no panel authentication middleware', function (): void {
-    Panel::make('shared')->databaseNotifications()->pages([$this->page])->resources([$this->resource])->register();
+    Panel::make('shared')->guestAccess()->databaseNotifications()->pages([$this->page])->resources([$this->resource])->register();
     $routes = Route::getRoutes();
 
     foreach ($routes as $route) {

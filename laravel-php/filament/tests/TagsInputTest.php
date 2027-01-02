@@ -23,7 +23,7 @@ class TagsInputTestTopics extends TagsInput
 }
 
 it('resolves `TagsInput` settings from collections, callbacks and views', function (): void {
-    Panel::make('admin')->pages([Page::make('posts')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('posts')->content([
         Form::make('post')->fillUsing(static fn (): array => ['topics' => 'php;laravel', 'keywords' => 'a,b', 'sizes' => [12, 'large', 1.5, null, true], 'labels' => collect(['x' => 'bug', 'y' => '', 'z' => 'docs'])->filter(), 'keyed' => ['a' => 'news']])->schema([
             TagsInput::make('topics')->separator(';')->suggestions(static fn (Get $get): array => $get('keywords') === [] ? ['php', 'go'] : ['none']),
             TagsInput::make('keywords')->separator()->separator(null)->suggestions(collect(['x' => 'news', 'y' => 'guides']))
@@ -43,7 +43,7 @@ it('resolves `TagsInput` settings from collections, callbacks and views', functi
 
 it('lets a `TagsInput` subclass supply its own suggestions and saved value', function (): void {
     $submitted = null;
-    Panel::make('admin')->pages([Page::make('posts')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('posts')->content([
         Form::make('post')->schema([
             TagsInputTestTopics::make('topics')->suggestions(['ignored'])->trim(),
         ])->submitUsing(function (array $data) use (&$submitted): void {
@@ -61,7 +61,7 @@ it('lets a `TagsInput` subclass supply its own suggestions and saved value', fun
 });
 
 it('shows every failing tag rule with `showAllValidationMessages()`', function (): void {
-    Panel::make('admin')->pages([Page::make('posts')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('posts')->content([
         Form::make('post')->schema([
             TagsInput::make('topics')->rule('max:1')->nestedRecursiveRules('min:3|alpha')->showAllValidationMessages(),
         ]),
@@ -78,7 +78,7 @@ it('shows every failing tag rule with `showAllValidationMessages()`', function (
 
 it('replaces tag messages with `*` keys in `validationMessages()`, and leaves out tags that clean to nothing', function (): void {
     $submitted = null;
-    Panel::make('admin')->pages([Page::make('posts')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('posts')->content([
         Form::make('post')->schema([
             TagsInput::make('topics')->rule('max:2')->nestedRecursiveRules(['max:5'])->stripCharacters('#')->trim()
                 ->validationMessages(['max' => 'Two topics at most.', '*.max' => 'Each topic is short.']),
@@ -101,7 +101,7 @@ it('replaces tag messages with `*` keys in `validationMessages()`, and leaves ou
 
 it('leaves out an excluded `TagsInput` before its tag rules run', function (): void {
     $submitted = null;
-    Panel::make('admin')->pages([Page::make('posts')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('posts')->content([
         Form::make('post')->schema([
             TagsInput::make('topics')->rules(['exclude_if:draft,true'])->nestedRecursiveRules(['min:3']),
             Checkbox::make('draft'),

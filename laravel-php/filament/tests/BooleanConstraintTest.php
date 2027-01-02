@@ -80,7 +80,7 @@ it('describes true and false to `records()` as values', function (): void {
 
             return [];
         });
-    Panel::make('admin')->pages([Page::make('projects')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([$table])])->register();
     $rules = [
         ['constraint' => 'is_archived', 'operator' => 'isTrue'],
         ['constraint' => 'is_archived', 'operator' => 'isTrue.inverse'],
@@ -110,7 +110,7 @@ it('infers nullable boolean constraints only for boolean attributes the caller c
         ->columns([TextColumn::make('is_archived'), TextColumn::fromAttribute(BooleanConstraintProjectAttribute::IsInternal), TextColumn::make('stock')])
         ->filters([QueryBuilder::make()]);
     $projects = Resource::make(BooleanConstraintProject::class)->table($table);
-    Panel::make('admin')->resources([$projects])->pages([Page::make('projects')->content([$projects->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('projects')->content([$projects->getTable()])])->register();
 
     $this->actingAs(new GenericUser(['id' => 1, 'role' => 'staff']));
     $constraints = $this->get('/admin/projects', ['X-Inertia' => 'true'])->assertOk()->json('props.page.schema.0.props.filters.0.props.constraints');

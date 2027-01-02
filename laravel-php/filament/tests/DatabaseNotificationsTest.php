@@ -110,7 +110,7 @@ beforeEach(function (): void {
 
 it('delivers the shared broadcast cases only to the intended recipient after commit', function (): void {
     app()->instance(Broadcaster::class, $broker = new NotificationBroadcaster);
-    $panel = Panel::make('admin')->databaseNotifications();
+    $panel = Panel::make('admin')->guestAccess()->databaseNotifications();
     $panel->register();
     $cases = json_decode(file_get_contents(dirname(__DIR__, 3) . '/conformance/broadcast-notifications.json'), true);
 
@@ -181,7 +181,7 @@ it('delivers the shared broadcast cases only to the intended recipient after com
 });
 
 it('does not queue live notifications against an unrelated transaction', function (): void {
-    Panel::make('admin')->register();
+    Panel::make('admin')->guestAccess()->register();
     config(['database.connections.other' => ['driver' => 'sqlite', 'database' => ':memory:']]);
     DB::beginTransaction();
     DB::connection('other')->beginTransaction();
@@ -198,7 +198,7 @@ it('does not queue live notifications against an unrelated transaction', functio
 
 it('shows live notifications without requiring a polymorphic database relationship', function (): void {
     app()->instance(Broadcaster::class, $broker = new NotificationBroadcaster);
-    Panel::make('admin')->register();
+    Panel::make('admin')->guestAccess()->register();
     $required = Relation::requiresMorphMap();
     Relation::requireMorphMap();
 
@@ -212,14 +212,14 @@ it('shows live notifications without requiring a polymorphic database relationsh
 });
 
 it('leaves the panel usable without an encodable notification recipient identifier', function (mixed $id): void {
-    Panel::make('admin')->register();
+    Panel::make('admin')->guestAccess()->register();
     $this->actingAs((new User)->setIncrementing(false)->forceFill(['id' => $id]));
     $this->get('/admin/dashboard', ['X-Inertia' => 'true'])->assertOk()->assertJsonMissingPath('props.panel.broadcastNotifications');
 })->with(["\xff", [(object) ['id' => 1]]]);
 
 it('uses the same live channel for native and custom notifications without enabling storage', function (): void {
     app()->instance(Broadcaster::class, $broker = new NotificationBroadcaster);
-    Panel::make('admin')->register();
+    Panel::make('admin')->guestAccess()->register();
     $subscription = $this->get('/admin/dashboard', ['X-Inertia' => 'true'])->assertOk()->assertJsonMissingPath('props.panel.databaseNotifications')->json('props.panel.broadcastNotifications');
 
     $this->recipient->notify(Notification::make()->title('Ready')->toBroadcast(panel: 'admin'));
@@ -258,7 +258,7 @@ it('rejects a custom `toBroadcast()` message without a Filament destination', fu
 })->throws(LogicException::class, 'Return a Filament broadcast message');
 
 it('keeps the popup independent of the stored copy across panel visits', function (): void {
-    Panel::make('admin')->databaseNotifications()->register();
+    Panel::make('admin')->guestAccess()->databaseNotifications()->register();
     Notification::make('progress')->title('Import finished')->success()->persistent()
         ->sendToDatabase($this->recipient, panel: 'admin')
         ->send($this->recipient, panel: 'admin');
@@ -281,7 +281,7 @@ it('runs the shared notification lifecycle in one tenant without changing anothe
     });
     $fixtures = dirname(__DIR__, 3) . '/conformance/';
     Organization::insert(json_decode(file_get_contents($fixtures . 'tenancy.json'), true)['organizations']);
-    Panel::make('app')->tenant(Organization::class, slugAttribute: 'slug')->databaseNotifications()->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, slugAttribute: 'slug')->databaseNotifications()->register();
     $north = Organization::findOrFail(1);
     $south = Organization::findOrFail(2);
     app()->instance(Broadcaster::class, $broker = new NotificationBroadcaster);
@@ -332,9 +332,9 @@ it('runs the shared notification lifecycle in one tenant without changing anothe
 });
 
 it('scopes queued, native and bulk database notifications to the current recipient and panel', function (): void {
-    $panel = Panel::make('admin')->databaseNotifications();
+    $panel = Panel::make('admin')->guestAccess()->databaseNotifications();
     $panel->register();
-    Panel::make('staff')->databaseNotifications()->register();
+    Panel::make('staff')->guestAccess()->databaseNotifications()->register();
     Notification::make()->title('Import finished')->sendToDatabase(Recipient::cursor(), panel: 'admin');
     $this->recipient->notify(Notification::make()->title('Private')->toDatabase(panel: 'staff'));
     $foreign = $this->other->notifications()->sole();
@@ -365,7 +365,7 @@ it('rebuilds a nested source for the recipient and excludes revoked references f
         default => Section::make()->key('details')->schema([$source]),
     };
     $key = $location === 'header' ? 'details.header.timeline' : 'details.timeline';
-    $panel = Panel::make('admin')->pages([
+    $panel = Panel::make('admin')->guestAccess()->pages([
         Page::make('projects')->content([$owner->subject(['project' => 51])]),
         Page::make('dashboard'),
     ]);

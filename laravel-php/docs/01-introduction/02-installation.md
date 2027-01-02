@@ -76,6 +76,7 @@ Create a service provider with `php artisan make:provider FilamentServiceProvide
 ```php
 namespace App\Providers;
 
+use App\Models\User;
 use Filament\Panel;
 use Illuminate\Support\ServiceProvider;
 
@@ -84,14 +85,15 @@ class FilamentServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Panel::make('admin')
+            ->login()
+            ->canAccessPanel(static fn (User $user): bool => str_ends_with($user->email, '@example.com'))
             ->register();
     }
 }
 ```
 
-Check that the provider is listed in `bootstrap/providers.php`. Run `npm run dev` alongside your Laravel server, or build the assets with `npm run build`, then visit `/admin` to see the panel's dashboard.
+`login()` adds a login page, and `canAccessPanel()` decides which signed-in users may enter. Sign in with a user whose email matches, created with your application's sign-up, a seeder or a factory, or enable [registration](../panels/authentication#enabling-registration). A panel with pages, resources or embedded schemas must [decide who may open it](../panels/overview#protecting-a-panel), or it fails to register.
 
-> [!WARNING]
-> Anyone can open a panel until you [protect it with middleware](../panels/overview#protecting-a-panel).
+Check that the provider is listed in `bootstrap/providers.php`. Run `npm run dev` alongside your Laravel server, or build the assets with `npm run build`, then visit `/admin` to sign in and see the panel's dashboard.
 
 Next, build a settings page with the [quickstart](quickstart).

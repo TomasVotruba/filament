@@ -422,7 +422,7 @@ func TestRecordSubNavigationGroupsFollowThePanelsCollapsibleGroups(t *testing.T)
 			"edit":  filament.NewEditRecord("/{record}/edit").NavigationGroup("Settings"),
 		}).
 		RecordSubNavigation("view", "edit")
-	client := newClient(t, filament.NewPanel("app").CollapsibleNavigationGroups(false).Resources(projects))
+	client := newClient(t, filament.NewPanel("app").GuestAccess().CollapsibleNavigationGroups(false).Resources(projects))
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Atlas"}); err != nil {
 		t.Fatal(err)
 	}
@@ -449,7 +449,7 @@ func TestEditPageUsesTheRegisteredFormInCustomContentWithoutExposingRestrictedTi
 		"index": filament.NewListRecords("/").Content([]string{"Projects"}).AuthorizeAccess(auth.DenyAsNotFound()),
 		"edit":  filament.NewEditRecord("/{record}/edit").Content(filament.NewSchema(schemas.NewText("Projects"), form)),
 	})
-	client := newClient(t, filament.NewPanel("app").Resources(projects))
+	client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects))
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Atlas", Status: "Secret"}); err != nil {
 		t.Fatal(err)
 	}
@@ -492,7 +492,7 @@ func TestEditPageDoesNotRefillAfterSavingRemovesAccess(t *testing.T) {
 					}),
 					"edit": filament.NewEditRecord("/{record}/edit"),
 				})
-			client := newClient(t, filament.NewPanel("app").Resources(projects)).ActingAs(&projectUser{ID: 7})
+			client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 			if err := model.Create(client.Context(), &project{ID: 1, Name: "Atlas"}); err != nil {
 				t.Fatal(err)
 			}
@@ -534,7 +534,7 @@ func TestEditPageRechecksTheActionOnTheLockedRecordBeforeComparingDrafts(t *test
 	})
 	projects := filament.NewResource[project]().Form(filament.NewSchema(forms.NewTextInput("name"))).Actions(edit).
 		Pages(map[string]*filament.Page{"edit": filament.NewEditRecord("/{record}/edit")})
-	client := newClient(t, filament.NewPanel("app").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Atlas"}); err != nil {
 		t.Fatal(err)
 	}
@@ -575,7 +575,7 @@ func TestEditPageFollowsTheSavedRouteKeyUnlessSavingOnlyASection(t *testing.T) {
 					return auth.Allow((key != "atlas" && key != "private") || ctx.Request().URL.Query().Get("mode") == "manage")
 				}),
 			})
-			client := newClient(t, filament.NewPanel("app").Resources(projects)).ActingAs(&projectUser{ID: 7})
+			client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 			if err := model.Create(client.Context(), &namedProject{ID: 1, Name: "atlas", Status: "Original"}); err != nil {
 				t.Fatal(err)
 			}
@@ -641,7 +641,7 @@ func TestEditPageUsesThePersistedRouteKeyAndViewerHeadersAfterCreateAndEditHooks
 					(request.Method != "GET" || request.ContentLength == 0 && request.Header.Get("Content-Type") == ""))
 			}),
 		})
-	client := newClient(t, filament.NewPanel("app").Resources(projects)).ActingAs(&projectUser{ID: 7}).WithHeader("X-Gateway", "verified")
+	client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7}).WithHeader("X-Gateway", "verified")
 	page := client.Get("/app/projects/new?source=list").AssertOK()
 	create := call("create", "submit", nil, map[string]any{"name": "Atlas"})
 	client.PostJSON(page.Prop[string]("page.methodsUrl"), create).AssertOK().AssertJSONPath("actionSuccess.redirectUrl", page.Request.Root()+"/app/projects/atlas/edit")
@@ -657,7 +657,7 @@ func TestEditPageRequiresARecordPathAndRejectsAnIncompatibleRegisteredActionEven
 		projects := filament.NewResource[project]().Actions(actions.NewAction("edit")).Pages(map[string]*filament.Page{
 			"edit": filament.NewEditRecord(test.path).Content([]string{"Custom editor"}),
 		})
-		if err := startupError(filament.NewPanel("app").Resources(projects)); err == nil || !strings.Contains(err.Error(), test.want) {
+		if err := startupError(filament.NewPanel("app").GuestAccess().Resources(projects)); err == nil || !strings.Contains(err.Error(), test.want) {
 			t.Fatalf("got %v, want error containing %q", err, test.want)
 		}
 	}

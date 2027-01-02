@@ -73,7 +73,7 @@ it('runs `before()` once after validation and mutation for direct and modal crea
             $names[] = $data['name'] ?? null;
         })]);
     $create = $this->projects->getAction('create');
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([$create]),
     ])->register();
 
@@ -116,7 +116,7 @@ it('uses the registered action on a custom list and create page', function (): v
         ->successRedirectUrl(null)
         ->createAnother(false)])
         ->pages(['index' => $list->content(['Projects']), 'create' => CreateRecord::route('/new')]);
-    Panel::make('studio')->resources([$this->projects])->register();
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->register();
 
     $url = $this->get('/studio/projects', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.breadcrumbs', [['label' => 'Projects', 'url' => '/studio/projects'], ['label' => 'List']])
@@ -141,7 +141,7 @@ it('redirects to the edit page only when the new record is editable and within t
             'create' => CreateRecord::route('/new'),
             'edit' => EditRecord::route('/{record}/edit')->authorizeAccess(static fn (): Response => request()->route('record') === '4' ? Response::deny() : Response::allow()),
         ]);
-    Panel::make('studio')->resources([$this->projects])->register();
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->register();
 
     foreach (['Atlas' => '/studio/projects/1/edit', 'Locked' => '/studio/projects', 'Hidden' => '/studio/projects', 'Restricted' => '/studio/projects'] as $name => $destination) {
         page($this, '/studio/projects/new')->fillForm(['name' => $name])->submitForm()->assertHasNoFormErrors()->response
@@ -161,7 +161,7 @@ it('asks before leaving create and edit pages with unsaved changes when the pane
         'edit' => EditRecord::route('/{record}/edit'),
         'rename' => EditRecord::route('/{record}/rename')->unsavedDataChangesAlert(false),
     ]);
-    Panel::make('studio')->unsavedChangesAlerts(static fn (): bool => request()->hasHeader('X-Alerts'))->resources([$this->projects])
+    Panel::make('studio')->guestAccess()->unsavedChangesAlerts(static fn (): bool => request()->hasHeader('X-Alerts'))->resources([$this->projects])
         ->pages([Page::make('notes')->unsavedDataChangesAlert()])->register();
 
     foreach ([true, false] as $enabled) {
@@ -193,7 +193,7 @@ it('rejects `submitDirectly()` on a retryable create page form', function (): vo
         }
     };
     $this->projects->pages(['create' => $page]);
-    expect(fn () => Panel::make('studio')->resources([$this->projects])->register())->toThrow(LogicException::class, 'submitDirectly()');
+    expect(fn () => Panel::make('studio')->guestAccess()->resources([$this->projects])->register())->toThrow(LogicException::class, 'submitDirectly()');
 });
 
 it('keeps the moved file if the create page fails after commit', function (string $failure): void {
@@ -210,7 +210,7 @@ it('keeps the moved file if the create page fails after commit', function (strin
     }
     $this->projects->actions([$create])
         ->pages(['create' => CreateRecord::route('/new')]);
-    Panel::make('studio')->resources([$this->projects])->register();
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->register();
 
     $reference = $this->post('/studio/projects/new', [
         'component' => 'create.name', 'file' => UploadedFile::fake()->createWithContent('notes.txt', 'Meeting notes'),
@@ -226,7 +226,7 @@ it('shares the resource form with a page and a dialog without serializing the sa
         ->mutateDataUsing(static fn (array $data): array => [...$data, 'status' => 'secret'])
         ->successRedirectUrl(static fn (Project $record): string => '/studio/projects?created=' . $record->getKey())]);
     $create = $this->projects->getAction('create');
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([$create]),
         Page::make('new')->content([$create->getForm()]),
     ])->register();
@@ -260,7 +260,7 @@ it('checks permission when opening the dialog and again when submitting it', fun
         return $allowed;
     });
     $create = $this->projects->getAction('create');
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([$create]),
         Page::make('new')->content([$create->getForm()]),
     ])->register();
@@ -276,7 +276,7 @@ it('checks permission when opening the dialog and again when submitting it', fun
 
 it('rejects a disabled repeat and lets a normal create finish without a notification', function (): void {
     $this->projects->actions([CreateAction::make()->createAnother(false)->successNotificationTitle(null)]);
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([$this->projects->getAction('create')]),
     ])->register();
 
@@ -291,7 +291,7 @@ it('rejects a disabled repeat and lets a normal create finish without a notifica
 it('does not invite a retry when a success callback throws a validation error', function (): void {
     $this->projects->actions([CreateAction::make()->successRedirectUrl(static fn (): never => throw ValidationException::withMessages(['name' => 'Already saved.']))]);
     $create = $this->projects->getAction('create');
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([$create]),
         Page::make('new')->content([$create->getForm()]),
     ])->register();
@@ -314,7 +314,7 @@ it('projects retained repeater values onto visible non-password field paths', fu
         ])
         ->using(static fn (array $data): Project => Project::forceCreate(['name' => $data['name']]))
         ->preserveFormDataWhenCreatingAnother($callback ? static fn (array $data): array => $data : ['name', 'members'])]);
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([$this->projects->getAction('create')]),
     ])->register();
     $request = submitProject('Atlas', true);
@@ -333,7 +333,7 @@ it('shows and accepts `createAnother()` from an expression', function (): void {
     $this->projects->actions([CreateAction::make()
         ->schema([TextInput::make('name'), TextInput::make('owner')])
         ->createAnother(Expression::state('owner')->is('North'))]);
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([$this->projects->getAction('create')]),
     ])->register();
     $request = submitProject('Atlas', true);
@@ -348,7 +348,7 @@ it('fills a create modal from the surrounding draft', function (bool $callback):
     $create = $this->projects->getAction('create')->fillForm($callback
         ? static fn (Get $get): array => ['name' => $get('title')]
         : ['name' => Expression::state('title')]);
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([Form::make('settings')->schema([TextInput::make('title'), $create])]),
     ])->register();
 
@@ -362,7 +362,7 @@ it('recovers a retryable create without writing the project twice', function ():
     (require __DIR__ . '/../database/migrations/2026_12_21_000000_create_filament_action_receipts_table.php')->up();
     $this->projects->actions([CreateAction::make()->retryable()->authorizeResultUsing(static fn (?string $key): bool => $key === null)]);
     expect(fn () => $this->projects->getAction('create')->getForm())->toThrow(LogicException::class, 'Retryable create actions require a modal, slide-over or create page.');
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([$this->projects->getAction('create')]),
     ])->register();
     $request = submitProject('Atlas');
@@ -391,7 +391,7 @@ it('keeps a rejected draft open and resets only after a successful create', func
         })
         ->preserveFormDataWhenCreatingAnother(static fn (array $data): array => ['owner' => $data['owner']])
         ->successRedirectUrl('/studio/projects')]);
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([$this->projects->getAction('create')]),
     ])->register();
     $this->get('/studio/projects', ['X-Inertia' => 'true'])->assertJsonPath('props.page.schema.0.props.label', $fixture['label']);
@@ -423,7 +423,7 @@ it('sends a success notification built from the created record', function (): vo
         ->successNotification(static fn (Notification $notification, Project $record): Notification => $notification
             ->title("Created {$record->name}")
             ->body('Invite your team next.'))]);
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([$this->projects->getAction('create')]),
     ])->register();
     $this->postJson('/studio/projects', submitProject('Atlas'))->assertOk()

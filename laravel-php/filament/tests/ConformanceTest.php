@@ -280,7 +280,7 @@ it('passes the shared HTTP contract', function (string $name): void {
     config(['auth.providers.users.model' => User::class]);
     ConformanceFixture::panel()->register();
     ConformanceFixture::navigationPanel()->register();
-    Panel::make('sidebar')->brandName('Shop')->errorNotifications(false)
+    Panel::make('sidebar')->guestAccess()->brandName('Shop')->errorNotifications(false)
         ->sidebarCollapsibleOnDesktop(static fn (Context $context): bool => $context->request->query('layout') === 'icons')
         ->sidebarFullyCollapsibleOnDesktop(static fn (Context $context): bool => $context->request->query('layout') === 'full')
         ->collapsibleNavigationGroups(false)
@@ -294,8 +294,8 @@ it('passes the shared HTTP contract', function (string $name): void {
             SimplePage::make('welcome'),
         ])
         ->register();
-    Panel::make('top')->brandName('Support')->errorNotifications(false)->topNavigation()->register();
-    Panel::make('drafts')->brandName('Drafts')->errorNotifications(false)
+    Panel::make('top')->guestAccess()->brandName('Support')->errorNotifications(false)->topNavigation()->register();
+    Panel::make('drafts')->guestAccess()->brandName('Drafts')->errorNotifications(false)
         ->unsavedChangesAlerts(static fn (Context $context): bool => $context->request->query->has('alerts'))
         ->pages([
             Page::make('notes')->unsavedDataChangesAlert(),
@@ -305,7 +305,7 @@ it('passes the shared HTTP contract', function (string $name): void {
             ]),
         ])
         ->register();
-    Panel::make('shop')->errorNotifications(false)->pages([
+    Panel::make('shop')->guestAccess()->errorNotifications(false)->pages([
         Page::make('archive')->registerNavigation(false),
         Page::make('orders')->navigationGroup('Sales')->navigationParentItem('manage')->navigationBadge(static fn (): int => 0)->navigationBadgeColor('warning')->navigationBadgeTooltip('Outstanding orders'),
         Page::make('returns')->navigationGroup('Sales')->navigationSort(4),
@@ -332,7 +332,7 @@ it('passes the shared HTTP contract', function (string $name): void {
     Panel::make('staff')->errorNotifications(false)->brandName('Staff')->login()->canAccessPanel(true)->register();
     Panel::make('secure')->canAccessPanel(true)->multiFactorAuthentication(static fn () => AppAuthentication::make()->recoverable(), isRequired: true)->register();
     Panel::make('projects')->errorNotifications(false)->brandName('Projects')->login(ConformanceLogin::class)->canAccessPanel(true)->profile()->revealablePasswords(false)->register();
-    Panel::make('plugins')->errorNotifications(false)->plugin(ConformancePlugin::make()->currency('GBP'))->pages([Page::make('overview')])->register();
+    Panel::make('plugins')->guestAccess()->errorNotifications(false)->plugin(ConformancePlugin::make()->currency('GBP'))->pages([Page::make('overview')])->register();
     $contract = json_decode(file_get_contents(__DIR__ . '/../../../conformance/contract.schema.json'), flags: JSON_THROW_ON_ERROR);
     $validator = new Validator;
 
@@ -628,7 +628,7 @@ class ConformanceFixture
             ->attributes([Attribute::make('name')->sortable(), Attribute::make('region')])
             ->table(Table::make()->columns([TextColumn::make('name'), TextColumn::make('region')])->poll('10s'));
 
-        return Panel::make('admin')->middleware([ConformanceLocale::class])->errorNotifications(false)->realtimeNavigationBadges(['posts'])->resources([
+        return Panel::make('admin')->guestAccess()->middleware([ConformanceLocale::class])->errorNotifications(false)->realtimeNavigationBadges(['posts'])->resources([
             $countries,
             Resource::make(ConformanceEloquentPost::class)->slug('posts')->authorizeResourceUsing(static fn (): bool => ! request()->hasHeader('X-Hide-Posts'))->attributes([
                 Attribute::make('title')->readable(static fn (): bool => ! request()->hasHeader('X-Hide-Title')),
@@ -2400,7 +2400,7 @@ class ConformanceFixture
 
     public static function navigationPanel(): Panel
     {
-        return Panel::make('navigation')->errorNotifications(false)->brandName('Acme')->navigationGroups([
+        return Panel::make('navigation')->guestAccess()->errorNotifications(false)->brandName('Acme')->navigationGroups([
             NavigationGroup::make('Settings')->icon(Heroicon::OutlinedCog6Tooth),
             NavigationGroup::make('Content'),
         ])->pages([

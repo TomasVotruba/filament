@@ -184,7 +184,7 @@ func TestRelationshipActionWritesOnlyAllowedPivotAttributesForEachSelectedMember
 		Multiple(true).AllowPivotAttributes(writeAttribute("editor")).AllowPivotAttributes(role).API(true)
 	attach.Schema(filament.NewSchema(attach.GetRecordSelect(), forms.NewSelectFromAttribute(role), forms.NewToggle("editor")))
 	teams := filament.NewResource[linkTeam]().Slug("teams").Actions(attach).Attributes([]filament.ResourceAttribute{}).API(true)
-	client := newClient(t, filament.NewPanel("admin").Resources(teams)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams)).ActingAs(&projectUser{ID: 1})
 	example.seed(t, client)
 	ctx := client.Context()
 	const endpoint = "/api/admin/teams/1/actions/attach"
@@ -220,7 +220,7 @@ func TestRelationshipActionRejectsSuppliedPivotInputEvenWhenTheFormHidesIt(t *te
 		t.Fatal(err)
 	}
 	teams.Pages(map[string]*filament.Page{"view": filament.NewResourcePage("/{record}").HeaderActions(button)})
-	client := newClient(t, filament.NewPanel("admin").Resources(teams)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams)).ActingAs(&projectUser{ID: 1})
 	example.seed(t, client)
 	for _, state := range []string{"hidden", "props.disabled"} {
 		hidden = state == "hidden"
@@ -373,7 +373,7 @@ func TestRelationshipActionPagesOnlyEligibleOptionsAndRechecksEverySubmission(t 
 		t.Fatal(err)
 	}
 	teams.Pages(map[string]*filament.Page{"view": filament.NewResourcePage("/{record}").HeaderActions(button)})
-	client := newClient(t, filament.NewPanel("admin").Resources(teams)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams)).ActingAs(&projectUser{ID: 1})
 	example.seed(t, client)
 	ctx := client.Context()
 	forbidden, err := model.Find[linkMember](ctx, example.VisibleButForbidden)
@@ -462,7 +462,7 @@ func TestRelationshipActionLimitsSearchAndLockedSelectionToTheSameDistinctJoined
 		t.Fatal(err)
 	}
 	teams.Pages(map[string]*filament.Page{"view": filament.NewResourcePage("/{record}").HeaderActions(button)})
-	client := newClient(t, filament.NewPanel("admin").Resources(teams)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams)).ActingAs(&projectUser{ID: 1})
 	example.seed(t, client)
 	// The first matching member has two join rows but occupies just one position.
 	link := db.Values{"team_id": 2, "member_id": 4}
@@ -496,7 +496,7 @@ func TestRelationshipActionAPIPreservesReportedFeedbackThroughResultProjection(t
 		return nil
 	})
 	teams := filament.NewResource[linkTeam]().Slug("teams").Actions(attach, projected).Attributes([]filament.ResourceAttribute{}).API(true)
-	client := newClient(t, filament.NewPanel("admin").Resources(teams)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams)).ActingAs(&projectUser{ID: 1})
 	relationshipActionExample(t).seed(t, client)
 	data := map[string]any{"recordId": "4"}
 	if completed, err := attach.RunRelationship(client.Context(), teams, 1, data); err != nil || completed {
@@ -528,7 +528,7 @@ func TestRelationshipActionDefaultsOnlyTheLinkingSubmitButtonsToPrimary(t *testi
 		buttons = append(buttons, button)
 	}
 	teams.Pages(map[string]*filament.Page{"view": filament.NewResourcePage("/{record}").HeaderActions(filament.NewSchema(buttons...))})
-	client := newClient(t, filament.NewPanel("admin").Resources(teams)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams)).ActingAs(&projectUser{ID: 1})
 	relationshipActionExample(t).seed(t, client)
 	url := client.Get("/admin/teams/1").AssertOK().AssertProp("page.headerActions.0.props.color", "gray").
 		AssertProp("page.headerActions.1.props.color", "gray").AssertProp("page.headerActions.2.props.color", "danger").Prop[string]("page.methodsUrl")
@@ -558,7 +558,7 @@ func TestRelationshipActionTranslatesThePickerAndStaleFeedbackForEachRequest(t *
 		t.Fatal(err)
 	}
 	teams.Pages(map[string]*filament.Page{"view": filament.NewResourcePage("/{record}").HeaderActions(attach, detach)})
-	client := newClient(t, filament.NewPanel("admin").Middleware(locale).Resources(teams)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Middleware(locale).Resources(teams)).ActingAs(&projectUser{ID: 1})
 	example := relationshipActionExample(t)
 	example.seed(t, client)
 	for _, test := range []struct{ locale, label, record, stale string }{
@@ -585,7 +585,7 @@ func TestRelationshipActionOnlyAttachesWithinTheRelationshipScope(t *testing.T) 
 		t.Fatal(err)
 	}
 	teams.Pages(map[string]*filament.Page{"view": filament.NewResourcePage("/{record}").HeaderActions(button)})
-	client := newClient(t, filament.NewPanel("admin").Resources(teams)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams)).ActingAs(&projectUser{ID: 1})
 	relationshipActionExample(t).seed(t, client)
 	ctx := client.Context()
 	if err := db.Table("team_links").Insert(ctx, db.Values{"team_id": 2, "member_id": 1, "editor": true}); err != nil {
@@ -625,7 +625,7 @@ func TestRelationshipActionDetachesOnlyTheChosenScopedJoinAndNeverDeletesMembers
 		t.Fatal(err)
 	}
 	teams.Pages(map[string]*filament.Page{"view": filament.NewResourcePage("/{record}").HeaderActions(button)})
-	client := newClient(t, filament.NewPanel("admin").Resources(teams)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams)).ActingAs(&projectUser{ID: 1})
 	example.seed(t, client)
 	ctx := client.Context()
 	if _, err := attach.RunRelationship(ctx, teams, 1, map[string]any{"recordId": "1"}); err != nil {
@@ -816,7 +816,7 @@ func TestRelationshipActionKeepsARecordSelectRestrictionAndRequiresEditingThePar
 	detach := actions.NewDetachAction().Relationship[linkTeam, linkMember]("Members", "name").API(true)
 	teams := filament.NewResource[linkTeam]().Slug("teams").Actions(attach, detach).Attributes([]filament.ResourceAttribute{}).API(true).
 		AuthorizeEditUsing(func(_ context.Context, team *linkTeam) error { return auth.Allow(team.ID == 1) })
-	panel := filament.NewPanel("admin").Resources(teams)
+	panel := filament.NewPanel("admin").GuestAccess().Resources(teams)
 	client := newClient(t, panel).ActingAs(&projectUser{ID: 1})
 	example.seed(t, client)
 	ctx := client.Context()

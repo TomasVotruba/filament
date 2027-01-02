@@ -76,7 +76,7 @@ async fn api_retries_replay_filtered_results_without_rechecking_freshness() {
         .read_identifier_using(|project| project.name.clone())
         .actions([&rename, &ordinary])
         .api(Api::new().only([Project::name]));
-    let panel = Panel::new("staff").resources([projects]);
+    let panel = Panel::new("staff").guest_access(true).resources([projects]);
     let app = common::without_test_transaction([])
         .with_env("DATABASE_URL", "sqlite::memory:")
         .with_providers(|providers| {

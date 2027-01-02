@@ -48,7 +48,7 @@ func TestNotificationsSendButtonsThatOpenURLsDispatchEventsAndRunPageActions(t *
 
 		return next(request)
 	})
-	client := newClient(t, filament.NewPanel("admin").Middleware(ship).Pages(filament.NewPage("reports")))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Middleware(ship).Pages(filament.NewPage("reports")))
 
 	client.WithHeader("X-Ship", "1").WithoutRedirects().Get("/admin").AssertRedirect("/admin/reports")
 	client.WithHeader("X-Inertia", "true").Get("/admin/reports").AssertOK().
@@ -109,7 +109,7 @@ func TestSchemasRejectNotificationOnlyButtonSettings(t *testing.T) {
 		actions.NewAction("undo").URL("/admin").MarkAsRead(true),
 		actions.NewAction("undo").URL("/admin").Close(),
 	} {
-		err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{action})))
+		err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{action})))
 		if err == nil || !strings.Contains(err.Error(), "notification") {
 			t.Errorf("got %v, want an error about notification buttons", err)
 		}
@@ -126,7 +126,7 @@ func TestNotificationButtonsRunPageActionsWithThePagesOwnAccessChecks(t *testing
 			return result, nil
 		})
 	}
-	client := newClient(t, filament.NewPanel("admin").Pages(filament.NewPage("orders").
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("orders").
 		HeaderActions(
 			actions.NewAction("unship").
 				Visible(func(*filament.Context) (bool, error) { return allowed, nil }).
@@ -172,7 +172,7 @@ func TestNotificationButtonsRefuseAnActionKeyThatMoreThanOneActionUses(t *testin
 	refresh := func() *actions.Action {
 		return actions.NewAction("refresh").Action(filament.NewWriteMethod(func(*filament.Context, struct{}) (any, error) { return nil, nil }))
 	}
-	client := newClient(t, filament.NewPanel("admin").Pages(filament.NewPage("orders").
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("orders").
 		HeaderActions(refresh()).
 		Content([]filament.Component{schemas.NewSection("Totals").Key("totals").Schema([]filament.Component{refresh()})}),
 	))

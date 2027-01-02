@@ -33,10 +33,11 @@ use laravel::auth::{Authenticate, RequestGuard};
 
 use crate::models::{Project, User};
 
-fn staff_panel<ApiTokens: RequestGuard<User = User>>(projects: Resource<Project, User>) -> Panel {
+fn staff_panel<ApiTokens: RequestGuard<User = User>>(projects: Resource<Project, User>) -> Panel<User> {
     Panel::new("staff")
         .pages([])
         .api_middleware(Authenticate::via::<ApiTokens>())
+        .can_access_panel::<User>(true)
         .resources([projects.api(true)])
 }
 ```
@@ -612,10 +613,11 @@ use laravel::auth::{Authenticate, RequestGuard};
 
 use crate::models::{Project, User};
 
-fn staff_panel<ApiTokens: RequestGuard<User = User>>(projects: Resource<Project, User>) -> Panel {
+fn staff_panel<ApiTokens: RequestGuard<User = User>>(projects: Resource<Project, User>) -> Panel<User> {
     Panel::new("staff")
         .pages([])
         .api_middleware(Authenticate::via::<ApiTokens>())
+        .can_access_panel::<User>(true)
         .resources([projects.api(true)])
         .open_api(true)
 }

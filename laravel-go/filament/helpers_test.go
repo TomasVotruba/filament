@@ -100,7 +100,7 @@ func newAppWithQueryListener(t testing.TB, rawInput bool, listener db.Listener, 
 func newPage(t testing.TB, components ...filament.Component) *laraveltest.Client {
 	t.Helper()
 
-	return newClient(t, filament.NewPanel("admin").Pages(filament.NewPage("edit").Content(components)))
+	return newClient(t, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content(components)))
 }
 
 // newRawInputPage works like newPage, for an app without the middleware that
@@ -108,7 +108,7 @@ func newPage(t testing.TB, components ...filament.Component) *laraveltest.Client
 func newRawInputPage(t testing.TB, components ...filament.Component) *laraveltest.Client {
 	t.Helper()
 
-	return newApp(t, true, filament.NewPanel("admin").Pages(filament.NewPage("edit").Content(components)))
+	return newApp(t, true, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content(components)))
 }
 
 const (

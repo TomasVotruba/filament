@@ -43,7 +43,7 @@ it('scopes lazy fields to item data without moving the item, its schema selector
                 TextInput::make('subtitle')->default(static fn (Get $get): string => $get('../../../prefix') . $get('title')),
             ])
             : Schema::make());
-    Panel::make('admin')->pages([Page::make('edit')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([
         Form::make('form')->fillUsing(static fn (): array => ['body' => [
             'first' => ['type' => 'heading', 'data' => (object) ['title' => 'First', 'extra' => 'ignored']],
             'second' => ['type' => 'heading', 'data' => ['title' => 'Second']],
@@ -83,7 +83,7 @@ it('scopes lazy fields to item data without moving the item, its schema selector
 
 it('restores protected fields by item key and matching type, not the first item of the same type', function (): void {
     $submitted = null;
-    Panel::make('admin')->pages([Page::make('edit')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([
         Form::make('form')->fillUsing(static fn (): array => ['body' => [
             'first' => ['type' => 'heading', 'data' => ['code' => 'one']],
             'second' => ['type' => 'heading', 'data' => ['code' => 'two']],
@@ -103,7 +103,7 @@ it('restores protected fields by item key and matching type, not the first item 
 });
 
 it('does not restore undeclared browser fields when a hook replaces an item with another type at the same key', function (): void {
-    Panel::make('admin')->pages([Page::make('edit')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([
         Form::make('form')->subject(User::class)->persistence(ModelPersistence::make()->authorizeUsing(static fn (): bool => true))->schema([
             TextInput::make('trigger')->afterStateUpdated(static fn (Set $set) => $set('body.a', ['type' => 'heading', 'data' => []])),
             TypedCollectionField::make('body')->schema(static fn (Get $get): array => $get('type') === 'heading' ? [TextInput::make('title')->default('New')] : []),
@@ -119,7 +119,7 @@ it('does not restore undeclared browser fields when a hook replaces an item with
 
 it('clones typed collections with new nested keys and without record selectors', function (bool $typedParent): void {
     $parent = $typedParent ? TypedCollectionField::make('body') : Repeater::make('body');
-    Panel::make('admin')->pages([Page::make('edit')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([
         Form::make('form')->schema([$parent->cloneable()->schema([
             TypedCollectionField::make('children')->schema([
                 Repeater::make('links')->recordIdentity()->schema([TextInput::make('url')]),
@@ -158,7 +158,7 @@ it('rejects non-object item data during fill', function (mixed $data): void {
 })->with([null, 'text', [['list']]]);
 
 it('rejects malformed typed collections before calling a method', function (): void {
-    Panel::make('admin')->pages([Page::make('edit')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([
         Form::make('form')->schema([TypedCollectionField::make('body')->schema([TextInput::make('title')])]),
     ])])->register();
 

@@ -50,6 +50,7 @@ use Filament\Panel;
 
 Panel::make('admin')
     ->middleware(['auth'])
+    ->canAccessPanel(true)
     ->pages([Settings::class])
     ->resources([ProjectResource::class])
     ->register();

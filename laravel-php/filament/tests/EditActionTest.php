@@ -124,7 +124,7 @@ it('opens and saves the registered edit action for the selected table row', func
     $other = Project::forceCreate(['name' => 'Oak']);
     $this->projects->table(Table::make()->columns([TextColumn::make('name')])
         ->recordActions([$this->projects->getAction('edit')->subject($other)])->recordAction('edit'));
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('overview')->content([$this->projects->getTable()]),
     ])->register();
     $read = ['component' => 'projects', 'method' => 'getRecords'];
@@ -148,7 +148,7 @@ it('uses the table query and current policy for an inline edit without a resourc
     })::class);
     $table = Table::make()->query(Project::where('owner', 'North'))->columns([TextColumn::make('name')])
         ->recordActions([EditAction::make()->schema([TextInput::make('name')])])->recordAction('edit');
-    Panel::make('studio')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('studio')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
     $row = $this->postJson('/studio/overview', ['component' => 'table', 'method' => 'getRecords'])->assertOk()->json('result.records.0');
     $target = ['component' => $row['recordAction'], 'table' => ['component' => 'table', 'key' => $row['key']]];
     $baseline = $this->postJson('/studio/overview', [...openProject(), ...$target])->assertOk()
@@ -175,7 +175,7 @@ it('keeps the query model table and connection for the whole action transaction'
                 throw new ActionFailed('Rejected');
             }
         })])->recordActions([EditAction::make()->schema($fields)]);
-    Panel::make('studio')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('studio')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
 
     foreach (['Rollback', 'Archived'] as $name) {
         $response = $this->postJson('/studio/overview', [
@@ -204,7 +204,7 @@ it('keeps the query model table and connection for the whole action transaction'
 
 it('checks the edit resource scope before filling a query table row modal', function (): void {
     $this->projects->modifyQueryUsing(static fn (Builder $query) => $query->where('owner', 'South'));
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('overview')->content([Table::make()->query(Project::query())->columns([TextColumn::make('name')])
             ->recordActions([$this->projects->getAction('edit')])]),
     ])->register();
@@ -227,7 +227,7 @@ it('loads a fresh scoped record and only confirms a committed update', function 
                 throw new ActionFailed('The record could not be saved.');
             }
         })]);
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([$this->projects->getAction('edit')->subject($this->project)]),
     ])->register();
     $this->get('/studio/projects', ['X-Inertia' => 'true'])->assertOk()->assertJsonPath('props.page.schema.0.props.label', $fixture['label'])
@@ -287,7 +287,7 @@ it('resolves edit labels and save feedback in the request locale after registrat
     $edit = $this->projects->getAction('edit')->subject($this->project)
         ->using(static fn (Project $record, array $data): bool => $data['name'] !== 'Rejected' && $record->forceFill($data)->save())
         ->successNotification(static fn (Notification $notification): Notification => $notification);
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([$edit]),
     ])->register();
 
@@ -322,7 +322,7 @@ it('requires a fresh edit baseline after restoring the same project without chan
     $projects = Resource::make(RestorableProject::class)
         ->generationUsing(static fn (RestorableProject $record): int => $record->generation)
         ->actions([EditAction::make()->schema([TextInput::make('name')])]);
-    Panel::make('studio')->resources([$projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$projects])->pages([
         Page::make('projects')->content([$projects->getAction('edit')->subject(RestorableProject::sole())]),
     ])->register();
     $open = fn (): string => $this->postJson('/studio/projects', openProject())->assertOk()->json('result.schema.0.props.editBaseline');
@@ -359,7 +359,7 @@ it('retries a section save through the edit action with only the selected data',
 
         return ['name' => strtoupper($data['name'])];
     })]);
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([$this->projects->getAction('edit')->subject($this->project)]),
     ])->register();
     $baseline = $this->postJson('/studio/projects', openProject())->assertOk()->json('result.schema.0.props.editBaseline');
@@ -384,7 +384,7 @@ it('validates a wizard step without saving or replacing the edit baseline', func
         Step::make('Project')->key('project')->schema([TextInput::make('name')->required()]),
         Step::make('Owner')->schema([TextInput::make('owner')->required()]),
     ])]);
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([$this->projects->getAction('edit')->subject($this->project)]),
     ])->register();
     $baseline = $this->postJson('/studio/projects', openProject())->assertOk()
@@ -434,7 +434,7 @@ it('uses the mapped form data and the saved record for custom feedback', functio
         ->successNotification(static fn (Notification $notification, Project $record): Notification => $notification->title("Updated {$record->name}"))
         ->successRedirectUrl(static fn (Project $record): string => '/studio/' . $record->getKey())]);
     $this->projects->pages(['edit' => EditRecord::route('/{record}/edit')]);
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([$this->projects->getAction('edit')->subject($this->project)]),
     ])->register();
     $baseline = $this->postJson('/studio/projects', openProject())->assertOk()
@@ -457,7 +457,7 @@ it('overrides the mapped fill from the opening form and keeps the edit baseline'
         ->fillForm($callback
             ? static fn (Get $get): array => ['name' => $get('title'), 'owner' => 'South']
             : ['name' => Expression::state('title'), 'owner' => 'South']);
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([Form::make('settings')->schema([
             TextInput::make('title')->key('rootTitle'),
             Section::make('Details')->statePath('details')->schema([TextInput::make('title'), $edit]),
@@ -477,7 +477,7 @@ it('checks unavailable blocks against the record even when the edit dialog copie
             TextInput::make('name'),
         ])
         ->fillForm(['notes' => Expression::state('draft')]);
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([Form::make('settings')->schema([TextInput::make('draft'), $edit])]),
     ])->register();
 
@@ -500,7 +500,7 @@ it('checks unavailable blocks against the record even when the edit dialog copie
 it('merges disjoint changes and withholds unreadable attributes on fill and save', function (): void {
     $this->projects->attributes([Attribute::make('name'), Attribute::make('owner'), Attribute::make('notes')->readable(false)])
         ->actions([EditAction::make()->schema([TextInput::make('name'), TextInput::make('owner'), TextInput::make('notes')])->successNotification(null)]);
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([$this->projects->getAction('edit')->subject($this->project)]),
     ])->register();
     $baseline = $this->postJson('/studio/projects', openProject())->assertOk()->assertDontSee('Private')->json('result.schema.0.props.editBaseline');
@@ -513,7 +513,7 @@ it('merges disjoint changes and withholds unreadable attributes on fill and save
 it('rechecks the resource query on a record page and requires a baseline', function (): void {
     $this->projects->modifyQueryUsing(static fn (Builder $query) => $query->where('owner', 'North'))
         ->pages(['view' => \Filament\Resources\Pages\Page::route('/{record}')->headerActions([$this->projects->getAction('edit')])]);
-    Panel::make('studio')->resources([$this->projects])->register();
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->register();
     $url = $this->get('/studio/projects/1', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
     $open = [...openProject(), 'component' => 'headerActions.edit'];
     $baseline = $this->postJson($url, $open)->assertOk()->json('result.schema.0.props.editBaseline');
@@ -535,7 +535,7 @@ it('checks the edit action on the locked record before disclosing a conflict', f
 
         return $record->owner === 'North' ? Response::allow() : Response::denyAsNotFound();
     })])->pages(['edit' => EditRecord::route('/{record}/edit')]);
-    Panel::make('studio')->resources([$this->projects])->register();
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->register();
     $page = $this->get('/studio/projects/1/edit', ['X-Inertia' => 'true'])->assertOk()->json('props.page');
     $this->postJson($page['methodsUrl'], [
         'component' => 'edit', 'method' => 'submit', 'state' => ['name' => 'Mine'], 'editBaseline' => $page['schema'][0]['props']['editBaseline'],
@@ -549,7 +549,7 @@ it('follows the saved record when its route key changes', function (): void {
         ->actions([EditAction::make()->after(static function (NamedProject $record): void {
             NamedProject::whereKey($record)->update(['name' => strtoupper($record->name)]);
         })])->pages(['edit' => EditRecord::route('/{record}/edit')]);
-    Panel::make('studio')->resources([$projects])->register();
+    Panel::make('studio')->guestAccess()->resources([$projects])->register();
 
     foreach (['Atlas' => 'Beacon', 'BEACON' => 'Meridian'] as $from => $to) {
         $page = $this->get("/studio/projects/{$from}/edit", ['X-Inertia' => 'true'])->assertOk()->json('props.page');
@@ -570,7 +570,7 @@ it('refills the authorized edit URL from storage after the save hook', function 
             && request()->header('X-Workspace') === 'studio'
             && (! request()->isMethod('get') || ! request()->isJson()) ? Response::allow() : Response::deny()),
     ]);
-    Panel::make('studio')->resources([$this->projects])->register();
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->register();
     $page = $this->get('/studio/projects/1/edit?mode=manage', ['X-Inertia' => 'true'])->assertOk()->json('props.page');
     $baseline = $page['schema'][0]['props']['editBaseline'];
 
@@ -593,7 +593,7 @@ it('keeps the rest of the draft when a section save removes edit access', functi
             'index' => ListRecords::route('/')->content(['Projects']),
             'edit' => EditRecord::route('/{record}/edit'),
         ]);
-    Panel::make('studio')->resources([$this->projects])->register();
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->register();
     $page = $this->get('/studio/projects/1/edit', ['X-Inertia' => 'true'])->assertOk()->json('props.page');
     $this->postJson($page['methodsUrl'], [
         'component' => 'edit.details.footer.save', 'method' => 'action', 'editBaseline' => $page['schema'][0]['props']['editBaseline'],
@@ -606,7 +606,7 @@ it('asks for a reload without reporting an error when neither page is accessible
     Exceptions::fake();
     $this->projects->authorizeEditUsing(static fn (Project $record): bool => $record->name !== 'Locked')
         ->pages(['edit' => EditRecord::route('/{record}/edit')]);
-    Panel::make('studio')->resources([$this->projects])->register();
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->register();
     $page = $this->get('/studio/projects/1/edit', ['X-Inertia' => 'true'])->assertOk()->json('props.page');
     $this->postJson($page['methodsUrl'], [
         'component' => 'edit', 'method' => 'submit', 'state' => ['name' => 'Locked'], 'editBaseline' => $page['schema'][0]['props']['editBaseline'],
@@ -621,7 +621,7 @@ it('returns to the list when the saved project can no longer be edited', functio
             'index' => ListRecords::route('/')->content(['Projects']),
             'edit' => EditRecord::route('/{record}/edit'),
         ]);
-    Panel::make('studio')->resources([$this->projects])->register();
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->register();
     $page = $this->get('/studio/projects/1/edit', ['X-Inertia' => 'true'])->assertOk()->json('props.page');
     $this->postJson($page['methodsUrl'], [
         'component' => 'edit', 'method' => 'submit', 'state' => ['name' => 'Locked'], 'editBaseline' => $page['schema'][0]['props']['editBaseline'],
@@ -633,7 +633,7 @@ it('returns to the list when the saved project can no longer be edited', functio
 
 it('confirms an edit that leaves the record read-only without filling the closing form again', function (): void {
     $this->projects->authorizeEditUsing(static fn (Project $record): bool => $record->name !== 'Locked');
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([$this->projects->getAction('edit')->subject($this->project)->modal(Modal::make()->lazy(false))]),
     ])->register();
     $this->get('/studio/projects', ['X-Inertia' => 'true'])->assertOk()->assertDontSee('editBaseline');
@@ -650,7 +650,7 @@ it('keeps a concurrent child edit when a save mutation removes that child', func
     $this->projects->actions([EditAction::make()
         ->schema([TextInput::make('name'), Repeater::make('briefs')->relationship()->schema([TextInput::make('summary')])])
         ->mutateDataUsing(static fn (array $data): array => [...$data, 'briefs' => []])]);
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([$this->projects->getAction('edit')->subject($this->project)]),
     ])->register();
     $form = $this->postJson('/studio/projects', openProject())->assertOk()->json('result.schema.0.props');
@@ -670,7 +670,7 @@ it('checks the underlying foreign key of an aliased relationship field', functio
             TextInput::make('name'),
             Select::make('highlight')->relationship('featured', 'summary'),
         ])]);
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([$this->projects->getAction('edit')->subject($this->project)]),
     ])->register();
     $baseline = $this->postJson('/studio/projects', openProject())->assertOk()
@@ -701,7 +701,7 @@ it('saves the parent before its relationships and rolls both back on failure', f
             throw new ActionFailed('Unable to update project.');
         })]);
     $edit = $this->projects->getAction('edit')->subject($this->project);
-    Panel::make('studio')->resources([$this->projects])->pages([
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([
         Page::make('projects')->content([$edit->getForm()]),
     ])->register();
     $baseline = $this->get('/studio/projects', ['X-Inertia' => 'true'])->assertOk()->json('props.page.schema.0.props.editBaseline');

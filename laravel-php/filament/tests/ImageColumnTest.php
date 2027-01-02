@@ -52,7 +52,7 @@ afterEach(function (): void {
 /** @return list<array<string, mixed>> */
 function imageColumnCells(object $test, ImageColumn $column, string $panel = 'admin'): array
 {
-    Panel::make($panel)->pages([Page::make('members')->content([
+    Panel::make($panel)->guestAccess()->pages([Page::make('members')->content([
         Table::make()->query($test->member->newQuery()->orderBy('id'))->columns([$column, TextColumn::make('name')]),
     ])])->register();
 
@@ -95,7 +95,7 @@ it('builds a column from an attribute', function (): void {
 
     expect($column->getAttributeCase())->toBe(ImageColumnMemberAttribute::Avatar);
 
-    Panel::make('admin')->pages([Page::make('members')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('members')->content([
         Table::make()->query($this->member->newQuery()->orderBy('id'))->columns([$column]),
     ])])->register();
     $page = $this->get('/admin/members', ['X-Inertia' => 'true'])->assertOk();

@@ -33,7 +33,7 @@ filament.NewResource[Project]().
 
 ## Registering a custom schema
 
-Use `EmbeddableSchemas()` to make a named schema available through the panel's middleware. **On a public panel, guests can access custom schemas.** This example accepts `GET /admin/_schemas/directory?team=north`:
+Use `EmbeddableSchemas()` to make a named schema available through the panel's middleware. **With `GuestAccess()`, guests can access custom schemas.** This example accepts `GET /admin/_schemas/directory?team=north`:
 
 ```go
 import (
@@ -41,9 +41,12 @@ import (
 	"github.com/filamentphp/filament-laravel-go/schemas"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
+
+	"app/models"
 )
 
 filament.NewPanel("admin").
+	CanAccessPanel[models.User](true).
 	EmbeddableSchemas(
 		filament.NewSchema(
 			schemas.NewText(func(ctx *filament.Context) (string, error) {

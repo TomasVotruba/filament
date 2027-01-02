@@ -33,7 +33,7 @@ func TestPopupsCrossARedirectWithoutReplayingOnReload(t *testing.T) {
 
 		return next(request)
 	})
-	client := newClient(t, filament.NewPanel("admin").Middleware(publish).NotificationDuration(8500))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Middleware(publish).NotificationDuration(8500))
 	client.WithHeader("X-Publish", "1").WithoutRedirects().Get("/admin").AssertRedirect("/admin/dashboard")
 	client.WithHeader("X-Inertia", "true").Get("/admin/dashboard").AssertOK().
 		AssertJSONPath("props.panel.notifications.duration", 8500).
@@ -42,7 +42,7 @@ func TestPopupsCrossARedirectWithoutReplayingOnReload(t *testing.T) {
 }
 
 func TestAMethodCallFromOlderAssetsReloadsThePageWithoutLosingFlashData(t *testing.T) {
-	client := newClient(t, filament.NewPanel("admin"), webRoutes(func(route *routing.Router) {
+	client := newClient(t, filament.NewPanel("admin").GuestAccess(), webRoutes(func(route *routing.Router) {
 		route.Get("/publish", func(r *web.Request) *web.Response {
 			inertia.Flash(r, "status", "Published")
 
@@ -57,14 +57,14 @@ func TestAMethodCallFromOlderAssetsReloadsThePageWithoutLosingFlashData(t *testi
 }
 
 func TestAPanelRedirectsToItsFirstPage(t *testing.T) {
-	client := newClient(t, filament.NewPanel("admin").Pages(filament.NewPage("posts"), filament.NewPage("users")))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("posts"), filament.NewPage("users")))
 
 	client.WithoutRedirects().Get("/admin").AssertRedirect("/admin/posts")
 	client.Get("/admin/users").AssertOK()
 }
 
 func TestSimplePagesOnlyAppearInNavigationWhenEnabled(t *testing.T) {
-	client := newClient(t, filament.NewPanel("admin").Pages(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(
 		filament.NewSimplePage("onboarding"),
 		filament.NewPage("dashboard"),
 		filament.NewSimplePage("welcome").RegisterNavigation(true),
@@ -165,7 +165,7 @@ func TestADirectFormKeepsThePageQueryAndLeavesSiblingMethodsAlone(t *testing.T) 
 
 		return next(request)
 	})
-	client := newClient(t, filament.NewPanel("admin").Middleware(parse).Pages(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Middleware(parse).Pages(
 		filament.NewPage("join").Content(filament.NewSchema(form, forms.NewForm("settings").SubmitDirectly(true).SubmitDirectly(false))),
 		filament.NewSimplePage("welcome"),
 	)).WithoutRedirects()
@@ -196,7 +196,7 @@ func TestAPanelPathIsNormalized(t *testing.T) {
 		"team/app": "/team/app",
 	} {
 		t.Run(path, func(t *testing.T) {
-			client := newClient(t, filament.NewPanel("admin").Path(path).Pages(filament.NewPage("posts")))
+			client := newClient(t, filament.NewPanel("admin").GuestAccess().Path(path).Pages(filament.NewPage("posts")))
 
 			url := want + "/posts"
 			if want == "/" {
@@ -213,7 +213,7 @@ func TestAPanelPathIsNormalized(t *testing.T) {
 }
 
 func TestAPanelPageSendsThePanelAndItsNavigation(t *testing.T) {
-	client := newClient(t, filament.NewPanel("admin").
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().
 		BrandName("Acme").
 		Pages(filament.NewPage("dashboard"), filament.NewPage("settings")))
 
@@ -233,7 +233,7 @@ func TestAPanelPageSendsThePanelAndItsNavigation(t *testing.T) {
 }
 
 func TestPagesSortGroupAndHideTheirNavigationItemsAndSendTheirHeadings(t *testing.T) {
-	client := newClient(t, filament.NewPanel("admin").Pages(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(
 		filament.NewPage("site-settings").NavigationGroup("Settings").NavigationIcon("heroicon-o-cog").ActiveNavigationIcon("heroicon-s-cog"),
 		filament.NewPage("billing").NavigationGroup("Settings").NavigationSort(-2),
 		filament.NewPage("reports").NavigationLabel("All reports").NavigationIcon(filament.HeroiconChartBar).NavigationSort(2),
@@ -272,8 +272,8 @@ func TestPagesSortGroupAndHideTheirNavigationItemsAndSendTheirHeadings(t *testin
 
 func TestAPanelRedirectsToItsFirstNavigationItemOrItsFirstPage(t *testing.T) {
 	client := newClient(t,
-		filament.NewPanel("staff").Pages(filament.NewPage("audit").RegisterNavigation(false), filament.NewPage("reports")),
-		filament.NewPanel("hidden").Pages(filament.NewPage("audit").RegisterNavigation(false)),
+		filament.NewPanel("staff").GuestAccess().Pages(filament.NewPage("audit").RegisterNavigation(false), filament.NewPage("reports")),
+		filament.NewPanel("hidden").GuestAccess().Pages(filament.NewPage("audit").RegisterNavigation(false)),
 	)
 
 	client.WithoutRedirects().Get("/staff").AssertRedirect("/staff/reports")
@@ -282,8 +282,8 @@ func TestAPanelRedirectsToItsFirstNavigationItemOrItsFirstPage(t *testing.T) {
 
 func TestTwoPanelsWithTheSameIDStopTheApp(t *testing.T) {
 	for name, panels := range map[string][]laravel.Package{
-		"with pages":    {filament.NewPanel("admin"), filament.NewPanel("admin").Path("staff")},
-		"without pages": {filament.NewPanel("admin").Pages(), filament.NewPanel("admin").Path("staff").Pages()},
+		"with pages":    {filament.NewPanel("admin").GuestAccess(), filament.NewPanel("admin").GuestAccess().Path("staff")},
+		"without pages": {filament.NewPanel("admin").GuestAccess().Pages(), filament.NewPanel("admin").GuestAccess().Path("staff").Pages()},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := laravel.New(laravel.Options{Config: laraveltest.Config(), Env: config.NewEnv(nil), Packages: panels})
@@ -296,7 +296,7 @@ func TestTwoPanelsWithTheSameIDStopTheApp(t *testing.T) {
 }
 
 func TestRegisteredNavigationGroupsComeFirstWithTheirIcons(t *testing.T) {
-	client := newClient(t, filament.NewPanel("admin").
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().
 		NavigationGroups(filament.NewNavigationGroup("Settings").Icon(filament.HeroiconOutlinedCog6Tooth)).
 		NavigationGroups(filament.NewNavigationGroup("Content")).
 		Pages(
@@ -321,7 +321,7 @@ func TestRegisteredNavigationGroupsComeFirstWithTheirIcons(t *testing.T) {
 
 func TestNavigationSettingsResolvePerRequestAndRespectGroupOverrides(t *testing.T) {
 	top := func(ctx *filament.Context) (bool, error) { return ctx.Request().URL.Query().Has("top"), nil }
-	client := newClient(t, filament.NewPanel("admin").
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().
 		TopNavigation(true).TopNavigation(top).
 		SidebarCollapsibleOnDesktop(top).SidebarCollapsibleOnDesktop(false).
 		CollapsibleNavigationGroups(func(ctx *filament.Context) (bool, error) { return ctx.Request().URL.Query().Has("groups"), nil }).
@@ -362,7 +362,7 @@ func TestNavigationCallbackErrorsOnlyFailPagesThatRenderThoseSettings(t *testing
 	fail := func(*filament.Context) (bool, error) { return false, failure }
 	client := newClient(t,
 		loginPanel("staff").CanAccessPanel(true).TopNavigation(fail),
-		filament.NewPanel("admin").TopNavigation(fail).
+		filament.NewPanel("admin").GuestAccess().TopNavigation(fail).
 			SidebarCollapsibleOnDesktop(fail).SidebarFullyCollapsibleOnDesktop(fail).
 			CollapsibleNavigationGroups(fail).
 			NavigationGroups(filament.NewNavigationGroup("Shop").Collapsed(fail).WithoutCollapsible()).
@@ -380,7 +380,7 @@ func TestNavigationCallbackErrorsOnlyFailPagesThatRenderThoseSettings(t *testing
 }
 
 func TestANewPanelHasADashboard(t *testing.T) {
-	client := newClient(t, filament.NewPanel("admin"))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess())
 
 	client.Get("/admin/dashboard").
 		AssertOK().
@@ -418,7 +418,7 @@ func TestAPanelPreservesPageQueryInputsForMethodRecordResolution(t *testing.T) {
 		query, err := ctx.Request().Query[routedPageQuery]()
 		return &routedRecord{ID: query.Record}, err
 	})
-	client := newClient(t, filament.NewPanel("admin").Path("staff").Pages(filament.NewPage("edit").Content([]filament.Component{
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Path("staff").Pages(filament.NewPage("edit").Content([]filament.Component{
 		forms.NewForm("form").Subject(subject).Schema([]filament.Component{
 			forms.NewTextInput("title"),
 			schemas.NewText(func(ctx *filament.Context) (string, error) {
@@ -448,7 +448,7 @@ func TestAPanelRunsItsMiddlewareOnEveryRoute(t *testing.T) {
 		return next(r)
 	})
 
-	client := newClient(t, filament.NewPanel("admin").
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().
 		Middleware(requireKey).
 		Pages(filament.NewPage("edit").Content([]filament.Component{forms.NewForm("form").Schema([]filament.Component{forms.NewSelect("status").Live(true)})})))
 
@@ -494,7 +494,7 @@ func TestAPanelReplacesOnlyItsBaseGroupAndRetainsAdditionsAndNativeProtections(t
 		inertia.Middleware{},
 		trace("base"),
 	}
-	panel := filament.NewPanel("staff").
+	panel := filament.NewPanel("staff").GuestAccess().
 		Middleware(trace("first"), requirePass).
 		MiddlewareGroup(web.Stack{denyHost}).
 		MiddlewareGroup(group).
@@ -518,9 +518,9 @@ func TestAPanelReplacesOnlyItsBaseGroupAndRetainsAdditionsAndNativeProtections(t
 	group[0] = denyHost
 	client := laraveltest.New(t, laravel.Options{
 		Packages: []laravel.Package{
-			filament.NewPanel("admin"),
+			filament.NewPanel("admin").GuestAccess(),
 			panel,
-			filament.NewPanel("bare").MiddlewareGroup(nil).Middleware(trace("bare")),
+			filament.NewPanel("bare").GuestAccess().MiddlewareGroup(nil).Middleware(trace("bare")),
 		},
 		Middleware: func(stack *laravel.Middleware, _ *config.Config) {
 			stack.Global.Append(trace("global"))
@@ -557,7 +557,7 @@ func TestAPanelReplacesOnlyItsBaseGroupAndRetainsAdditionsAndNativeProtections(t
 
 func TestPagesGetTheirErrorNotificationsByStatusCodeOutsideDebugMode(t *testing.T) {
 	panels := []laravel.Package{
-		filament.NewPanel("admin").
+		filament.NewPanel("admin").GuestAccess().
 			RegisterErrorNotification("An error occurred", func(*filament.Context) (string, error) { return "Please try again.", nil }).
 			RegisterErrorNotificationFor(404, "Record not found", "It may have been deleted.").
 			HiddenErrorNotification(403).
@@ -567,7 +567,7 @@ func TestPagesGetTheirErrorNotificationsByStatusCodeOutsideDebugMode(t *testing.
 				filament.NewPage("reports").RegisterErrorNotificationFor(404, "Report missing", "").DisabledErrorNotification(403),
 				filament.NewPage("audit").ErrorNotifications(false),
 			),
-		filament.NewPanel("office").ErrorNotifications(false),
+		filament.NewPanel("office").GuestAccess().ErrorNotifications(false),
 	}
 	client := laraveltest.New(t, laravel.Options{
 		Packages: panels,
@@ -591,6 +591,6 @@ func TestPagesGetTheirErrorNotificationsByStatusCodeOutsideDebugMode(t *testing.
 	client.Get("/admin/audit").AssertJSONMissingPath("props.page.errorNotifications")
 	client.Get("/office/dashboard").AssertJSONMissingPath("props.page.errorNotifications")
 
-	newClient(t, filament.NewPanel("admin")).WithHeader("X-Inertia", "true").
+	newClient(t, filament.NewPanel("admin").GuestAccess()).WithHeader("X-Inertia", "true").
 		Get("/admin/dashboard").AssertJSONMissingPath("props.page.errorNotifications")
 }

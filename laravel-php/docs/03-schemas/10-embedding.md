@@ -32,7 +32,7 @@ class ProjectResource extends Resource
 
 ## Registering a custom schema
 
-Use `embeddableSchemas()` to make a named schema available through the panel's middleware. **On a public panel, guests can access custom schemas.** This example accepts `GET /admin/_schemas/directory?team=north`:
+Use `embeddableSchemas()` to make a named schema available through the panel's middleware. **With `guestAccess()`, guests can access custom schemas.** This example accepts `GET /admin/_schemas/directory?team=north`:
 
 ```php
 use Filament\Panel;
@@ -41,6 +41,7 @@ use Filament\Schemas\Components\Text;
 use Illuminate\Http\Request;
 
 Panel::make('admin')
+    ->canAccessPanel(true)
     ->embeddableSchemas([
         Schema::make('directory')
             ->inputs(['team' => ['required', 'in:north,south']])

@@ -225,6 +225,7 @@ fn page(teams: Resource<Team, Editor>, names: &[&str]) -> Application {
         .map(|name| teams.action(name).unwrap())
         .collect::<Vec<_>>();
     app(Panel::new("admin")
+        .guest_access(true)
         .resources([teams.pages([("view", Page::route("/{record}").content(actions))])]))
 }
 
@@ -356,7 +357,7 @@ async fn standalone_actions_use_the_saved_owner_and_recheck_child_membership() {
         assert_eq!(Task::query().count().await?, 0);
         Ok(())
     }));
-    let app = app(Panel::new("admin").pages([Page::new("direct").content([run])]));
+    let app = app(Panel::new("admin").guest_access(true).pages([Page::new("direct").content([run])]));
     app.scope(seed).await.unwrap();
     app.post("/admin/direct")
         .acting_as(&editor())
@@ -406,7 +407,7 @@ async fn standalone_actions_view_the_owner_and_change_only_authorized_links() {
     let view = ViewAction::new()
         .record(|_| async { Team::find_or_fail(1).await })
         .schema([TextInput::new(Team::name)]);
-    let app = app(Panel::new("admin").pages([Page::new("direct").content((run, view))]));
+    let app = app(Panel::new("admin").guest_access(true).pages([Page::new("direct").content((run, view))]));
     app.scope(async || {
         seed().await?;
         let send = async |request: Value| {
@@ -451,7 +452,7 @@ async fn relationship_actions_accept_a_query_row_or_an_explicit_owner_without_a_
         .relationship(Team::members, User::name)
         .authorize_option_using(can_attach)
         .record(|_| async { Team::find_or_fail(1).await });
-    let app = app(Panel::new("admin").pages([Page::new("plain").content((table, detach))]));
+    let app = app(Panel::new("admin").guest_access(true).pages([Page::new("plain").content((table, detach))]));
     app.scope(async || {
         seed().await?;
         let post = async |request: Value| {
@@ -496,7 +497,7 @@ async fn a_row_edit_resolves_its_query_as_the_table_owner_even_when_locking_the_
         .record_action("edit");
     let schema = Schema::new([table])
         .subject(Subject::of::<Team>().resolve_using(|_| async { Team::find_or_fail(1).await }));
-    let app = app(Panel::new("admin").pages([Page::new("tasks").content(schema)]));
+    let app = app(Panel::new("admin").guest_access(true).pages([Page::new("tasks").content(schema)]));
     app.scope(async || {
         seed().await?;
         db::table("tasks")
@@ -577,14 +578,16 @@ async fn extension_hosts_reject_matching_inline_actions_instead_of_running_them_
         })
         .pages_from_extension([("index", ListRecords::route("/"))]);
     for panel in [
-        Panel::new("admin").resources([page]),
+        Panel::new("admin").guest_access(true).resources([page]),
         Panel::new("admin")
+            .guest_access(true)
             .resources([Arc::clone(&table)])
             .pages([Page::new("list").content([list])]),
         Panel::new("admin")
+            .guest_access(true)
             .resources([table])
             .pages([Page::new("named").content([named])]),
-        Panel::new("admin").resources([index]),
+        Panel::new("admin").guest_access(true).resources([index]),
     ] {
         let error = app(panel)
             .boot()
@@ -632,7 +635,7 @@ fn teams_with_inline_actions() -> Resource<Team, Editor> {
 
 #[laravel::test]
 async fn resource_pages_and_tables_supply_inline_action_defaults_without_registration() {
-    let panel = Panel::new("admin").resources([teams_with_inline_actions()]);
+    let panel = Panel::new("admin").guest_access(true).resources([teams_with_inline_actions()]);
     let app = common::without_test_transaction([panel])
         .with_env("DATABASE_URL", "sqlite::memory:")
         .with_auth(|auth, _| {
@@ -733,7 +736,7 @@ async fn view_dialog_footer_links_to_the_authorized_edit_page_from_a_table_row()
                 }),
             ),
         ]);
-    let app = app(Panel::new("admin").resources([teams]));
+    let app = app(Panel::new("admin").guest_access(true).resources([teams]));
     app.scope(async || {
         seed().await?;
         let mut open = common::call(
@@ -777,7 +780,7 @@ async fn the_default_row_action_uses_the_query_table_scope() {
         .columns([TextColumn::new(Team::name)])
         .record_actions([EditAction::<Team>::new().schema([TextInput::new(Team::name)])])
         .record_action("edit");
-    let app = app(Panel::new("admin").pages([Page::new("plain").content([table])]));
+    let app = app(Panel::new("admin").guest_access(true).pages([Page::new("plain").content([table])]));
     app.scope(async || {
         seed().await?;
         let post = async |path: &str, request: Value| {
@@ -830,7 +833,7 @@ async fn actions_added_to_a_resource_table_inherit_its_form_policy_and_custom_cr
         .header_actions([CreateAction::<Team>::new()])
         .record_actions([EditAction::<Team>::new()]);
     let page = Page::new("plain").content([table]);
-    let app = app(Panel::new("admin").resources([teams]).pages([page]));
+    let app = app(Panel::new("admin").guest_access(true).resources([teams]).pages([page]));
     app.scope(async || {
         seed().await?;
         for permitted in [true, false] {
@@ -884,7 +887,7 @@ async fn callback_schemas_and_slots_apply_the_resource_form_and_recheck_access_o
         .authorize_create_using(|_: &Editor| ALLOWED.load(Ordering::Relaxed))
         .form([TextInput::new(Team::name)])
         .pages([("tools", Page::route("/tools").content([tools]))]);
-    let app = app(Panel::new("admin").resources([teams]));
+    let app = app(Panel::new("admin").guest_access(true).resources([teams]));
     app.scope(async || {
         let post = async |key: &str, method: &str, arguments: Value| {
             app.post("/admin/teams/tools")
@@ -923,7 +926,7 @@ async fn a_dynamic_child_action_creates_through_the_parent_its_nested_page_verif
     let tasks = Resource::<Task, Editor>::new(Task::query)
         .parent_resource(teams.as_parent().relationship(Team::tasks))
         .pages([("tools", Page::route("/tools").content([tools]))]);
-    let app = app(Panel::new("admin").resources([teams]).resources([tasks]));
+    let app = app(Panel::new("admin").guest_access(true).resources([teams]).resources([tasks]));
     app.scope(async || {
         seed().await?;
         let form = common::call("form", "submit", json!({}), json!({"title":"Orphan"}));
@@ -964,7 +967,7 @@ async fn a_header_delete_redirects_only_for_the_current_record_unless_overridden
             ("view", view),
             ("edit", EditRecord::route("/{record}/edit")),
         ]);
-    let app = app(Panel::new("admin").resources([teams]));
+    let app = app(Panel::new("admin").guest_access(true).resources([teams]));
     app.scope(async || {
         seed().await?;
         let page = app
@@ -1022,7 +1025,7 @@ async fn only_page_header_modals_reload_the_current_list_after_saving() {
                 .record_actions([EditAction::<Team>::new()])
         })
         .pages([("index", index)]);
-    let app = app(Panel::new("admin").resources([teams, archived]));
+    let app = app(Panel::new("admin").guest_access(true).resources([teams, archived]));
     app.scope(async || {
         seed().await?;
         let url = "/admin/teams?filter=a%20b&page=2";
@@ -1088,6 +1091,7 @@ async fn shared_relationship_actions_resolve_translations_for_each_request() {
         teams.action("detach").unwrap(),
     ]);
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .middleware(set_locale)
         .resources([teams.pages([("view", view)])]));
     app.scope(async || {
@@ -1264,7 +1268,7 @@ async fn only_a_fixed_gray_link_trigger_defaults_the_submit_button_to_primary() 
             .color(|_: Context| async { Ok(Color::Gray) }),
     ];
     let view = Page::route("/{record}").content(buttons);
-    let app = app(Panel::new("admin").resources([teams.pages([("view", view)])]));
+    let app = app(Panel::new("admin").guest_access(true).resources([teams.pages([("view", view)])]));
     app.scope(async || {
         seed().await?;
         app.get(PAGE)
@@ -1322,7 +1326,7 @@ async fn direct_calls_and_the_api_reject_ineligible_keys_and_preserve_existing_l
     let teams = teams().api(true).actions([&attach]);
     let button = teams.action("attach").unwrap();
     let teams = Arc::new(teams.pages([("view", Page::route("/{record}").content([button]))]));
-    let app = app(Panel::new("admin").resources([Arc::clone(&teams)]));
+    let app = app(Panel::new("admin").guest_access(true).resources([Arc::clone(&teams)]));
     app.scope(async || {
         seed().await?;
         let case = fixture();
@@ -1375,7 +1379,7 @@ async fn the_api_and_direct_calls_attach_each_role_only_to_the_selected_teams_li
         .schema([picker, Select::from_attribute(MembershipAttribute::Role)])
         .api(true);
     let teams = Arc::new(teams().api(true).actions([&attach, &direct]));
-    let app = app(Panel::new("admin").resources([Arc::clone(&teams)]));
+    let app = app(Panel::new("admin").guest_access(true).resources([Arc::clone(&teams)]));
     app.scope(async || {
         seed().await?;
         let pivot = &fixture()["pivot"];
@@ -1431,6 +1435,7 @@ async fn a_forged_hidden_or_disabled_role_cannot_silently_create_a_link() {
         let view = Page::route("/{record}").content([teams.action("attach").unwrap()]);
         let teams = Arc::new(teams.pages([("view", view)]));
         let app = app(Panel::new("admin")
+            .guest_access(true)
             .middleware(set_locale)
             .resources([Arc::clone(&teams)]));
         app.scope(async || {
@@ -1533,7 +1538,7 @@ async fn an_attach_rechecks_access_before_custom_writes_and_keeps_helper_fields_
         teams.action("custom").unwrap(),
     ]);
     let teams = Arc::new(teams.pages([("view", view)]));
-    let app = app(Panel::new("admin").resources([Arc::clone(&teams)]));
+    let app = app(Panel::new("admin").guest_access(true).resources([Arc::clone(&teams)]));
     app.scope(async || {
         seed().await?;
         let pivot = &fixture()["pivot"];
@@ -1624,7 +1629,7 @@ async fn reported_feedback_survives_after_hooks_and_api_projection_without_rejec
         teams.action("linked").unwrap(),
     ];
     let teams = Arc::new(teams.pages([("view", Page::route("/{record}").content(buttons))]));
-    let app = app(Panel::new("admin").resources([Arc::clone(&teams)]));
+    let app = app(Panel::new("admin").guest_access(true).resources([Arc::clone(&teams)]));
     app.scope(async || {
         seed().await?;
         let data = Map::from_iter([("recordId".to_owned(), json!(["4"]))]);
@@ -1819,7 +1824,7 @@ async fn an_unsupported_pivot_filter_cannot_create_an_out_of_scope_link() {
         .relationship(Team::non_readers, User::name)
         .authorize_option_using(can_attach);
     let teams = teams().actions([&attach]);
-    let app = app(Panel::new("admin"));
+    let app = app(Panel::new("admin").guest_access(true));
     app.scope(async || {
         seed().await?;
         let input = Map::from_iter([("recordId".to_owned(), json!("4"))]);
@@ -1883,7 +1888,7 @@ async fn an_association_veto_rolls_back_the_move_and_dissociation_preserves_the_
         .relationship(Team::tasks, Task::title)
         .authorize_option_using(|_, task| async move { Ok(task.title == "Move") });
     let view = Page::route("/{record}").content((associate, dissociate));
-    let app = app(Panel::new("admin").resources([teams().pages([("view", view)])]));
+    let app = app(Panel::new("admin").guest_access(true).resources([teams().pages([("view", view)])]));
     app.scope(async || {
         seed().await?;
         db::table("tasks")
@@ -2010,7 +2015,7 @@ async fn record_select_restrictions_apply_and_only_parent_editors_link_records()
             .api(true)
             .actions([&attach, &detach]),
     );
-    let panel = Panel::new("admin").resources([Arc::clone(&teams)]);
+    let panel = Panel::new("admin").guest_access(true).resources([Arc::clone(&teams)]);
     let app = app(panel.clone());
     app.scope(async || {
         seed().await?;

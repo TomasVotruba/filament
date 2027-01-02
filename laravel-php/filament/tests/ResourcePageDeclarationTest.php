@@ -84,7 +84,7 @@ it('links only accessible index pages and translates the list breadcrumb on each
         'history' => Page::route('/{record}/history')->title('Activity'),
         'summary' => Page::route('/summary')->breadcrumbs([]),
     ]);
-    Panel::make('admin')->resources([$resource])->register();
+    Panel::make('admin')->guestAccess()->resources([$resource])->register();
 
     $this->get('/admin/project-categories/11/history?restricted=1', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.breadcrumbs', [['label' => 'Collections'], ['label' => 'Activity']]);
@@ -103,7 +103,7 @@ it('omits the link to a create index for a guest', function (): void {
         'index' => CreateRecord::route('/')->content(['Create']),
         'summary' => Page::route('/summary'),
     ]);
-    Panel::make('admin')->resources([$resource])->register();
+    Panel::make('admin')->guestAccess()->resources([$resource])->register();
 
     $this->get('/admin/project-categories/summary', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.breadcrumbs.0', ['label' => 'Project Categories']);
@@ -119,7 +119,7 @@ it('creates and edits through page forms without registering shared actions or s
             'create' => CreateRecord::route('/new'),
             'edit' => EditRecord::route('/{record}/edit'),
         ]);
-    Panel::make('admin')->resources([$resource])->register();
+    Panel::make('admin')->guestAccess()->resources([$resource])->register();
 
     $create = '/admin/project-categories/new';
     $edit = '/admin/project-categories/1/edit';
@@ -150,7 +150,7 @@ it('refreshes the current list after a header create unless the action overrides
             CreateAction::make('custom')->successRedirectUrl('/archive'),
             CreateAction::make('stay')->successRedirectUrl(null),
         ])]);
-    Panel::make('admin')->resources([$resource])->register();
+    Panel::make('admin')->guestAccess()->resources([$resource])->register();
     $url = '/admin/project-categories?filter=active';
 
     foreach (['create' => url($url), 'custom' => '/archive', 'stay' => null] as $name => $redirect) {
@@ -166,7 +166,7 @@ it('does not bypass an incompatible registered form action', function (string $n
     $resource = Resource::make(ProjectCategory::class)->actions([Action::make($name)])
         ->pages([$name => $class::route($name === 'edit' ? '/{record}/edit' : '/new')]);
 
-    expect(fn () => Panel::make('admin')->resources([$resource])->register())->toThrow(LogicException::class, "registered [{$name}] action");
+    expect(fn () => Panel::make('admin')->guestAccess()->resources([$resource])->register())->toThrow(LogicException::class, "registered [{$name}] action");
 })->with([['create', CreateRecord::class], ['edit', EditRecord::class]]);
 
 it('rejects a record sub-navigation page that is not a record page at registration', function (string $name): void {
@@ -178,9 +178,9 @@ it('rejects a record sub-navigation page that is not a record page at registrati
             return ['index' => ListRecords::route('/')->content(['Categories']), 'view' => ViewRecord::route('/{record}'), 'edit' => EditRecord::route('/{record}/edit')];
         }
     };
-    Panel::make('valid')->resources([(clone $resource)->recordSubNavigation(['view', 'edit'])])->register();
+    Panel::make('valid')->guestAccess()->resources([(clone $resource)->recordSubNavigation(['view', 'edit'])])->register();
 
-    expect(fn () => Panel::make('admin')->resources([$resource->recordSubNavigation(['view', $name])])->register())->toThrow(LogicException::class, "Record sub-navigation page [{$name}] on resource [project-categories] must be a record page.");
+    expect(fn () => Panel::make('admin')->guestAccess()->resources([$resource->recordSubNavigation(['view', $name])])->register())->toThrow(LogicException::class, "Record sub-navigation page [{$name}] on resource [project-categories] must be a record page.");
 })->with(['index', 'missing']);
 
 it('links resource actions to other pages without replacing explicit destinations or custom registered actions', function (): void {
@@ -198,7 +198,7 @@ it('links resource actions to other pages without replacing explicit destination
             ViewAction::make(), CreateAction::make()->url('/custom'), DeleteAction::make()->successRedirectUrl('/archive'),
         ]),
     ]);
-    Panel::make('admin')->resources([$resource])->register();
+    Panel::make('admin')->guestAccess()->resources([$resource])->register();
 
     $this->get('/admin/project-categories', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.headerActions.0.props.url', url('/admin/project-categories/new'))
@@ -224,7 +224,7 @@ it('does not offer links to inaccessible resource pages', function (): void {
         'create' => CreateRecord::route('/new')->authorizeAccess(Response::deny()),
         'edit' => EditRecord::route('/{record}/edit')->authorizeAccess(Response::deny()),
     ]);
-    Panel::make('admin')->resources([$resource])->register();
+    Panel::make('admin')->guestAccess()->resources([$resource])->register();
 
     $this->get('/admin/project-categories/1', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.headerActions.0.hidden', true)
@@ -291,7 +291,7 @@ it('varies one schema function between the create, edit and view pages and dialo
         $pages += ['create' => CreateRecord::route('/new'), 'edit' => EditRecord::route('/{record}/edit'), 'view' => ViewRecord::route('/{record}')];
     }
 
-    Panel::make('admin')->resources([$projects->table($table)->pages($pages)])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects->table($table)->pages($pages)])->register();
 
     foreach ($case['operations'] as $operation) {
         if (! $dialogs) {

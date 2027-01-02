@@ -23,7 +23,7 @@ function registerFilteredSales(?Closure $configure = null): void
             Stat::make('Region', static fn (Context $context): string => $context->getPageFilters()['region'] ?? 'all'),
         ]);
 
-    Panel::make('admin')->pages([$configure?->__invoke($page) ?? $page])->register();
+    Panel::make('admin')->guestAccess()->pages([$configure?->__invoke($page) ?? $page])->register();
 }
 
 it('shows the default filters, marks the stats that read them and refreshes them with the applied values', function (): void {
@@ -113,7 +113,7 @@ it('refreshes a keyed parent for page filters its children read', function (): v
 });
 
 it('gives chart callbacks a validated choice and filters form, and refreshes the plot with them', function (): void {
-    Panel::make('admin')->pages([Page::make('sales')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('sales')->content([
         Chart::make('bar')->heading('Orders')
             ->filters(['week' => 'Last week', 'month' => 'Last month'])->filter('week')
             ->filtersForm([TextInput::make('limit')->integer()->required()->default(3)])
@@ -146,7 +146,7 @@ it('gives chart callbacks a validated choice and filters form, and refreshes the
 });
 
 it('shows defaults that fail validation without applying them, so later reads still work', function (): void {
-    Panel::make('admin')->pages([Page::make('sales')
+    Panel::make('admin')->guestAccess()->pages([Page::make('sales')
         ->filtersForm([Select::make('region')->options(['north' => 'North'])->required()])
         ->content([
             Stat::make('Region', static fn (Context $context): string => $context->getPageFilters()['region'] ?? 'all'),
@@ -210,7 +210,7 @@ it('shows, hides and builds components from page filters', function (): void {
 });
 
 it('lets a component read page filters on a page without a filters form', function (): void {
-    Panel::make('admin')->pages([Page::make('sales')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('sales')->content([
         Text::make(static fn (Context $context): string => 'Filters: ' . count($context->getPageFilters())),
     ])])->register();
 

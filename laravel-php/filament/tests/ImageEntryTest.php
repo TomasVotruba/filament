@@ -96,7 +96,7 @@ it('limits the images it resolves and counts the rest with a tooltip that sees e
 
 it("only signs private files in form state that the server filled at the entry's own path", function (): void {
     $this->private->put('offices/paris.jpg', 'jpg');
-    Panel::make('admin')->pages([Page::make('offices')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('offices')->content([
         Form::make('office')
             ->fillUsing(static fn (): array => ['photo' => 'offices/london.jpg', 'notes' => 'offices/paris.jpg'])
             ->schema(Schema::make()->fromState()->components([

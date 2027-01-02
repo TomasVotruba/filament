@@ -65,7 +65,7 @@ func TestAPanelThatCantWorkStopsTheAppWithEveryProblem(t *testing.T) {
 		}),
 	})
 
-	err := startupError(filament.NewPanel("admin").Pages(settings))
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(settings))
 
 	want := wantStartupError(
 		`panel "admin", page "settings", form "settings", field "owner": it must configure remote Options and GetOptionLabelsUsing together; the label callback validates chosen values`,
@@ -89,7 +89,7 @@ func TestAPanelThatCantWorkStopsTheAppWithEveryProblem(t *testing.T) {
 }
 
 func TestAFieldCantHoldTheStateOfAnother(t *testing.T) {
-	err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("settings").Content([]filament.Component{
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("settings").Content([]filament.Component{
 		forms.NewForm("settings").Schema([]filament.Component{
 			forms.NewTextInput("address"),
 			schemas.NewSection("Address").Key("billing").StatePath("address").Schema([]filament.Component{forms.NewTextInput("city")}),
@@ -111,7 +111,7 @@ func TestAFieldCantHoldTheStateOfAnother(t *testing.T) {
 }
 
 func TestASelectsProblemsAreListedInOrder(t *testing.T) {
-	err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("settings").Content([]filament.Component{
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("settings").Content([]filament.Component{
 		forms.NewForm("settings").Schema([]filament.Component{
 			forms.NewSelect("tags").Multiple(true).Default("news").PartiallyRenderComponentsAfterStateUpdated([]string{"country"}).Searchable(true).Options(search),
 		}),
@@ -128,7 +128,7 @@ func TestASelectsProblemsAreListedInOrder(t *testing.T) {
 }
 
 func TestAComponentWithMethodsNeedsAKeyThatAddressesOnlyIt(t *testing.T) {
-	err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("settings").Content([]filament.Component{
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("settings").Content([]filament.Component{
 		newGreeter(""),
 		// Outside the form, `city` doesn't clash with the form's city.
 		newGreeter("city"),
@@ -161,7 +161,7 @@ func TestAProblemThatRepeatsIsListedOnce(t *testing.T) {
 		return filament.NewPage("settings").Content([]filament.Component{form(), form()})
 	}
 
-	err := startupError(filament.NewPanel("admin").Pages(settings(), settings(), settings()))
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(settings(), settings(), settings()))
 
 	want := wantStartupError(
 		`panel "admin", page "settings", form "settings", field "owner": it must configure remote Options and GetOptionLabelsUsing together; the label callback validates chosen values`,
@@ -175,7 +175,7 @@ func TestAProblemThatRepeatsIsListedOnce(t *testing.T) {
 }
 
 func TestAPanelThatCanWorkStartsTheApp(t *testing.T) {
-	panel := filament.NewPanel("admin").Pages(
+	panel := filament.NewPanel("admin").GuestAccess().Pages(
 		filament.NewPage("settings").Content([]filament.Component{
 			forms.NewForm("settings").Schema([]filament.Component{
 				forms.NewSelect("owner").Searchable(true).Options(search).GetOptionLabelsUsing(resolveOptions),
@@ -225,7 +225,7 @@ func TestPartialRenderTargetsInsideDynamicItemsAreDeferredWithoutRunningCallback
 		{"schema", "rows.stable.cells.0.name", forms.NewRepeater("rows").DefaultItems(0).Schema([]filament.Component{dynamic("cells")})},
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
-			panel := filament.NewPanel("admin").Pages(filament.NewPage("settings").Content([]filament.Component{
+			panel := filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("settings").Content([]filament.Component{
 				forms.NewForm("settings").Schema([]filament.Component{
 					forms.NewTextInput("trigger").Live(true).PartiallyRenderComponentsAfterStateUpdated([]string{scenario.target}),
 					scenario.repeater,
@@ -241,7 +241,7 @@ func TestPartialRenderTargetsInsideDynamicItemsAreDeferredWithoutRunningCallback
 func TestDynamicItemsDoNotAllowPartialRenderTargetsOutsideTheirScope(t *testing.T) {
 	for _, target := range []string{"rows.stable.cells_extra.0.name", "rows.stable.extra.cells.0.name", "other.stable.cells.0.name"} {
 		t.Run(target, func(t *testing.T) {
-			panel := filament.NewPanel("admin").Pages(filament.NewPage("settings").Content([]filament.Component{
+			panel := filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("settings").Content([]filament.Component{
 				forms.NewForm("settings").Schema([]filament.Component{
 					forms.NewTextInput("trigger").Live(true).PartiallyRenderComponentsAfterStateUpdated([]string{target}),
 					forms.NewRepeater("rows").DefaultItems(0).Simple(forms.NewRepeater("cells").DefaultItems(0).Schema(func(*filament.Context) ([]filament.Component, error) {
@@ -268,7 +268,7 @@ func (valueCard) Node() filament.Node {
 }
 
 func TestAComponentBaseThatIsntAPointerStopsTheApp(t *testing.T) {
-	err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("settings").Content([]filament.Component{valueCard{}})))
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("settings").Content([]filament.Component{valueCard{}})))
 
 	if err == nil || !strings.Contains(err.Error(), `a "value-card" component embeds ComponentBase but isn't a pointer, so its settings would be lost; pass a *filament_test.valueCard`) {
 		t.Fatalf("got the error: %v", err)
@@ -279,7 +279,7 @@ func TestSimpleCollectionsWithRecordIdentityStopTheApp(t *testing.T) {
 	field := &tags{}
 	field.FieldBase = filament.NewFieldBase(field, "tags", "notes")
 
-	err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("settings").Content([]filament.Component{
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("settings").Content([]filament.Component{
 		forms.NewForm("settings").Schema([]filament.Component{
 			forms.NewRepeater("emails").DefaultItems(0).Simple(forms.NewTextInput("email")).RecordIdentity(true),
 			field.Relationship[persistedArticle, persistedNote]("Notes"),
@@ -321,7 +321,7 @@ func (b *banner) Validate() error {
 }
 
 func TestACustomComponentsProblemsStopTheAppOrFailTheRequestThatResolvesIt(t *testing.T) {
-	err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("settings").Content([]filament.Component{
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("settings").Content([]filament.Component{
 		newBanner(""),
 		newBanner("").Key("keyed"),
 		newBanner("info"),

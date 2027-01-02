@@ -189,7 +189,7 @@ async fn hooks_read_a_map_and_the_submit_handler_reads_the_submitted_list() {
 async fn a_button_given_false_fails_at_startup() {
     let page = Page::new("settings")
         .content([Form::new("form").schema([KeyValue::new("meta").delete_action(false)])]);
-    let error = common::configure([Panel::new("admin").pages([page])])
+    let error = common::configure([Panel::new("admin").guest_access(true).pages([page])])
         .create()
         .boot()
         .await

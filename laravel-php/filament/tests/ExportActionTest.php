@@ -184,7 +184,7 @@ beforeEach(function (): void {
             ->filters([SelectFilter::make('status')->options(['sent' => 'Shipped', 'draft' => 'Draft'])])->paginated([1]));
     $this->register = function (bool $clear = true, array $middleware = [], ?string $list = null): void {
         $this->orders->actions([$this->action, ExportBulkAction::make()->exporter(OrderExporter::class)->fileDisk('reports')]);
-        Panel::make('staff')->middleware($middleware)->databaseNotifications()->resources([$this->orders])->pages([
+        Panel::make('staff')->guestAccess()->middleware($middleware)->databaseNotifications()->resources([$this->orders])->pages([
             Page::make('reports')->content([$this->orders->getTableForList($list)->deselectAllRecordsWhenFiltered($clear)->toolbarActions([$this->orders->getAction('export'), $this->orders->getAction('exportSelected')])]),
         ])->register();
         Route::getRoutes()->refreshNameLookups();
@@ -204,7 +204,7 @@ it('exports the inferred model without a table or resource and checks access aga
         };
     });
     $this->action->modifyQueryUsing(static fn (Builder $query): Builder => $query->where('status', 'sent'));
-    Panel::make('staff')->databaseNotifications()->pages([Page::make('reports')->content([$this->action])])->register();
+    Panel::make('staff')->guestAccess()->databaseNotifications()->pages([Page::make('reports')->content([$this->action])])->register();
     Route::getRoutes()->refreshNameLookups();
     $this->requestBody['component'] = 'export';
     $this->postJson('/staff/reports', $this->requestBody)->assertNotFound();
@@ -233,7 +233,7 @@ it('exports the inferred model without a table or resource and checks access aga
 
 it('binds export receipts and private links to the requester, page, component, query and model', function (): void {
     $this->action->maxRows(4)->columnMapping(false);
-    Panel::make('staff')->databaseNotifications()->pages([
+    Panel::make('staff')->guestAccess()->databaseNotifications()->pages([
         Page::make('reports')->content([$this->action, ActionGroup::make('more')->actions([$this->action])]),
         Page::make('other')->content([$this->action]),
     ])->register();
@@ -286,7 +286,7 @@ it('refuses to publish a mounted export if its model or authorization changes be
         $this->requestBody['table'] = ['component' => 'orders'];
     }
 
-    Panel::make('staff')->databaseNotifications()->pages([Page::make('reports')->content([$component])])->register();
+    Panel::make('staff')->guestAccess()->databaseNotifications()->pages([Page::make('reports')->content([$component])])->register();
     Route::getRoutes()->refreshNameLookups();
     $this->requestBody['arguments']['request']['state'] = ['format' => 'csv'];
     $response = $this->postJson('/staff/reports', $this->requestBody)->assertOk()->assertJsonPath('result.outcome', 'accepted');
@@ -314,7 +314,7 @@ it('scopes the explicit exporter model to the requesting tenant before and after
         $matches[] = (clone $query)->orderBy('id')->pluck('id')->all();
         $query->orWhereRaw('1 = 1');
     });
-    Panel::make('staff')->tenant(Organization::class, slugAttribute: 'slug')->scopeModelToTenant(Order::class)
+    Panel::make('staff')->canAccessPanel(true)->tenant(Organization::class, slugAttribute: 'slug')->scopeModelToTenant(Order::class)
         ->databaseNotifications()->pages([Page::make('reports')->content([$this->action])])->register();
     Route::getRoutes()->refreshNameLookups();
     $url = $this->get("/staff/{$tenant}/reports", ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
@@ -349,7 +349,7 @@ it('keeps the resource scope, permissions and readable attributes when mounted o
     $this->orders->modifyQueryUsing(static fn (Builder $query): Builder => $query->where('status', 'sent'))
         ->attributes([ResourceAttribute::make('number'), ResourceAttribute::make('notes')->readable(false)])
         ->actions([$this->action->columnMapping(false)]);
-    Panel::make('staff')->databaseNotifications()->resources([$this->orders])
+    Panel::make('staff')->guestAccess()->databaseNotifications()->resources([$this->orders])
         ->pages([Page::make('reports')->content([$this->orders->getAction('export')])])->register();
     Route::getRoutes()->refreshNameLookups();
     unset($this->requestBody['table']);
@@ -363,7 +363,7 @@ it('keeps the resource scope, permissions and readable attributes when mounted o
 it('uses a resource table’s filters, policy and attribute limits without registering the action', function (): void {
     $this->orders->attributes([ResourceAttribute::make('number'), ResourceAttribute::make('status'), ResourceAttribute::make('notes')->readable(false)]);
     $table = $this->orders->getTable()->toolbarActions([$this->action]);
-    Panel::make('staff')->databaseNotifications()->resources([$this->orders])->pages([Page::make('reports')->content([$table])])->register();
+    Panel::make('staff')->guestAccess()->databaseNotifications()->resources([$this->orders])->pages([Page::make('reports')->content([$table])])->register();
     Route::getRoutes()->refreshNameLookups();
     $this->postJson('/staff/reports', ['component' => 'orders.toolbarActions.export', 'method' => 'prepareSurface', 'table' => $this->cases['table'], 'arguments' => ['surface' => 'modal']])
         ->assertOk()->assertSee('Order status')->assertDontSee('columnMap.notes');
@@ -384,7 +384,7 @@ it('exports only the selected rows of a filtered query table without a resource'
     $table = Table::make()->key('orders')->query(Order::query()->where('status', 'sent'))
         ->columns([TextColumn::make('number')->searchable()])
         ->toolbarActions([ExportBulkAction::make()->exporter(OrderExporter::class)->fileDisk('reports')->columnMapping(false)]);
-    Panel::make('staff')->databaseNotifications()->pages([Page::make('reports')->content([$table])])->register();
+    Panel::make('staff')->guestAccess()->databaseNotifications()->pages([Page::make('reports')->content([$table])])->register();
     Route::getRoutes()->refreshNameLookups();
     $selection = $this->postJson('/staff/reports', ['component' => 'orders', 'method' => 'getRecords', 'arguments' => ['search' => 'A-', 'selectAll' => true]])
         ->assertOk()->assertJsonPath('result.recordSelection.count', 1)->json('result.recordSelection.token');
@@ -694,7 +694,7 @@ it('uses the mounted action query and file configuration and rechecks it on down
         ->fileName('mounted');
     $page = ResourcePage::route($record === null ? '/reports' : '/{record}/reports');
     $this->orders->pages(['reports' => $page->content([$this->orders->getTable()->toolbarActions([$mounted])])]);
-    Panel::make('staff')->databaseNotifications()->resources([$this->orders])->register();
+    Panel::make('staff')->guestAccess()->databaseNotifications()->resources([$this->orders])->register();
     Route::getRoutes()->refreshNameLookups();
     $url = $record === null ? '/staff/orders/reports' : '/staff/orders/4/reports';
     $this->postJson($url . '?region=north&order=4', $this->requestBody)->assertOk()->assertJsonPath('result.outcome', 'accepted');

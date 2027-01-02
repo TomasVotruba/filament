@@ -30,7 +30,7 @@ it('resolves a grouped catalogue beside the builder and its labels and lazy sche
             Block::make('image')->hidden($get('prefix') === 'About '),
             Block::make('secret')->authorize(false),
         ]);
-    Panel::make('admin')->pages([Page::make('edit')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([
         Form::make('form')->schema([TextInput::make('prefix')->default('About '), $body])
             ->fillUsing(static fn (): array => ['body' => ['first' => ['type' => 'heading', 'data' => ['title' => 'us']]]]),
     ])])->register();
@@ -58,7 +58,7 @@ it('does not let a `cloneable()` expression override the maximum for a block typ
         Block::make('heading')->maxItems(1),
         Block::make('paragraph'),
     ]);
-    Panel::make('admin')->pages([Page::make('edit')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([
         Form::make('form')->schema([$body])->fillUsing(static fn (): array => ['body' => [
             ['type' => 'heading', 'data' => []], ['type' => 'paragraph', 'data' => []],
         ]]),
@@ -72,7 +72,7 @@ it('does not let a `cloneable()` expression override the maximum for a block typ
 });
 
 it('checks the selected block again for additions and submissions and preserves policy denials', function (): void {
-    Panel::make('admin')->pages([Page::make('edit')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([
         Form::make('form')->schema([Builder::make('body')->blocks([
             Block::make('heading')->schema([TextInput::make('title')->default('New')])->maxItems(1),
             Block::make('secret')->authorize(static fn (): Response => Response::denyAsNotFound()),
@@ -93,7 +93,7 @@ it('checks the selected block again for additions and submissions and preserves 
 });
 
 it('edits only the selected preview and rejects invalid data and stale identities', function (): void {
-    Panel::make('admin')->pages([Page::make('edit')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([
         Form::make('form')->schema([Builder::make('body')->blockPreviews(areInteractive: true)->blocks([
             Block::make('heading')->preview('heading')->dense(static fn (array $state): bool => $state['title'] === 'Two')->schema([
                 TextInput::make('title')->required()->live()
@@ -129,7 +129,7 @@ it('edits only the selected preview and rejects invalid data and stale identitie
 });
 
 it('opens an empty block schema when inserting between existing previews', function (): void {
-    Panel::make('admin')->pages([Page::make('edit')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([
         Form::make('form')->schema([Builder::make('body')->blockPreviews()->blocks([
             Block::make('heading')->schema(static fn (Get $get, array $state): array => [
                 TextInput::make('title')->default($get('title') ?? $state['title'] ?? $get('../../../prefix')),
@@ -148,7 +148,7 @@ it('adds extra actions in the current block and lets later actions replace the s
     $body = Builder::make('body')->blocks([Block::make('heading'), Block::make('paragraph')])
         ->extraItemActions([Action::make('inspect'), static fn (): Action => Action::make('copy')])
         ->extraItemActions(static fn (Get $get): array => $get('type') === 'heading' ? [Action::make('inspect')->label('Inspect heading')] : []);
-    Panel::make('admin')->pages([Page::make('edit')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([
         Form::make('form')->schema([$body])->fillUsing(static fn (): array => ['body' => [
             ['type' => 'heading', 'data' => []], ['type' => 'paragraph', 'data' => []],
         ]]),

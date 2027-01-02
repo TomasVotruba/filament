@@ -106,7 +106,7 @@ func TestIndependentRelatedActionsRequireASelectedChildEvenOnASelfLinkedPage(t *
 			"index": filament.NewListRecords("/"),
 			"edit":  filament.NewEditRecord("/{record}/edit").HeaderActions(implicit, selected),
 		})
-	client := newClient(t, filament.NewPanel("admin").Resources(members)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(members)).ActingAs(&projectUser{ID: 1})
 	if err := model.Create(client.Context(), member); err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestIndependentRelatedActionsRequireASelectedChildEvenOnASelfLinkedPage(t *
 }
 
 func TestIndependentRelatedCreatesOnlyLinkTheRecordInsertedByUsing(t *testing.T) {
-	client := newClient(t, filament.NewPanel("admin")).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess()).ActingAs(&projectUser{ID: 1})
 	ctx := client.Context()
 	team := &linkTeam{ID: 7}
 	if err := model.Create(ctx, team); err != nil {
@@ -238,7 +238,7 @@ func TestTableRowsOverrideExplicitRecordsOnIndependentAndRegisteredActions(t *te
 	table := tables.NewTable().Query[project](model.Query[project]().WhereEq("active", true)).Columns(tables.NewTextColumn("name")).RecordActions(
 		edit.Record[project](other), actions.NewEditAction().Key("local").Record[project](other).Schema(schema),
 	)
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(
 		filament.NewPage("edit").Content(filament.NewSchema(table)),
 	)).ActingAs(&projectUser{ID: 7})
 	for _, record := range []*project{{ID: 1, Name: "Selected", Active: true}, other} {
@@ -276,7 +276,7 @@ func TestIndependentPageFormsReuseNoRegistryAndLinkToOtherPages(t *testing.T) {
 		"edit": filament.NewEditRecord("/{record}/edit").HeaderActions(actions.NewViewAction(), actions.NewCreateAction().URL("/custom"),
 			actions.NewDeleteAction().SuccessRedirectURL("/archive")),
 	})
-	client := newClient(t, filament.NewPanel("app").Resources(projects)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 1})
 	const index = "/app/projects"
 	const create = index + "/new"
 	page := client.Get(index).AssertOK()
@@ -328,7 +328,7 @@ func TestIndependentActionsOnlyLinkToAccessibleResourcePages(t *testing.T) {
 			"edit":   filament.NewEditRecord("/{record}/edit").AuthorizeAccess(access),
 			"view":   filament.NewViewRecord("/{record}").AuthorizeAccess(access),
 		})
-	client := newClient(t, filament.NewPanel("app").Resources(projects)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 1})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Atlas"}); err != nil {
 		t.Fatal(err)
 	}
@@ -355,7 +355,7 @@ func TestIndependentListPageHeaderModalsReloadTheCurrentListOnlyAfterSaving(t *t
 			"index": filament.NewListRecords("/").HeaderActions(create, actions.NewEditAction().Record[project](record),
 				actions.NewCreateAction().Key("stay").WithoutSuccessRedirectURL(), actions.NewCreateAction().Key("custom").SuccessRedirectURL("/done")),
 		})
-	client := newClient(t, filament.NewPanel("app").Resources(projects)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 1})
 	const path = "/app/projects?tab=active&search=New%20York"
 	page := client.Get(path).AssertOK()
 	current := page.Request.Root() + path
@@ -407,7 +407,7 @@ func TestIndependentActionsKeepExplicitRecordsAndRedirectOnlyForThePageHeaderRec
 			Content(filament.NewSchema(actions.NewDeleteAction(), actions.NewEditAction().Record[project](other).
 				Schema(filament.NewSchema(forms.NewTextInput("name"))).GetForm())),
 	})
-	client := newClient(t, filament.NewPanel("app").Resources(projects)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 1})
 	for _, record := range []*project{{ID: 1, Name: "Page"}, other} {
 		if err := model.Create(client.Context(), record); err != nil {
 			t.Fatal(err)

@@ -327,6 +327,7 @@ class Panel
 
         $slugs = $this->validateAuth();
         $this->validateProfile($slugs);
+        $this->validateAccess();
         $this->validateTenantPages($slugs);
         $this->validateTenantMenu();
         $this->validateUserMenu();

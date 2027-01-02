@@ -216,7 +216,7 @@ func TestModalTableSelectReusesResourceTablesReadOnlyAndReplacesOneChoice(t *tes
 		GetOptionLabelFromRecordUsing(func(_ *filament.Context, record *choiceUser) (string, error) { return record.Email, nil }).
 		TableConfiguration(users.GetTable())
 	page := filament.NewPage("edit").Content(filament.NewSchema(forms.NewForm("form").Persistence(choicePolicy()).Schema(filament.NewSchema(author))))
-	client := newClient(t, filament.NewPanel("admin").Resources(users).Pages(page)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(users).Pages(page)).ActingAs(&projectUser{ID: 1})
 	cases.seed(t, client)
 	read := func(arguments map[string]any) *webtest.Response {
 		return client.PostJSON(methodsURL, call("form.author_id", "getRecords", arguments, map[string]any{"author_id": "1"}))
@@ -253,7 +253,7 @@ func TestModalTableSelectUsesOrdinaryOptionsAndRestrictsDraftsToTheirOwnEnabledF
 	locale := web.MiddlewareFunc(func(request *web.Request, next web.Next) *web.Response {
 		return next(request.WithContext(lang.WithLocale(request.Context(), "ar")))
 	})
-	client := newClient(t, filament.NewPanel("admin").Middleware(locale).Pages(filament.NewPage("edit").Content(filament.NewSchema(form)))).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Middleware(locale).Pages(filament.NewPage("edit").Content(filament.NewSchema(form)))).ActingAs(&projectUser{ID: 1})
 	client.Get(editPage).AssertOK().AssertProp("page.schema.0.schema.0.props.selectAction.label", "تحديد").
 		AssertPropMissing("page.schema.0.schema.0.props.selectAction.trigger").AssertProp("page.schema.0.schema.1.props.selectAction.trigger", "button").
 		AssertProp("page.schema.0.schema.0.props.modal.submitActionLabel", "تحديد").AssertPropMissing("page.schema.0.schema.2.props.selectAction")
@@ -549,7 +549,7 @@ func optionValues(response *webtest.Response) []string {
 
 func TestRelationshipSelectCreatesFillsReplacesAndClearsOnlyAuthorizedLinks(t *testing.T) {
 	cases, author, tags := relationshipSelects(t)
-	client := newClient(t, filament.NewPanel("admin").Pages(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(
 		filament.NewPage("create").Content([]filament.Component{forms.NewForm("form").Persistence(choicePolicy()).Schema([]filament.Component{author, tags})}),
 		filament.NewPage("edit").Content([]filament.Component{choiceEdit(author, tags)}),
 	))
@@ -794,7 +794,7 @@ func TestRelationshipSelectBatchesLabelsWithoutExposingDeniedOrFilteredRecords(t
 		if strings.Contains(query.SQL, "choice_tags") {
 			queries++
 		}
-	}, filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{
+	}, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{
 		forms.NewForm("form").Subject(filament.NewSubject[choicePost]()).Schema([]filament.Component{tags.Preload(false).Default([]string{"1", "2", "3", "4", "5"})}),
 	})))
 	cases.seed(t, client)

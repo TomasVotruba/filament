@@ -436,8 +436,8 @@ it('honors Laravel policies outside a resource', function (): void {
 
 it('binds standalone writes and related lookups to the current tenant', function (): void {
     $tenancy = json_decode(file_get_contents(__DIR__ . '/../../../conformance/tenancy.json'), true, flags: JSON_THROW_ON_ERROR);
-    Panel::make('staff')->tenant(Organization::class)->scopeModelToTenant(Product::class)->scopeModelToTenant(Category::class)->register();
-    Panel::make('shared')->tenant(Organization::class)->register();
+    Panel::make('staff')->canAccessPanel(true)->tenant(Organization::class)->scopeModelToTenant(Product::class)->scopeModelToTenant(Category::class)->register();
+    Panel::make('shared')->canAccessPanel(true)->tenant(Organization::class)->register();
     $request = request();
     $route = new Route('GET', 'staff', [])->defaults('filamentPanel', 'staff')->bind($request);
     $request->setRouteResolver(static fn (): Route => $route);

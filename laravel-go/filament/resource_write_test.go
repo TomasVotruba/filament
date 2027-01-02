@@ -200,7 +200,7 @@ func sendWrite(t *testing.T, client *laraveltest.Client, user *projectUser, test
 }
 
 func TestResourceAPIWritesRunRegisteredActionsWithAttributeAccessAndRules(t *testing.T) {
-	panel := filament.NewPanel("staff").Resources(writeProjects(filament.NewAPI().Create(true).Update(true).UpdateOnly("name", "budget").Delete(true).RecordOnly("name")))
+	panel := filament.NewPanel("staff").GuestAccess().Resources(writeProjects(filament.NewAPI().Create(true).Update(true).UpdateOnly("name", "budget").Delete(true).RecordOnly("name")))
 	client := newClient(t, panel)
 	facts, err := panel.Inspect().Facts(client.Context())
 	if err != nil {
@@ -221,7 +221,7 @@ func TestResourceAPIWritesRunRegisteredActionsWithAttributeAccessAndRules(t *tes
 }
 
 func TestResourceToolWritesRunTheSameRegisteredActionsWithoutAPIWriteRoutes(t *testing.T) {
-	client := newClient(t, filament.NewPanel("staff").Resources(writeProjects(filament.NewAPI().Delete(true).UpdateOnly("name", "budget").RecordOnly("name"))))
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(writeProjects(filament.NewAPI().Delete(true).UpdateOnly("name", "budget").RecordOnly("name"))))
 	if status := client.ActingAs(&projectUser{ID: 1}).Do(writeRequest("POST", "/api/staff/projects", `{"data":{"type":"projects","attributes":{"name":"Atlas"}}}`)).Status; status < 400 {
 		t.Fatalf("got %d, want no create route", status)
 	}
@@ -281,7 +281,7 @@ func (routedProject) RouteKeyName() string { return "name" }
 func TestResourceAPIWritesReloadSavedRecordsByPrimaryKeyInsteadOfRouteKey(t *testing.T) {
 	projects := filament.NewResource[routedProject]().Slug("projects").Attributes([]filament.HasAttribute{writeAttribute("name")}).
 		Actions(actions.NewCreateAction(), actions.NewEditAction()).API(filament.NewAPI().Create(true).Update(true))
-	client := newClient(t, filament.NewPanel("staff").Resources(projects)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 1})
 	other := &project{Name: "Other"}
 	if err := model.Create(client.Context(), other); err != nil {
 		t.Fatal(err)
@@ -311,7 +311,7 @@ func TestResourceAPIWritesAuthorizeTheLockedRecordBeforeCheckingStaleReads(t *te
 
 			return record.Name, nil
 		}).Actions(edit).API(filament.NewAPI().Update(true))
-	client := newClient(t, filament.NewPanel("staff").Resources(projects)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 1})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Current"}); err != nil {
 		t.Fatal(err)
 	}
@@ -322,15 +322,15 @@ func TestResourceAPIWritesAuthorizeTheLockedRecordBeforeCheckingStaleReads(t *te
 
 func TestResourceAPIWritesRequireSeparateOptInsAndRegisteredBuiltInActions(t *testing.T) {
 	projects := filament.NewResource[project]().Attributes([]filament.ResourceAttribute{filament.NewAttribute("name"), filament.NewAttribute("status")})
-	if err := startupError(filament.NewPanel("invalid").Resources(projects.API(filament.NewAPI().Update(true)))); err == nil || !strings.Contains(err.Error(), "API writes") {
+	if err := startupError(filament.NewPanel("invalid").GuestAccess().Resources(projects.API(filament.NewAPI().Update(true)))); err == nil || !strings.Contains(err.Error(), "API writes") {
 		t.Fatalf("got %v, want an error for the missing edit action", err)
 	}
 	projects.Actions(actions.NewCreateAction(), actions.NewEditAction(), actions.NewDeleteAction())
-	reads := filament.NewPanel("reads").Resources(projects.API(filament.NewAPI()))
+	reads := filament.NewPanel("reads").GuestAccess().Resources(projects.API(filament.NewAPI()))
 	locale := web.MiddlewareFunc(func(request *web.Request, next web.Next) *web.Response {
 		return next(request.WithContext(lang.WithLocale(request.Context(), "ar")))
 	})
-	staff := filament.NewPanel("staff").APIMiddleware(locale).Resources(projects.API(func(api *filament.API) {
+	staff := filament.NewPanel("staff").GuestAccess().APIMiddleware(locale).Resources(projects.API(func(api *filament.API) {
 		api.Create(true).CreateOnly("name").Delete(true).Delete(false)
 	}))
 	projects.API(filament.NewAPI().Update(true).Delete(true))
@@ -360,7 +360,7 @@ func TestResourceAPIWritesRejectMalformedDocumentsAndDistinguishUnconfirmedResul
 		return invalid
 	})).
 		API(filament.NewAPI().Create(true).CreateOnly().WithoutCreateOnly().Update(true).UpdateOnly().Delete(true))
-	client := newClient(t, filament.NewPanel("staff").Resources(projects)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 1})
 	const path = "/api/staff/projects"
 	for _, test := range []struct {
 		method, body string
@@ -445,7 +445,7 @@ func TestResourceAPIWritesRecoverRetryableCreatesAndDeletesWithoutRepeatingHooks
 			return record.Name, nil
 		}).
 		API(filament.NewAPI().Create(true).Delete(true))
-	panel := filament.NewPanel("staff").Resources(projects)
+	panel := filament.NewPanel("staff").GuestAccess().Resources(projects)
 	client := newClient(t, panel).ActingAs(&projectUser{ID: 1})
 	facts, err := panel.Inspect().Facts(client.Context())
 	if err != nil {
@@ -483,7 +483,7 @@ func TestResourceAPIWritesRecoverRetryableCreatesAndDeletesWithoutRepeatingHooks
 	client.AssertDatabaseHas("projects", db.Values{"name": "Unreadable"})
 
 	// Reboot with the same database and guards but no new retryable writes.
-	current := filament.NewPanel("staff").Resources(filament.NewResource[project]().Attributes([]filament.HasAttribute{writeAttribute("name")}).
+	current := filament.NewPanel("staff").GuestAccess().Resources(filament.NewResource[project]().Attributes([]filament.HasAttribute{writeAttribute("name")}).
 		Actions(create.Retryable(false), remove.Retryable(false)).API(filament.NewAPI().Create(true).Delete(true)))
 	restarted := newClient(t, current).WithContext(db.From(client.Context()).Context).ActingAs(&projectUser{ID: 1})
 	facts, err = current.Inspect().Facts(restarted.Context())
@@ -531,7 +531,7 @@ func TestResourceAPIWritesOnlySettleConfirmedRetryableDeleteFailures(t *testing.
 		return nil
 	})
 	projects := filament.NewResource[project]().Attributes([]filament.HasAttribute{writeAttribute("name")}).Actions(remove).API(filament.NewAPI().Delete(true))
-	client := newClient(t, filament.NewPanel("staff").Resources(projects)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 1})
 	const path = "/api/staff/projects"
 	for _, test := range []struct{ id, message, outcome string }{
 		{"refused", deleteActionExample(t).Failure, "failure"},
@@ -577,7 +577,7 @@ func TestResourceAPIWritesDistinguishBuiltInConstraintRefusalsFromHookErrors(t *
 		Actions(remove).API(filament.NewAPI().Delete(true))
 	notes := filament.NewResource[persistedNote]().Slug("notes").Attributes([]filament.ResourceAttribute{filament.NewAttribute("article_id"), filament.NewAttribute("body")}).
 		Actions(create).API(filament.NewAPI().Create(true))
-	client := newClient(t, filament.NewPanel("staff").Resources(articles, notes)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(articles, notes)).ActingAs(&projectUser{ID: 1})
 	for _, id := range []int64{1, 2} {
 		if err := model.Create(client.Context(), &persistedArticle{ID: id}); err != nil {
 			t.Fatal(err)
@@ -668,8 +668,8 @@ func TestResourceToolNamesMustBeUniqueAndNamedListsMustBeToolNames(t *testing.T)
 	orders := writeProjects(filament.NewAPI().Enabled(false).Lists("create")).Slug("orders").Lists(lists)
 	unnamed := writeProjects(filament.NewAPI().Enabled(false).Lists("open orders")).Slug("orders").Lists(lists)
 	client := newClient(t,
-		filament.NewPanel("staff").Resources(orders, writeProjects(filament.NewAPI().Enabled(false)).Slug("orders_list")),
-		filament.NewPanel("sales").Resources(unnamed),
+		filament.NewPanel("staff").GuestAccess().Resources(orders, writeProjects(filament.NewAPI().Enabled(false)).Slug("orders_list")),
+		filament.NewPanel("sales").GuestAccess().Resources(unnamed),
 	)
 	ctx := auth.WithUser(client.Context(), &projectUser{ID: 1})
 	// The list `create` on `orders` and the create tool on `orders_list` are both `orders_list_create`.
@@ -713,7 +713,7 @@ func TestResourceToolsReachTheProviderAsNonStrictToolsWithTheirOwnSchema(t *test
 	}))
 	defer server.Close()
 	t.Setenv("OPENAI_URL", server.URL)
-	client := newClient(t, filament.NewPanel("staff").Resources(writeProjects(filament.NewAPI().Enabled(false))))
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(writeProjects(filament.NewAPI().Enabled(false))))
 	if err := db.Table("projects").Insert(client.Context(), db.Values{"id": 1, "organization_id": 0, "active": true, "name": "Atlas", "status": "open", "budget": 13}); err != nil {
 		t.Fatal(err)
 	}

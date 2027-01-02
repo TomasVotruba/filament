@@ -91,7 +91,7 @@ func TestTableHeaderAndFooterRejectFieldsBoundToTheSurroundingForm(t *testing.T)
 		Header(filament.NewSchema(tables.NewToolbar(forms.NewTextInput("note"))))
 	form := forms.NewForm("edit").Schema(filament.NewSchema(table))
 	page := filament.NewPage("edit").Content(filament.NewSchema(form))
-	if err := startupError(filament.NewPanel("admin").Pages(page)); err == nil || !strings.Contains(err.Error(), "cannot contain fields bound to the surrounding form") {
+	if err := startupError(filament.NewPanel("admin").GuestAccess().Pages(page)); err == nil || !strings.Contains(err.Error(), "cannot contain fields bound to the surrounding form") {
 		t.Fatalf("got %v, want a startup error for a field in the header", err)
 	}
 	table.WithoutHeader().Footer(func(*filament.Context) ([]filament.Component, error) {
@@ -183,7 +183,7 @@ func TestTableHeaderOnlyEnablesSelectionForResolvedBulkActions(t *testing.T) {
 	})
 	footer := filament.NewSchema(tables.NewToolbar(tables.NewSelectionIndicator(), bulk))
 	page := filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable().Footer(footer), projects.GetTable().Key("other")))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 1})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Oak"}); err != nil {
 		t.Fatal(err)
 	}

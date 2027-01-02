@@ -44,7 +44,7 @@ it('builds a color column from an attribute and reads enum colors, lists and the
         ['id' => 1, 'name' => 'Bug', 'color' => '#ef4444', 'palette' => json_encode(['#ef4444', ' ', 'oklch(70% 0.1 200)'])],
         ['id' => 2, 'name' => 'Idea', 'color' => 'oklch(70% 0.1 200)', 'palette' => json_encode([])],
     ]);
-    Panel::make('admin')->pages([Page::make('labels')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('labels')->content([
         Table::make()->key('labels')->query(Label::query())->columns([
             TextColumn::make('name'),
             ColorColumn::fromAttribute(LabelAttribute::Color)

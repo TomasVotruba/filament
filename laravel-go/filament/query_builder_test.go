@@ -25,7 +25,7 @@ func TestQueryBuilderInfersReadableStringsWithoutOptionsAndDistinguishesBlankFro
 		filament.NewAttribute("subtitle"), filament.NewAttribute("id"), filament.NewAttribute("owner").Readable(false),
 		filament.NewAttribute("title").Options([][2]string{{"guide", "Guide"}}),
 	}).List(filament.NewRecordList().Filters([]filament.ListFilter{filters.NewQueryBuilder()})).API(true)
-	client := newClient(t, filament.NewPanel("admin").Resources(articles)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(articles)).ActingAs(&projectUser{ID: 1})
 	for index, subtitle := range []any{nil, "", "0", "Save 20%!_", "Save 20abc", "İstanbul"} {
 		if err := db.Table("persisted_articles").Insert(client.Context(), db.Values{
 			"id": index + 1, "subtitle": subtitle, "title": "guide", "owner": "admin",
@@ -114,7 +114,7 @@ func TestQueryBuilderChecksBothTheFinalListAndTheAttachedCaseBeforeOfferingOrApp
 	})).API(filament.NewAPI().Only("name").DefaultList(filament.NewRecordList().Filters([]filament.ListFilter{
 		filters.NewQueryBuilder(), filters.NewQueryBuilder().Key("active"), filters.NewFilter("rules"),
 	})))
-	client := newClient(t, filament.NewPanel("admin").OpenAPI(true).Resources(projects)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().OpenAPI(true).Resources(projects)).ActingAs(&projectUser{ID: 1})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Oak", Status: "open"}); err != nil {
 		t.Fatal(err)
 	}
@@ -234,7 +234,7 @@ func TestQueryBuilderExcludesResourceOptionsEvenWithAPlainColumn(t *testing.T) {
 		filament.NewAttribute("name"), queryBuilderAttribute("status").Attribute(),
 	}).Table(tables.NewTable().Columns(tables.NewTextColumn("name"), tables.NewTextColumn("status")).
 		Filters([]filament.ListFilter{filters.NewQueryBuilder()}))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable()))))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable()))))
 	const constraints = "page.schema.0.props.filters.0.props.constraints"
 	client.Get(editPage).AssertOK().AssertPropCount(constraints, 1).AssertProp(constraints+".0.name", "name")
 }

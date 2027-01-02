@@ -36,7 +36,7 @@ Serve the panel over HTTPS or localhost so Inertia can encrypt its browser histo
 
 After sign-in, Filament returns the user to the requested page or redirects them to the panel's path. If you remove all panel pages, register a route at that path that returns an Inertia page or an Inertia location response for a full-page visit.
 
-If your application requires a custom sign-in flow, keep using your [application's middleware](overview#protecting-a-panel) instead of enabling `Login()`. The built-in page doesn't run your application's login handler.
+If your application requires a custom sign-in flow, keep using your [application's middleware](overview#adding-middleware) with `CanAccessPanel()` instead of enabling `Login()`. The built-in page doesn't run your application's login handler.
 
 ## Checking panel access without a login page
 

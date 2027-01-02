@@ -63,7 +63,7 @@ func TestCreateActionValidatesAndSavesFromTheResourceHeader(t *testing.T) {
 		t.Fatal(err)
 	}
 	projects.Pages(map[string]*filament.Page{"index": filament.NewListRecords("/").Content(filament.NewSchema()).HeaderActions(button)})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	const path = "/admin/projects"
 	const key = "headerActions.create"
 	client.Get(path).AssertOK().AssertProp("page.headerActions.0.props.label", example.Label).
@@ -123,7 +123,7 @@ func TestCreateActionInheritsLateResourceSettingsAndDoesNotInviteRetryAfterSavin
 	}
 	tools := actions.NewActionGroup("tools").Actions(filament.NewSchema(button.Icon(filament.HeroiconPencil)))
 	projects.Pages(map[string]*filament.Page{"index": filament.NewResourcePage("/").HeaderActions(tools)})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	const path = "/admin/projects"
 	client.Get(path).AssertOK().AssertProp("page.headerActions.0.schema.0.props.label", "New initiative").
 		AssertProp("page.headerActions.0.schema.0.props.icon", filament.HeroiconPencil).
@@ -210,7 +210,7 @@ func TestRetryableCreateActionRecoversAModalSubmissionWithoutWritingTheProjectTw
 		button.GetForm()
 	}()
 	projects.Pages(map[string]*filament.Page{"index": filament.NewListRecords("/").Content(filament.NewSchema()).HeaderActions(button)})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	const path = "/admin/projects"
 	const key = "headerActions.create"
 	client.Get(path).AssertOK().AssertProp("page.headerActions.0.props.retryable", true)
@@ -245,7 +245,7 @@ func TestCreateActionFillsTheMountedFormFromItsOpeningOwner(t *testing.T) {
 	page := filament.NewPage("new").Content(filament.NewSchema(forms.NewForm("settings").Schema(filament.NewSchema(
 		forms.NewTextInput("title"), bound, computed,
 	))))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 7})
 	arguments := map[string]any{"surface": "modal", "mount": map[string]any{"suffix": "!"}}
 	state := map[string]any{"title": "Draft"}
 	client.PostJSON("/admin/new", call("settings.create", "prepareSurface", arguments, state)).AssertOK().
@@ -274,7 +274,7 @@ func TestCreateActionSharesItsFormWithAPageAndResetsToTheOpeningDefaults(t *test
 		t.Fatal(err)
 	}
 	page := filament.NewPage("new").Content(filament.NewSchema(button.GetForm()))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 7})
 	const path = "/admin/new"
 	client.Get(path).AssertOK().AssertProp("page.schema.0.props.state.name", "New")
 	request := call("create", "submit", map[string]any{"another": true}, map[string]any{"name": "First", "secret": "password"})
@@ -304,7 +304,7 @@ func TestCreateActionPreservesListedFieldsAndRepeaterRowsOnTheServer(t *testing.
 		t.Fatal(err)
 	}
 	page := filament.NewPage("new").Content(filament.NewSchema(button.GetForm()))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 7})
 	const path = "/admin/new"
 	state := map[string]any{
 		"name": "Atlas", "status": "draft", "members": []string{"a"},
@@ -344,7 +344,7 @@ func TestCreateActionSendsASuccessNotificationBuiltFromTheCreatedRecord(t *testi
 		t.Fatal(err)
 	}
 	page := filament.NewPage("new").Content(filament.NewSchema(button.GetForm()))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 7})
 	client.PostJSON("/admin/new", call("create", "submit", map[string]any{}, map[string]any{"name": "Atlas"})).AssertOK().
 		AssertJSONCount("notifications", 1).AssertJSONPath("notifications.0.title", "Created Atlas").
 		AssertJSONPath("notifications.0.body", "Invite your team next.").AssertJSONPath("notifications.0.status", "success")

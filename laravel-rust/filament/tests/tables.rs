@@ -82,7 +82,7 @@ async fn a_cell_action_named_like_a_record_action_is_reported_at_startup() {
         })
         .record_actions([Action::new("edit")]);
     let error =
-        common::configure([Panel::new("admin").pages([Page::new("overview").content([table])])])
+        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("overview").content([table])])])
             .create()
             .boot()
             .await
@@ -166,7 +166,7 @@ async fn table_layout_resolves_nested_custom_cells_without_exposing_row_only_con
                 Record::new("b".to_owned(), [("summary", json!("hidden"))]),
             ])
         });
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([table])])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])]);
     let read = |arguments| {
         app.post(common::PAGE)
             .json(common::call("table", "getRecords", arguments, json!({})))
@@ -220,7 +220,7 @@ async fn replacing_a_table_layout_restores_plain_column_visibility_and_preferenc
         .stacked_on_mobile(true)
         .stacked_on_mobile(false)
         .records(|_, _| async { Ok(vec![Record::new("1".to_owned(), [("name", json!("Oak"))])]) });
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([table])])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])]);
     let page = app.get(common::PAGE).await.assert_ok().assert_inertia();
     let table = page.prop("page.schema.0.props").unwrap();
     assert!(table.get("stackedOnMobile").is_none());
@@ -265,7 +265,7 @@ async fn table_layout_hides_controls_but_keeps_authorized_bindings_and_the_serve
                 })
                 .to_vec())
         });
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([table])])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])]);
     let read = |arguments| {
         app.post(common::PAGE)
             .json(common::call("scores", "getRecords", arguments, json!({})))
@@ -318,7 +318,7 @@ async fn checkbox_columns_require_custom_saves_and_honor_ancestor_and_column_acc
                 )])
             })
     };
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content((
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content((
         table(),
         Section::new("Locked")
             .key("locked")
@@ -387,7 +387,7 @@ async fn checkbox_column_access_uses_the_current_formatted_boolean_not_the_submi
                 [("approved", json!(true))],
             )])
         });
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([table])])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])]);
     let call = |method, arguments| {
         app.post(common::PAGE)
             .json(common::call("table", method, arguments, json!({})))
@@ -430,7 +430,7 @@ async fn checkbox_columns_keep_applied_filters_and_searches_for_the_post_save_pr
                 )])
             }
         });
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([table])])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])]);
     app.post(common::PAGE)
         .json(common::call(
             "table",
@@ -477,7 +477,7 @@ async fn checkbox_column_refresh_failures_do_not_invite_a_second_save() {
                 }
             });
         let app =
-            common::app([Panel::new("admin").pages([Page::new("settings").content([table])])]);
+            common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])]);
         app.post(common::PAGE)
             .json(common::call(
                 "table",
@@ -600,7 +600,7 @@ async fn header_actions_only_validate_filters_on_opt_in_and_never_load_rows() {
             action("refresh").access_table_filters(true),
             action("clear"),
         ]);
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([table])])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])]);
     let call = |name: &str, table: Value| {
         app.post(common::PAGE).json(json!({
             "component": format!("table.headerActions.{name}"), "method": "action", "table": table,
@@ -656,7 +656,7 @@ async fn record_actions_customize_only_new_ungrouped_actions_and_reset_settings_
             .record_action("view")
     };
     let app = common::app([
-        Panel::new("admin").pages([Page::new("settings").content(vec![
+        Panel::new("admin").guest_access(true).pages([Page::new("settings").content(vec![
             table("projects").without_record_url(),
             table("linked").record_action(|_: Context| async { panic!("URL wins") }),
             table("reset")
@@ -824,7 +824,7 @@ async fn record_actions_inherit_disabled_ancestors_on_initial_render_refresh_and
         .key("projects")
         .disabled(true)
         .schema([table]);
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([section])])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([section])])]);
     let page = app.get(common::PAGE).await.assert_ok().assert_inertia();
     let initial = page.prop("page.schema.0.schema.0.props.records.0").unwrap();
     let records = app
@@ -1024,7 +1024,7 @@ async fn record_actions_keep_nested_state_and_refresh_targets_in_the_enclosing_p
         .schema((TextInput::new("name"), table))]);
     let sibling = protected("sibling").schema([TextInput::new("name")]);
     let app =
-        common::app([Panel::new("admin").pages([Page::new("settings").content((form, sibling))])]);
+        common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content((form, sibling))])]);
     let page = app.get(common::PAGE).await.assert_ok().assert_inertia();
     let actions = page
         .prop("page.schema.0.schema.0.schema.1.props.records.0.recordActions")
@@ -1341,7 +1341,7 @@ async fn filter_placements_distinguish_named_controls_from_the_remainder() {
             .columns(2)
             .without_columns(),
     ];
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content(placements)])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content(placements)])]);
     app.get(common::PAGE)
         .await
         .assert_ok()
@@ -1497,6 +1497,7 @@ async fn filter_triggers_start_with_the_default_icon_button_and_skip_unused_call
     };
     let filtered = || table().filters([TextFilter::new("name")]);
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .middleware(common::request_locale)
         .pages([Page::new("settings").content(vec![
             filtered()
@@ -2036,7 +2037,7 @@ async fn a_dynamic_table_empty_state_allows_an_inline_form_only_outside_another_
                 Ok(Form::new("create").schema([TextInput::new("name").default("Oak")]))
             })
     };
-    let app = common::app([Panel::new("admin").pages([
+    let app = common::app([Panel::new("admin").guest_access(true).pages([
         Page::new("projects").content([table()]),
         Page::new("settings").content([Form::new("settings").schema([table()])]),
     ])]);
@@ -2064,7 +2065,7 @@ async fn replacing_the_table_empty_state_skips_the_default_heading_and_the_previ
             .empty_state(Text::new("Old"))
             .empty_state(|_, _: EmptyState| async { Ok(Text::new("Dynamic")) }),
     ];
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content(tables)])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content(tables)])]);
     app.get(common::PAGE)
         .await
         .assert_inertia()
@@ -2091,7 +2092,7 @@ async fn records_receive_the_effective_named_sort_and_only_unmatched_sorts_get_a
             let order = format!("{}:{:?}", options.sort.unwrap(), options.direction);
             Ok(vec![Record::new("7".to_owned(), [("name", order.into())])])
         });
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([table])])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])]);
     let read = |arguments| {
         app.post(common::PAGE)
             .json(common::call("table", "getRecords", arguments, json!({})))
@@ -2216,7 +2217,7 @@ async fn only_final_cell_values_outside_the_safe_integer_range_are_sent_as_text(
                 [("amount", u64::MAX.into())],
             )])
         });
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([table])])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])]);
     app.get(common::PAGE)
         .await
         .assert_inertia()
@@ -2286,7 +2287,7 @@ async fn text_column_callbacks_read_the_row_and_each_description_position_is_rep
                 })
                 .collect::<Vec<_>>())
         });
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([table])])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])]);
     let response = app
         .get(common::PAGE)
         .header("X-Inertia", "true")
@@ -2400,7 +2401,7 @@ async fn icon_columns_show_enum_icons_and_the_check_or_cross_only_for_boolean_va
             }
             Ok(records)
         });
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([table])])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])]);
     let response = app
         .get(common::PAGE)
         .header("X-Inertia", "true")
@@ -2475,7 +2476,7 @@ async fn color_columns_take_an_attributes_label_and_sorting_and_read_enum_colors
             }
             Ok(labels)
         });
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([table])])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])]);
 
     let response = app
         .post(common::PAGE)
@@ -2524,7 +2525,7 @@ async fn a_standalone_table_requires_a_paginator_exactly_when_paginated() {
             .columns([TextColumn::new("name")])
             .records(|_, _| async { Ok(Paginator::new(Vec::new(), 0, 10, 1)) }),
     ];
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content(tables)])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content(tables)])]);
     for key in ["paged", "all"] {
         app.post(common::PAGE)
             .json(common::call(key, "getRecords", json!({}), json!({})))
@@ -2549,7 +2550,7 @@ async fn mounted_tables_use_shared_display_settings_and_hidden_tables_cannot_loa
             .extra_attributes([("data-kind", "recent")])
             .records(|_, _| async { Ok(Vec::new()) }),
     ];
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content(tables)])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content(tables)])]);
     app.get(common::PAGE)
         .await
         .assert_inertia()
@@ -2607,7 +2608,7 @@ async fn column_layout_settings_resolve_once_per_table_without_a_record() {
                 Record::new("b".to_owned(), [("total", json!(6))]),
             ])
         });
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([table])])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])]);
     let response = app
         .post(common::PAGE)
         .json(common::call("table", "getRecords", json!({}), json!({})))
@@ -2643,7 +2644,7 @@ async fn a_columns_layout_lists_the_columns_of_a_group_without_its_heading() {
                 [("number", json!("A-1")), ("total", json!(5))],
             )])
         });
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([table])])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])]);
     let response = app
         .post(common::PAGE)
         .json(common::call("table", "getRecords", json!({}), json!({})))

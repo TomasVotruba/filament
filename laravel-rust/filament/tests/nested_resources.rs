@@ -255,6 +255,7 @@ async fn nested_pages_take_their_parent_from_the_url_and_stay_out_of_navigation(
         ),
     ]);
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([courses])
         .resources([Arc::clone(&lessons)]))
     .await?;
@@ -334,6 +335,7 @@ async fn a_custom_relationship_and_inverse_name_the_parent_parameter() -> larave
         ),
     );
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([courses])
         .resources([Arc::clone(&lessons)]))
     .await?;
@@ -379,6 +381,7 @@ async fn a_many_to_many_nested_resource_follows_the_current_pivot_membership() -
             ("edit", EditRecord::route("/{record}/edit")),
         ]);
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([courses])
         .resources([instructors]))
     .await?;
@@ -451,6 +454,7 @@ async fn writes_cannot_target_or_move_a_record_to_another_parent() -> laravel::R
         &DeleteAction::new(),
     ]);
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([courses])
         .resources([lessons]))
     .await?;
@@ -529,6 +533,7 @@ async fn a_replicated_nested_record_stays_under_its_parent() -> laravel::Result<
         })
         .pages([("index", ListRecords::route("/"))]);
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([courses])
         .resources([lessons]))
     .await?;
@@ -610,6 +615,7 @@ fn registration_rejects_a_reserved_parent_parameter() {
         );
         let error = catch_unwind(AssertUnwindSafe(|| {
             Panel::new("admin")
+                .guest_access(true)
                 .resources([courses])
                 .resources([lessons])
         }))
@@ -629,6 +635,7 @@ fn registration_rejects_a_reserved_parent_parameter() {
             .inverse_relationship("requestId"),
     );
     let panel = Panel::new("admin")
+        .guest_access(true)
         .resources([courses])
         .resources([lessons]);
     assert!(format!("{panel:?}").contains("courses/{request_id}/lessons"));
@@ -637,7 +644,7 @@ fn registration_rejects_a_reserved_parent_parameter() {
 #[laravel::test]
 async fn a_nested_resource_needs_its_parent_on_the_same_panel() {
     let courses = courses();
-    let error = common::configure([Panel::new("studio").resources([lessons(&courses)])])
+    let error = common::configure([Panel::new("studio").guest_access(true).resources([lessons(&courses)])])
         .with_migrations(migrations())
         .with_migrations(receipts())
         .create()
@@ -668,6 +675,7 @@ async fn a_nested_simple_resource_manages_its_records_on_one_page_under_its_pare
         .globally_searchable(true)
         .globally_searchable_attributes([Lesson::title]);
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([courses])
         .resources([lessons]))
     .await?;
@@ -792,6 +800,7 @@ async fn a_related_page_on_a_nested_owner_verifies_the_whole_chain() -> laravel:
         ),
     ]);
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([courses])
         .resources([lessons])
         .resources([exercises]))
@@ -872,6 +881,7 @@ async fn a_parent_record_page_lists_the_nested_records_of_its_own_record() -> la
         ("edit", EditRecord::route("/{record}/edit").content([table])),
     ]);
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([courses])
         .resources([lessons]))
     .await?;
@@ -1046,6 +1056,7 @@ async fn a_nested_data_source_reads_and_writes_under_the_verified_parent() -> la
         .actions([&CreateAction::new()])
         .api(|api: Api<Context>| api.create(true));
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([courses])
         .resources([resource]))
     .await?;
@@ -1155,6 +1166,7 @@ async fn exercise_agent_tools_verify_both_parent_arguments() -> laravel::Result<
         .api(Api::new())
         .table(|table| table.columns([TextColumn::new(Exercise::prompt)]));
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([courses])
         .resources([lessons])
         .resources([exercises]))
@@ -1223,6 +1235,7 @@ async fn the_breadcrumb_links_to_the_parent_relation_page_without_a_list() -> la
     ]);
     let lessons = lessons(&courses).pages([("edit", EditRecord::route("/{record}/edit"))]);
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([courses])
         .resources([lessons]))
     .await?;
@@ -1246,6 +1259,7 @@ async fn the_breadcrumb_prefers_the_parent_page_that_page_names() -> laravel::Re
     let lessons = lessons(&courses)
         .parent_resource(courses.as_parent().relationship(Course::lessons).page(name));
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([courses])
         .resources([lessons]))
     .await?;
@@ -1261,6 +1275,7 @@ async fn the_parent_breadcrumb_uses_the_label_the_parent_has_on_the_panel() -> l
     let courses = courses();
     let lessons = lessons(&courses);
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([courses.breadcrumb("Classes")])
         .resources([lessons]))
     .await?;
@@ -1285,6 +1300,7 @@ async fn a_nested_list_cannot_overlap_a_parent_record_page_that_wins_another_seg
     ]);
     let lessons = lessons(&courses);
     let error = common::configure([Panel::new("admin")
+        .guest_access(true)
         .resources([courses])
         .resources([lessons])])
     .with_migrations(migrations())
@@ -1309,6 +1325,7 @@ async fn a_nested_create_page_coexists_with_a_record_page() -> laravel::Result<(
         ("view", ViewRecord::route("/{record}")),
     ]);
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([courses])
         .resources([lessons]))
     .await?;

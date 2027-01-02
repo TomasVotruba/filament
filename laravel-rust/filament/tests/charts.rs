@@ -150,7 +150,7 @@ async fn replacing_settings_drops_callbacks_and_only_infers_keys_when_needed() {
         .options(json!({}))
         .chart_assistive_content("No sales")
         .poll(Duration::from_secs(1));
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
         eager.clone(),
         eager.without_empty_condition(),
         rich,
@@ -265,7 +265,7 @@ async fn charts_validate_keys_settings_and_empty_state_fields_without_calling_th
     ] {
         let form = Form::new("settings").schema([chart]);
         let error =
-            common::configure([Panel::new("admin").pages([Page::new("settings").content([form])])])
+            common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
                 .create()
                 .boot()
                 .await

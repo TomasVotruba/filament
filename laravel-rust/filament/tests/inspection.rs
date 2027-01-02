@@ -172,6 +172,7 @@ fn staff(rate_limit: u32, rename_api: bool) -> Panel {
     ));
 
     let panel = Panel::new("staff")
+        .guest_access(true)
         .resources([Arc::clone(&projects)])
         .pages([overview])
         .open_api(true);
@@ -292,6 +293,7 @@ async fn page_access_limits_resolved_placements_independently_of_navigation() {
             )]),
     );
     let panel = Panel::new("staff")
+        .guest_access(true)
         .resources([Arc::clone(&projects)])
         .pages([
             Page::new("reports")
@@ -462,6 +464,7 @@ async fn reports_a_bulk_placement_on_its_table_resource_and_different_settings_a
     let overview = Page::new("overview")
         .content((close.for_subject(&projects).unwrap(), projects.get_table()));
     let panel = Panel::new("staff")
+        .guest_access(true)
         .resources([Arc::clone(&projects), catalogue])
         .pages([overview]);
     app(panel.clone())
@@ -546,6 +549,7 @@ async fn reports_a_bulk_delete_that_skips_the_registered_delete_as_unknown() {
         ));
         let overview = Page::new("overview").content([projects.get_table()]);
         let panel = Panel::new("staff")
+            .guest_access(true)
             .resources([Arc::clone(&projects)])
             .pages([overview]);
         app(panel.clone())
@@ -578,6 +582,7 @@ async fn reports_a_custom_query_and_a_schema_built_in_a_callback_as_unknown() {
             .actions([&rename]),
     );
     let panel = Panel::new("staff")
+        .guest_access(true)
         .resources([Arc::clone(&projects)])
         .pages([
             Page::new("overview").content([
@@ -612,7 +617,7 @@ async fn reports_a_custom_query_and_a_schema_built_in_a_callback_as_unknown() {
 
 #[laravel::test]
 async fn lists_the_values_a_data_source_read_may_return_without_resolving_relationships() {
-    let panel = Panel::new("staff").pages([]).resources([
+    let panel = Panel::new("staff").guest_access(true).pages([]).resources([
         Resource::<OwnedProject, User>::new(OwnedProject::query)
             .slug("fixed")
             .relationships([OwnedProject::organization])
@@ -681,6 +686,7 @@ async fn describes_fields_in_layouts_grouped_attributes_and_embedded_placements(
     );
     let widget = Schema::new([rename.for_subject(&projects).unwrap()]).name("widget");
     let panel = Panel::new("staff")
+        .guest_access(true)
         .resources([Arc::clone(&projects)])
         .embeddable_schemas([widget]);
     app(panel.clone())
@@ -750,6 +756,7 @@ async fn keeps_a_page_known_when_only_a_table_empty_state_heading_is_a_callback(
         }),
     );
     let panel = Panel::new("staff")
+        .guest_access(true)
         .resources([Arc::clone(&projects)])
         .pages([Page::new("overview").content([projects.get_table()])]);
     app(panel.clone())

@@ -1286,7 +1286,7 @@ async fn removing_resetting_or_hiding_the_submit_action_skips_its_customization(
         .schema([TextInput::new("name")])
         .submit_action_label("Save profile")
         .submit_action(|_: Action| -> Action { panic!("unused customization") });
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
         form.clone().submit_action(false),
         form.clone()
             .key("reset")
@@ -2178,7 +2178,7 @@ async fn a_transaction_commits_the_action_and_hooks_together_unless_stopped() {
             context.replace_action("summary", json!({}))
         });
     let app =
-        common::configure([Panel::new("admin").pages([Page::new("settings").content([publish])])])
+        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([publish])])])
             .with_migrations(migrations())
             .create();
     let request =
@@ -2270,7 +2270,7 @@ async fn a_modal_action_does_not_report_a_save_when_serialization_rolls_back_its
             Ok(u128::MAX)
         }));
     let app =
-        common::configure([Panel::new("admin").pages([Page::new("settings").content([action])])])
+        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([action])])])
             .with_migrations(migrations())
             .create();
     app.post(METHODS)
@@ -2333,7 +2333,7 @@ async fn action_feedback_waits_for_commit_and_input_errors_roll_back_the_draft_a
         });
     let form = Form::new("form").schema((TextInput::new("title"), publish));
     let app =
-        common::configure([Panel::new("admin").pages([Page::new("settings").content([form])])])
+        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
             .with_migrations(migrations())
             .create();
     let request = |delivery: &str| {
@@ -2410,6 +2410,7 @@ async fn an_enclosing_transaction_withholds_feedback_even_without_an_action_tran
                 context.partial_success("Published. Email not sent.")
             }));
         let app = common::app([Panel::new("admin")
+            .guest_access(true)
             .middleware(enclose_action)
             .pages([Page::new("settings").content([publish])])]);
         for timeout in [false, true] {
@@ -2459,7 +2460,7 @@ async fn a_late_form_error_preserves_terminal_feedback_at_the_executing_depth() 
         .key("tools")
         .surface("edit", Modal::new().schema([form.clone()]));
     let app = common::configure([
-        Panel::new("admin").pages([Page::new("settings").content((form, tools))])
+        Panel::new("admin").guest_access(true).pages([Page::new("settings").content((form, tools))])
     ])
     .with_migrations(migrations())
     .create();
@@ -2542,7 +2543,7 @@ async fn a_failed_after_commit_callback_overrides_success_and_reported_feedback(
             .schema([TextInput::new("title")])
             .action(publish),
     ]);
-    let app = common::configure([Panel::new("admin").pages([page])])
+    let app = common::configure([Panel::new("admin").guest_access(true).pages([page])])
         .with_migrations(migrations())
         .create();
     let unknown = json!({
@@ -3317,7 +3318,7 @@ async fn invalid_actions_and_fixed_surface_schemas_fail_startup() {
             .into(),
     ] {
         let app =
-            common::app([Panel::new("admin").pages([Page::new("settings").content([component])])]);
+            common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([component])])]);
         let _ = app.boot().await.expect_err("invalid configuration");
     }
 }

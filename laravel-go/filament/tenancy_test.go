@@ -318,7 +318,7 @@ func TestTenantResourcesScopeReadsBeforeCountingAndOpeningRecords(t *testing.T) 
 				return fmt.Sprint(keys), err
 			}),
 		}))
-	staff := filament.NewPanel("staff").Tenant[organization]().WithoutTenant().Resources(projects).
+	staff := filament.NewPanel("staff").GuestAccess().Tenant[organization]().WithoutTenant().Resources(projects).
 		Pages(filament.NewPage("projects").Content([]filament.Component{list(projects)}))
 	client := newClient(t, panel, staff).ActingAs(&tenantMember{ID: 7, Memberships: []int64{1, 2}})
 	cases := seedTenants(t, client)
@@ -430,7 +430,7 @@ func TestTenantQueriesBindTheRequestedOwnerWithoutChangingTheCurrentTenant(t *te
 		t.Fatalf("got project %d, %v, want the original tenant's sponsored project 12", project.ID, err)
 	}
 
-	jobPanel := filament.NewPanel("jobs").Tenant[organization]().TenantOwnershipRelationship("Sponsor")
+	jobPanel := filament.NewPanel("jobs").GuestAccess().Tenant[organization]().TenantOwnershipRelationship("Sponsor")
 	query, err := jobPanel.NewQueryForTenant[tenantProject](&organization{ID: 1})
 	if err != nil {
 		t.Fatal(err)
@@ -622,7 +622,7 @@ func TestEagerLoadingKeepsEachParentsProjectsScopedToTheCurrentSponsor(t *testin
 }
 
 func TestTenantQueriesRequireTheConfiguredTenantAndRelationship(t *testing.T) {
-	panel := filament.NewPanel("app").Tenant[organization]()
+	panel := filament.NewPanel("app").GuestAccess().Tenant[organization]()
 	for _, tenant := range []*organization{nil, {}} {
 		if _, err := panel.NewQueryForTenant[tenantProject](tenant); err == nil {
 			t.Fatalf("accepted a tenant without a key: %v", tenant)

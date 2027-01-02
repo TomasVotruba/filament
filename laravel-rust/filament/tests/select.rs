@@ -1219,7 +1219,7 @@ async fn a_paginated_select_batches_chosen_labels_and_queries_once_per_page() {
         });
     let form = Form::new("settings").schema([select]);
     let app =
-        common::configure([Panel::new("admin").pages([Page::new("settings").content([form])])])
+        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
             .with_migrations(migrations())
             .create();
     app.scope(async || {

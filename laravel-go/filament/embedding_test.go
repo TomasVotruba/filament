@@ -31,7 +31,7 @@ func TestEmbeddingTheDefaultTableWithoutAPageRechecksAuthenticationResourceAndTa
 		ModifyQueryUsing(func(_ context.Context, query *model.Builder[project]) *model.Builder[project] {
 			return query.WhereEq("organization_id", 7)
 		})
-	client := newClient(t, filament.NewPanel("embed").Pages().Resources(
+	client := newClient(t, filament.NewPanel("embed").GuestAccess().Pages().Resources(
 		projects,
 		filament.NewResource[project]().Slug("private").Table(tables.NewTable().Columns(tables.NewTextColumn("name")).Embeddable(false)),
 		filament.NewResource[project]().Slug("unconfigured"),
@@ -152,7 +152,7 @@ func TestEmbeddedSchemasReauthorizeTheParentForMethodsFormSearchesAndLazyLoads(t
 			}).GetOptionLabelsUsing(resolveOptions),
 		}),
 	).Name("directory").Inputs(map[string][]validation.Rule{"team": {rule.Required}}).Subject(parent)
-	client := newClient(t, filament.NewPanel("admin").Pages().EmbeddableSchemas(directory))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages().EmbeddableSchemas(directory))
 	const url = "/admin/_schemas/directory?team=north"
 	draft := map[string]any{"team": "south", "country": "fr"}
 	read := call("summary", "name", nil, draft)
@@ -176,7 +176,7 @@ func TestEmbeddableSchemasRequireUniqueNamesAndValidComponents(t *testing.T) {
 		{filament.NewSchema().Name("directory"), filament.NewSchema().Name("directory")},
 		{filament.NewSchema(newGreeter("duplicate"), newGreeter("duplicate")).Name("directory")},
 	} {
-		if err := startupError(filament.NewPanel("admin").EmbeddableSchemas(schemas...)); err == nil {
+		if err := startupError(filament.NewPanel("admin").GuestAccess().EmbeddableSchemas(schemas...)); err == nil {
 			t.Error("invalid embeddable schema registered")
 		}
 	}

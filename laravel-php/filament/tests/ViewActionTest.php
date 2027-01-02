@@ -98,7 +98,7 @@ beforeEach(function (): void {
 it('omits a signed-in view page from guest search results', function (): void {
     $projects = $this->projects->globallySearchable()->attributes([ResourceAttribute::make('name')->searchable()])
         ->pages(['view' => ViewRecord::route('/{record}')]);
-    Panel::make('app')->resources([$projects])->register();
+    Panel::make('app')->guestAccess()->resources([$projects])->register();
     $search = ['component' => 'filament:globalSearch', 'method' => 'getResults', 'arguments' => ['search' => 'Atlas']];
     $this->postJson('/app/dashboard', $search)->assertOk()->assertJsonPath('result.0.results.0.url', '/app/projects/1');
     $this->actingAsGuest()->postJson('/app/dashboard', $search)->assertOk()->assertJsonPath('result', []);
@@ -121,7 +121,7 @@ it('opens the view page from authorized rows and rechecks the record for each ac
             'index' => ListRecords::route('/'),
             'view' => ViewRecord::route('/{record}')->headerActions([Action::make('summary')->action(static fn (Project $record): string => $record->notes)]),
         ]);
-    Panel::make('app')->resources([$projects])->register();
+    Panel::make('app')->guestAccess()->resources([$projects])->register();
     $index = $projects->getUrl();
     $url = $projects->getUrl('view', ['record' => 1]);
     $this->get($index, ['X-Inertia' => 'true'])->assertOk()->assertJsonPath('props.page.schema.0.props.records.0.hasRecordUrl', true)
@@ -181,7 +181,7 @@ it('disables the fallback, limits title and transformed data and links only to a
     $view->footer([TextEntry::make('name')]);
     $projects = $this->projects->attributes([ResourceAttribute::make('notes')])->actions([])
         ->pages(['view' => $view, 'edit' => ResourcePage::route('/{record}/change')]);
-    Panel::make('app')->resources([$projects])->register();
+    Panel::make('app')->guestAccess()->resources([$projects])->register();
     $url = $projects->getUrl('view', ['record' => 1]);
     $this->get($url, ['X-Inertia' => 'true'])->assertOk()->assertJsonPath('props.page.title', 'View Project')
         ->assertJsonPath('props.page.headerActions.0.props.url', $projects->getUrl('edit', ['record' => 1]))
@@ -208,7 +208,7 @@ it('keeps the transformed route values on a disabled form refresh', function ():
         TextInput::make('notes'),
         Text::make(static fn (Get $get): string => $get('notes'))->key('preview')->poll('10s'),
     ]))->pages(['view' => $view]);
-    Panel::make('app')->resources([$projects])->register();
+    Panel::make('app')->guestAccess()->resources([$projects])->register();
     $url = $projects->getUrl('view', ['record' => 1]);
     $this->get($url, ['X-Inertia' => 'true'])->assertOk()->assertJsonMissingPath('props.page.headerActions.0')
         ->assertJsonPath('props.page.schema.0.schema.1.props.content', 'READY FOR REVIEW');
@@ -224,7 +224,7 @@ it('ignores a stale root subject in a view schema with fields and entries', func
         TextEntry::make('name'),
     ]);
     $projects = $this->projects->pages(['view' => ViewRecord::route('/{record}')->content($schema)]);
-    Panel::make('app')->resources([$projects])->register();
+    Panel::make('app')->guestAccess()->resources([$projects])->register();
     $this->get($projects->getUrl('view', ['record' => 1]), ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.schema.0.props.state.notes', 'Ready for review')
         ->assertJsonPath('props.page.schema.0.schema.1.props.state', 'Atlas')->assertDontSee('Orion');
@@ -239,7 +239,7 @@ it('rejects a separate form inside a view section with its own subject', functio
         ]),
     ]);
     $projects = $this->projects->pages(['view' => $view]);
-    Panel::make('app')->resources([$projects])->register();
+    Panel::make('app')->guestAccess()->resources([$projects])->register();
     $this->postJson($projects->getUrl('view', ['record' => 1]), ['component' => 'details.editor', 'method' => 'submit', 'state' => ['name' => 'Forged']]);
 })->throws(LogicException::class, 'Provide fields or entries in the view schema instead of a separate form.');
 
@@ -259,7 +259,7 @@ it('only links readable route keys that reach the view page', function (string $
         ->attributes([ResourceAttribute::make('name')->readable($readable), ResourceAttribute::make('notes')])
         ->table(Table::make()->columns([TextColumn::make('notes')]))
         ->pages(['index' => ListRecords::route('/'), 'archive' => ResourcePage::route('/archive'), 'view' => ViewRecord::route('/{record}')]);
-    Panel::make('app')->resources([$projects])->register();
+    Panel::make('app')->guestAccess()->resources([$projects])->register();
     $list = $this->get($projects->getUrl(), ['X-Inertia' => 'true'])->assertOk()->assertJsonPath('props.page.schema.0.props.records.0.key', '1');
     $open = $this->postJson($projects->getUrl(), ['component' => 'projects', 'method' => 'openRecord', 'arguments' => ['key' => '1']]);
 
@@ -283,7 +283,7 @@ it('keeps rows outside custom route bindings unlinked', function (): void {
     };
     $projects->table(Table::make()->columns([TextColumn::make('name')]))
         ->pages(['index' => ListRecords::route('/'), 'view' => ViewRecord::route('/{record}')]);
-    Panel::make('app')->resources([$projects])->register();
+    Panel::make('app')->guestAccess()->resources([$projects])->register();
     $this->get($projects->getUrl(), ['X-Inertia' => 'true'])->assertOk()->assertJsonPath('props.page.schema.0.props.records.0.key', '1')
         ->assertJsonMissingPath('props.page.schema.0.props.records.0.hasRecordUrl');
     $this->postJson($projects->getUrl(), ['component' => 'projects', 'method' => 'openRecord', 'arguments' => ['key' => '1']])->assertNotFound();
@@ -304,7 +304,7 @@ it('checks the destination query before offering a row or search result', functi
         $projects->modifyQueryUsing($scope);
     }
 
-    Panel::make('app')->resources([$projects])->register();
+    Panel::make('app')->guestAccess()->resources([$projects])->register();
     $this->get('/app/projects/1')->assertNotFound();
     $this->get('/app/projects', ['X-Inertia' => 'true'])->assertOk()->assertJsonPath('props.page.schema.0.props.records.0.key', '1')
         ->assertJsonMissingPath('props.page.schema.0.props.records.0.hasRecordUrl');
@@ -328,7 +328,7 @@ it('binds custom page content and grouped header actions to the route record', f
     };
     $projects = $this->projects->actions([EditAction::make()->authorize(static fn (): bool => ! request()->routeIs('*.edit') || request()->hasHeader('Editor'))])
         ->pages(['view' => $view, 'edit' => EditRecord::route('/{record}/change')]);
-    Panel::make('app')->resources([$projects])->register();
+    Panel::make('app')->guestAccess()->resources([$projects])->register();
 
     $url = $projects->getUrl('view', ['record' => 1]);
     $this->get($url, ['X-Inertia' => 'true'])->assertOk()->assertJsonMissingPath('props.page.headerActions.0.schema.0.props.url');
@@ -345,7 +345,7 @@ it('honors row overrides and page access when linking to view and edit pages', f
         'view' => ViewRecord::route('/{record}')->authorizeAccess(static fn (): Response => $access->view && request()->route('record') === '1' ? Response::allow() : Response::deny()),
         'edit' => ResourcePage::route('/{record}/edit')->authorizeAccess(static fn (): Response => $access->edit && request()->is('app/projects/1/edit') ? Response::allow() : Response::deny()),
     ]);
-    Panel::make('app')->resources([$projects])->register();
+    Panel::make('app')->guestAccess()->resources([$projects])->register();
     $index = $projects->getUrl();
     $url = $projects->getUrl('view', ['record' => 1]);
     $open = ['component' => 'projects', 'method' => 'openRecord', 'arguments' => ['key' => '1']];
@@ -377,7 +377,7 @@ it('links the view dialog footer to the authorized edit page from a resource tab
     $projects->table(Table::make()->columns([TextColumn::make('name')])
         ->headerActions([$projects->getAction('view')->record(Project::findOrFail(1))])
         ->recordActions([$projects->getAction('view')]));
-    Panel::make('app')->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('app')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
     $index = $projects->getUrl();
     $row = $this->postJson($index, ['component' => 'projects', 'method' => 'getRecords'])->assertOk()->json('result.records.0');
     $open = [...$this->open, 'component' => $row['recordActions'][0]['key'], 'table' => ['component' => 'projects', 'key' => $row['key']]];
@@ -397,7 +397,7 @@ it('links the view dialog footer to the authorized edit page from a resource tab
 it('keeps an explicit edit link in the view dialog footer', function (): void {
     $projects = $this->projects->actions([ViewAction::make(), EditAction::make()->url('/custom')]);
     $view = $projects->getAction('view')->subject(Project::findOrFail(1));
-    Panel::make('app')->resources([$projects])->pages([Page::make('details')->content([$view])])->register();
+    Panel::make('app')->guestAccess()->resources([$projects])->pages([Page::make('details')->content([$view])])->register();
 
     $this->postJson('/app/details', $this->open)->assertOk()
         ->assertJsonPath('result.schema.1.schema.0.props.url', '/custom')
@@ -409,7 +409,7 @@ it('checks the resource scope before showing a query table row', function (): vo
         ->infolist(Schema::make()->components([TextEntry::make('notes')]));
     $table = Table::make()->query(Project::query())->columns([TextColumn::make('name')])
         ->recordActions([$this->projects->getAction('view')])->recordAction('view');
-    Panel::make('app')->resources([$this->projects])->pages([Page::make('details')->content([$table])])->register();
+    Panel::make('app')->guestAccess()->resources([$this->projects])->pages([Page::make('details')->content([$table])])->register();
     $row = $this->postJson('/app/details', ['component' => 'table', 'method' => 'getRecords'])->assertOk()->json('result.records.0');
     $open = [...$this->open, 'component' => $row['recordAction'], 'table' => ['component' => 'table', 'key' => $row['key']]];
     $this->postJson('/app/details', $open)->assertOk()->assertJsonPath('result.schema.0.props.state', 'Ready for review');
@@ -421,7 +421,7 @@ it('reloads the subject, fills only readable fields and refuses a forged submiss
     $record = Project::findOrFail(1);
     $record->name = 'Stale';
     $view = $this->projects->getAction('view')->subject($record);
-    Panel::make('app')->resources([$this->projects])->pages([Page::make('details')->content([$view])])->register();
+    Panel::make('app')->guestAccess()->resources([$this->projects])->pages([Page::make('details')->content([$view])])->register();
     app()->setLocale('ar');
     $this->get('/app/details', ['X-Inertia' => 'true'])->assertOk()->assertJsonPath('props.page.schema.0.props.label', 'عرض');
     $this->postJson('/app/details', $this->open)->assertOk()->assertJsonPath('result.heading', 'عرض Atlas')
@@ -466,7 +466,7 @@ it('prefers entries and offers the registered edit action', function (): void {
                 }),
         ]);
     $view = $this->projects->getAction('view')->subject(Project::findOrFail(1));
-    Panel::make('app')->resources([$this->projects])->pages([Page::make('details')->content([$view])])->register();
+    Panel::make('app')->guestAccess()->resources([$this->projects])->pages([Page::make('details')->content([$view])])->register();
     $this->postJson('/app/details', $this->open)->assertOk()
         ->assertJsonPath('result.schema.0.type', 'text-entry')
         ->assertJsonPath('result.schema.0.props.state', 'READY FOR REVIEW')
@@ -496,7 +496,7 @@ it('prefers entries and offers the registered edit action', function (): void {
 it('detects a boolean cast for an icon entry in the modal', function (): void {
     $this->projects->infolist(Schema::make()->components([IconEntry::make('archived')]));
     $view = $this->projects->getAction('view')->subject(Project::findOrFail(1));
-    Panel::make('app')->resources([$this->projects])->pages([Page::make('details')->content([$view])])->register();
+    Panel::make('app')->guestAccess()->resources([$this->projects])->pages([Page::make('details')->content([$view])])->register();
     $this->postJson('/app/details', $this->open)->assertOk()
         ->assertJsonPath('result.schema.0.type', 'icon-entry')
         ->assertJsonPath('result.schema.0.props.boolean', true)
@@ -521,7 +521,7 @@ it('keeps the record available to callbacks and filters related values after mut
             ]),
         ])
         ->mutateRecordDataUsing(static fn (array $data): array => [...$data, 'parent.internal' => 'Restored']);
-    Panel::make('app')->resources([$this->projects])->pages([Page::make('details')->content([$view])])->register();
+    Panel::make('app')->guestAccess()->resources([$this->projects])->pages([Page::make('details')->content([$view])])->register();
     $this->postJson('/app/details', $this->open)->assertOk()
         ->assertJsonPath('result.schema.0.schema.0.props.label', 'Parent of Atlas')
         ->assertJsonPath('result.schema.0.props.state.parent_id', '2')
@@ -563,7 +563,7 @@ it('shows only readable repeater fields and authorized linked options', function
         ResourceAttribute::make('dependencies.id'),
     ]);
     $view = $this->projects->getAction('view')->subject(Project::findOrFail(1));
-    Panel::make('app')->resources([$this->projects])->pages([Page::make('details')->content([$view])])->register();
+    Panel::make('app')->guestAccess()->resources([$this->projects])->pages([Page::make('details')->content([$view])])->register();
     $response = $this->postJson('/app/details', $this->open)->assertOk()
         ->assertJsonPath('result.schema.0.props.state.dependencies', ['27'])
         ->assertSee('Child: Iris')->assertDontSee('Confidential')->assertDontSee('internal value');
@@ -581,7 +581,7 @@ it('fills the preview from the surrounding draft instead of mutating the record 
     $view = $this->projects->getAction('view')->subject(Project::findOrFail(1))
         ->mutateRecordDataUsing(static fn (): never => throw new LogicException('Unexpected mutation'))
         ->fillForm(['name' => Expression::state('title'), 'internal' => 'Restored']);
-    Panel::make('app')->resources([$this->projects])->pages([
+    Panel::make('app')->guestAccess()->resources([$this->projects])->pages([
         Page::make('details')->content([Form::make('settings')->schema([TextInput::make('title'), $view])]),
     ])->register();
     $this->postJson('/app/details', [...$this->open, 'component' => 'settings.view', 'state' => ['title' => 'Draft']])
@@ -595,7 +595,7 @@ it('uses a disabled form only when a dynamic section contains fields', function 
         ]),
         Section::make('Hidden')->hidden()->schema(static fn (): never => throw new LogicException('Unexpected hidden schema')),
     ]);
-    Panel::make('app')->resources([$this->projects])->pages([Page::make('details')->content([$view])])->register();
+    Panel::make('app')->guestAccess()->resources([$this->projects])->pages([Page::make('details')->content([$view])])->register();
     $this->postJson('/app/details', $this->open)->assertOk()->assertJsonMissing(['type' => 'form'])->assertSee('Ready for review');
     DB::table('projects')->update(['name' => 'Orion']);
     $this->postJson('/app/details', $this->open)->assertOk()->assertJsonPath('result.schema.0.props.state.notes', 'Ready for review')
@@ -615,7 +615,7 @@ it('keeps title and transformed data within declared resource access', function 
 
             return ['name' => 'Restored', 'cost' => 'Restored', 'id' => $record->id, 'notes' => 'Updated'];
         });
-    Panel::make('app')->resources([$this->projects])->pages([Page::make('details')->content([$view])])->register();
+    Panel::make('app')->guestAccess()->resources([$this->projects])->pages([Page::make('details')->content([$view])])->register();
     $this->get('/app/details', ['X-Inertia' => 'true'])->assertOk()->assertDontSee('Atlas');
     $this->postJson('/app/details', $this->open)->assertOk()
         ->assertJsonPath('result.schema.0.props.state', ['name' => '', 'cost' => '', 'id' => '', 'description' => 'Updated']);

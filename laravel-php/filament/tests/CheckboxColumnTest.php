@@ -69,7 +69,7 @@ it('rechecks resource and attribute access on a fresh record before saving one a
     $resource = Resource::make(Report::class)
         ->authorizeEditUsing(static fn (Report $record): bool => $record->name !== 'Closed')
         ->table(Table::make()->columns([TextColumn::make('name'), $column]));
-    Panel::make('admin')->resources([$resource])->pages([Page::make('overview')->content([$resource->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$resource])->pages([Page::make('overview')->content([$resource->getTable()])])->register();
     $read = ['component' => 'reports', 'method' => 'getRecords'];
     $this->postJson('/admin/overview', $read)->assertOk()
         ->assertJsonPath('result.columns.1.label', 'Manager approval')
@@ -110,7 +110,7 @@ it('rechecks the enclosing layout before saving a cell and rebuilds it after the
             'data-fields' => count($panel->getComponents()),
         ]),
     ]);
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
     $this->postJson('/admin/overview', ['component' => 'reports', 'method' => 'getRecords'])->assertOk()
         ->assertJsonPath('result.records.0.layout.1.extraAttributes.data-row', 'reports-1')
         ->assertJsonPath('result.records.0.layout.1.extraAttributes.data-fields', '1')
@@ -129,7 +129,7 @@ it('keeps a hidden default sort query without allowing users to request it', fun
         TextColumn::make('name'),
         Layout\Stack::make([CheckboxColumn::make('approved')->sortable(['approved', 'name'])])->hidden(),
     ])->defaultSort('approved');
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
     $read = ['component' => 'reports', 'method' => 'getRecords'];
     $this->postJson('/admin/overview', $read)->assertOk()->assertJsonPath('result.records.*.key', ['8', '7']);
     $this->postJson('/admin/overview', $read + ['arguments' => ['sort' => 'approved']])->assertUnprocessable();
@@ -141,7 +141,7 @@ it('keeps authorized inputs for visibility checks when the user hides the source
         TextColumn::make('locked')->toggleable(isToggledHiddenByDefault: true),
         CheckboxColumn::make('approved')->hidden(static fn (?Record $record): bool => (bool) ($record?->attributes['locked'] ?? false)),
     ]);
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
     $read = ['component' => 'reports', 'method' => 'getRecords'];
     $this->postJson('/admin/overview', $read)->assertOk()
         ->assertJsonPath('result.columns.*.name', ['name', 'approved'])
@@ -158,7 +158,7 @@ it('edits only applied columns and refreshes cells in their displayed order', fu
         TextColumn::make('name'),
         CheckboxColumn::make('approved')->toggleable(isToggledHiddenByDefault: true),
     ]);
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
     $state = ['reordered' => true, 'columns' => [['name' => 'approved', 'visible' => true]]];
     $edit = $this->requestBody;
     $edit['arguments']['columnManager'] = $state;
@@ -175,7 +175,7 @@ it('edits only applied columns and refreshes cells in their displayed order', fu
 it('removes the row when a saved record leaves the query and rejects stale keys', function (): void {
     $table = Table::make()->key('reports')->query(static fn (): Builder => Report::where('approved', false))
         ->columns([CheckboxColumn::make('approved')]);
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
     $this->postJson('/admin/overview', array_replace_recursive($this->requestBody, ['arguments' => ['input' => 'invalid']]))->assertUnprocessable();
     $this->postJson('/admin/overview', $this->requestBody)->assertOk()->assertExactJson(['result' => ['record' => null]]);
     expect(Report::find(7)->approved)->toBeTrue();
@@ -191,7 +191,7 @@ it('keeps Laravel closure rules and does not write to a query alias', function (
             }
         }]),
     ]);
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
     $this->postJson('/admin/overview', ['component' => 'reports', 'method' => 'getRecords'])->assertOk()->assertJsonPath('result.records.0.cells.0.props.disabled', true);
     $this->postJson('/admin/overview', array_replace_recursive($this->requestBody, ['arguments' => ['column' => 'restricted']]))->assertForbidden();
     $this->postJson('/admin/overview', $this->requestBody)->assertUnprocessable()->assertJsonValidationErrors(['approved' => 'Missing receipt.']);
@@ -203,7 +203,7 @@ it('does not run the after hook when a custom save rejects the value', function 
             ->updateStateUsing(static fn (): never => throw ValidationException::withMessages(['approved' => 'Missing receipt.']))
             ->afterStateUpdated(static fn (): never => throw new LogicException('Rejected updates must not run this hook.')),
     ]);
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
     $this->postJson('/admin/overview', $this->requestBody)->assertUnprocessable()->assertJsonValidationErrors(['approved' => 'Missing receipt.']);
 });
 
@@ -213,7 +213,7 @@ it('withholds a computed attribute denied without a record and rejects edits', f
         CheckboxColumn::fromAttribute(ReportAttribute::Restricted)->state(true)->sortable(['approved'])
             ->updateStateUsing(static fn (): never => throw new LogicException('The attribute is hidden.')),
     ]);
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
     $this->postJson('/admin/overview', ['component' => 'reports', 'method' => 'getRecords'])->assertOk()->assertJsonCount(1, 'result.columns');
     $this->postJson('/admin/overview', ['component' => 'reports', 'method' => 'getRecords', 'arguments' => ['sort' => 'restricted']])->assertUnprocessable()->assertJsonValidationErrors('arguments.sort');
     $this->postJson('/admin/overview', array_replace_recursive($this->requestBody, ['arguments' => ['column' => 'restricted']]))->assertNotFound();
@@ -223,7 +223,7 @@ it('does not retry a saved value when the row cannot be refreshed', function ():
     $table = Table::make()->key('reports')->query(static fn (): Builder => Report::find(7)->approved
         ? throw ValidationException::withMessages(['approved' => 'Refresh failed.'])
         : Report::query())->columns([CheckboxColumn::make('approved')]);
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
     $this->postJson('/admin/overview', $this->requestBody)->assertServerError();
     expect(Report::find(7)->approved)->toBeTrue();
 });
@@ -232,7 +232,7 @@ it('does not report a rejected after hook as retryable validation', function ():
     $table = Table::make()->key('reports')->query(Report::query())->columns([
         CheckboxColumn::make('approved')->afterStateUpdated(static fn (): never => throw ValidationException::withMessages(['approved' => 'Notification failed.'])),
     ]);
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
     $this->postJson('/admin/overview', $this->requestBody)->assertServerError();
     expect(Report::find(7)->approved)->toBeTrue();
 });
@@ -245,7 +245,7 @@ it('requires a custom save on a different connection', function (): void {
         CheckboxColumn::make('approved')->beforeStateUpdated(static fn (): never => throw new LogicException('The connection is read-only.')),
         CheckboxColumn::make('locked')->updateStateUsing(static fn (Report $record, bool $state): bool => $record->forceFill(['locked' => $state])->save()),
     ]);
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
     $this->postJson('/admin/overview', ['component' => 'reports', 'method' => 'getRecords'])->assertOk()
         ->assertJsonPath('result.records.0.cells.0.props.disabled', true)
         ->assertJsonPath('result.records.0.cells.1.props.disabled', false);

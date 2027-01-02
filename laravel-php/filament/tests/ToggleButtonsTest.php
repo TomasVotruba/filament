@@ -38,7 +38,7 @@ enum ToggleButtonsTestPriority: int implements HasColor, HasIcon, HasLabel
 
 it('submits `false`, zero and enum cases from single and multiple toggle buttons with their own types', function (): void {
     $submitted = null;
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->fillUsing(static fn (): array => ['liked' => false, 'tags' => [0, 'php'], 'priorities' => [ToggleButtonsTestPriority::Low]])->schema([
             ToggleButtons::make('liked')->boolean()->required(),
             ToggleButtons::make('level')->options([0 => 'Normal', 1 => 'High'])->default(0),
@@ -69,7 +69,7 @@ it('submits `false`, zero and enum cases from single and multiple toggle buttons
 });
 
 it('rejects values the browser sends that are not enabled options, even with styling or a missing button', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             TextInput::make('plan')->default('free'),
             ToggleButtons::make('status')
@@ -103,7 +103,7 @@ it('rejects values the browser sends that are not enabled options, even with sty
 });
 
 it('lets a required multiple choice be empty while editing but rejects it on submit', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             ToggleButtons::make('tags')->multiple()->required()->options(['php' => 'PHP', 'go' => 'Go'])->live(),
             ToggleButtons::make('status')->required()->options(['draft' => 'Draft']),
@@ -120,7 +120,7 @@ it('lets a required multiple choice be empty while editing but rejects it on sub
 });
 
 it('sends colors, icons and labels from enums and `boolean()`, which nonempty settings replace', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             ToggleButtons::make('priority')->options(ToggleButtonsTestPriority::class),
             ToggleButtons::make('override')->options(ToggleButtonsTestPriority::class)
@@ -158,7 +158,7 @@ it('sends colors, icons and labels from enums and `boolean()`, which nonempty se
 });
 
 it('sends layout, size and tooltip settings and their defaults', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             ToggleButtons::make('plain')->options(['a' => 'A']),
             ToggleButtons::make('styled')->options(['a' => 'A', 'b' => 'B'])
@@ -192,7 +192,7 @@ it('sends layout, size and tooltip settings and their defaults', function (): vo
 });
 
 it('keeps the first choice when `multiple()` turns off or on and gives new repeater items a list default in the browser', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->fillUsing(static fn (): array => ['mode' => 'one', 'tags' => ['go', 'php'], 'members' => []])->schema([
             TextInput::make('mode')->live(),
             ToggleButtons::make('tags')->multiple(static fn (Get $get): bool => $get('mode') === 'many')->options(['php' => 'PHP', 'go' => 'Go']),

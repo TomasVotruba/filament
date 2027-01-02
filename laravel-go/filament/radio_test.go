@@ -192,7 +192,7 @@ func TestRadioRejectsGroupsAndEmptyValuesWithoutRunningOptionCallbacksAtStartup(
 				forms.NewRadio("other").Options(func(*filament.Context) ([]forms.SelectOption, error) { panic("called at startup") }),
 				field,
 			})})
-			if err := startupError(filament.NewPanel("admin").Pages(page)); err == nil || !strings.Contains(err.Error(), test.message) {
+			if err := startupError(filament.NewPanel("admin").GuestAccess().Pages(page)); err == nil || !strings.Contains(err.Error(), test.message) {
 				t.Fatalf("got %v, want an error containing %q", err, test.message)
 			}
 		}

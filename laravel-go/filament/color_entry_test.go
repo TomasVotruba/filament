@@ -69,7 +69,7 @@ func TestColorEntriesRestoreLiveDefaultsAndLocalizeCopyExpressionsPerRequest(t *
 			Separator(func(*filament.Context) (string, error) { return "|", nil }),
 		infolists.NewColorEntry("color").Separator("|"),
 	).FromState(true))))
-	client := newClient(t, filament.NewPanel("admin").Middleware(web.MiddlewareFunc(requestLocale)).Pages(page))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Middleware(web.MiddlewareFunc(requestLocale)).Pages(page))
 	const schema = "page.schema.0.schema."
 	for _, test := range []struct{ locale, copied string }{{"ar", "تم النسخ"}, {"en", "Copied"}} {
 		client.WithHeader("X-Locale", test.locale).Get(editPage).AssertOK().

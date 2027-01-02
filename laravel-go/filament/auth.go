@@ -55,6 +55,14 @@ func (p *Panel) Login[U auth.Authenticatable]() *PanelLogin[U] {
 	return p.SessionUser[U]()
 }
 
+// GuestAccess opens the panel to everyone, including guests. A panel with
+// pages, resources or embedded schemas needs it or [Panel.CanAccessPanel].
+func (p *Panel) GuestAccess() *Panel {
+	p.guestAccess = true
+
+	return p
+}
+
 // CanAccessPanel protects a panel using the application's session without
 // registering login or logout routes. Use the user type from auth.Session.
 func (p *Panel) CanAccessPanel[U auth.Authenticatable, V bool | func(*U) bool](condition V) *Panel {

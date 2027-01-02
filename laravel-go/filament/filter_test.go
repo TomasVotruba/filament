@@ -52,7 +52,7 @@ func TestFilterConditionsRespectResourceScopesAcrossTablesAPIAndSelections(t *te
 			return query.Where("budget", ">=", data["from"].(int64)).UnionAll(model.Query[project]().WhereEq("organization_id", 9))
 		}),
 	})).API(filament.NewAPI())
-	client := newClient(t, filament.NewPanel("admin").OpenAPI(true).Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{projects.GetTable()}))).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().OpenAPI(true).Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{projects.GetTable()}))).ActingAs(&projectUser{ID: 1})
 	ctx := client.Context()
 	for _, row := range []project{
 		{ID: 1, OrganizationID: 7, Name: "Oak", Budget: 90},
@@ -237,7 +237,7 @@ func TestFilterDefaultsUseTheTableComparisonButDoNotFilterTheListOrAPI(t *testin
 			filters.NewSelectFilter("status").Default(shipped).Options(forms.SelectOptions(shipped, awaitingPickup)),
 		})).
 		API(filament.NewAPI())
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).ActingAs(&projectUser{ID: 1})
 	for _, row := range []project{{ID: 1, Name: "Oak", Status: "sent"}, {ID: 2, Name: "Ash", Status: "sent"}, {ID: 3, Name: "Oak", Status: "pending"}} {
 		if err := model.Create(client.Context(), &row); err != nil {
 			t.Fatal(err)
@@ -409,7 +409,7 @@ func TestFiltersTriggerActionResolvesOnlyForAvailableFiltersAndKeepsExpressionsS
 				Modal(schemas.NewModal().SlideOver(filament.State("compact").IsTrue()))
 		}).
 		Records(func(*filament.Context, filament.ListOptions) ([]filament.Record, error) { return nil, nil })
-	client := newClient(t, filament.NewPanel("admin").Middleware(locale).Pages(filament.NewPage("edit").Content(filament.NewSchema(table))))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Middleware(locale).Pages(filament.NewPage("edit").Content(filament.NewSchema(table))))
 	read := call("table", "getRecords", nil, nil)
 	client.WithHeader("X-Locale", "en").PostJSON(methodsURL, read).AssertOK().AssertJSONMissingPath("result.filtersTriggerAction")
 	table.Filters([]filament.ListFilter{filters.NewFilter("cost").Form([]filament.Component{forms.NewTextInput("from")})})
@@ -466,7 +466,7 @@ func TestFilterQueriesCanUseBaseJoinsAndRepeatedAPIOptions(t *testing.T) {
 			return query.WhereEq("siblings.id", 2)
 		}),
 	})).API(filament.NewAPI())
-	client := newClient(t, filament.NewPanel("admin").OpenAPI(true).Resources(projects)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().OpenAPI(true).Resources(projects)).ActingAs(&projectUser{ID: 1})
 	for _, row := range []project{
 		{ID: 1, OrganizationID: 7, Status: "open"},
 		{ID: 2, OrganizationID: 7, Status: "closed"},
@@ -504,7 +504,7 @@ func TestFilterQueriesForAnotherModelStopTheAppOrFailWhenTheListResolves(t *test
 	})
 	projects := filament.NewResource[project]().List(filament.NewRecordList().Filters([]filament.ListFilter{archived()}))
 	table := tables.NewTable().Columns(tables.NewTextColumn("name")).Query[project](model.Query[project]()).Filters([]filament.ListFilter{featured})
-	err := startupError(filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{table})))
+	err := startupError(filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{table})))
 	want := wantStartupError(
 		`panel "admin", resource "projects": the "archived" filter's query must use the list's filament_test.project model`,
 		`panel "admin", page "edit", component "table": filament: the "featured" filter's query must use the list's filament_test.project model`,
@@ -517,7 +517,7 @@ func TestFilterQueriesForAnotherModelStopTheAppOrFailWhenTheListResolves(t *test
 	projects = filament.NewResource[project]().List(filament.NewRecordList().Filters(func(context.Context, []filament.ListFilter) ([]filament.ListFilter, error) {
 		return []filament.ListFilter{archived()}, nil
 	}))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 1})
 	if _, err := projects.Paginate(client.Context()); err == nil || err.Error() != `filament: the "archived" filter's query must use the list's filament_test.project model` {
 		t.Fatalf("got %v, want the model mismatch before applying a filter", err)
 	}
@@ -531,7 +531,7 @@ func TestSelectFilterMultipleMatchesAnyChosenOptionAndRejectsOtherShapes(t *test
 			filters.NewSelectFilter("status").Multiple(true).Options([][2]string{{"open", "Open"}, {"closed", "Closed"}, {"draft", "Draft"}}),
 		})).
 		API(filament.NewAPI())
-	client := newClient(t, filament.NewPanel("admin").OpenAPI(true).Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().OpenAPI(true).Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).ActingAs(&projectUser{ID: 1})
 	for _, row := range []project{{ID: 11, Name: "Oak", Status: "open"}, {ID: 12, Name: "Ash", Status: "closed"}, {ID: 13, Name: "Elm", Status: "draft"}, {ID: 14, Name: "Fir", Status: "open"}} {
 		if err := model.Create(client.Context(), &row); err != nil {
 			t.Fatal(err)
@@ -572,7 +572,7 @@ func TestSelectFilterRelationshipMatchesAuthorizedRelatedRecordsAndRecordsWithou
 		Table(tables.NewTable().Columns(tables.NewTextColumn("title"))).
 		List(filament.NewRecordList().Filters([]filament.ListFilter{author, tags})).
 		API(filament.NewAPI())
-	client := newClient(t, filament.NewPanel("admin").OpenAPI(true).Resources(posts).Pages(filament.NewPage("edit").Content(filament.NewSchema(posts.GetTable())))).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().OpenAPI(true).Resources(posts).Pages(filament.NewPage("edit").Content(filament.NewSchema(posts.GetTable())))).ActingAs(&projectUser{ID: 1})
 	seedChoicePosts(t, client)
 	read := func(filters map[string]any) *webtest.Response {
 		return client.PostJSON(methodsURL, call("posts", "getRecords", map[string]any{"filters": filters}, nil))

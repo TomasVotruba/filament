@@ -281,7 +281,7 @@ func TestResourceAPIReadsAndSearchUseOnlyDeclaredAttributesAvailableToTheCaller(
 		Filters([]filament.ListFilter{filters.NewTextFilter("name")})).
 		Lists(map[string]*filament.RecordList{"costs": filament.NewRecordList().Only("budget")}).
 		API(filament.NewAPI().Lists("costs"))
-	client := newClient(t, filament.NewPanel("staff").OpenAPI(true).Resources(projects))
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().OpenAPI(true).Resources(projects))
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Oak", Status: "private", Budget: 10}); err != nil {
 		t.Fatal(err)
 	}
@@ -308,7 +308,7 @@ func TestResourceAPIExcludesDisplayAliasesBeforeResolvingModelColumns(t *testing
 		filament.NewAttribute("name"), filament.NewAttribute("budget").Searchable(true), filament.NewAttribute("tasks_count"),
 	}).Table(tables.NewTable().Columns(tables.NewTextColumn("tasks_count").Counts("tasks"))).
 		List(filament.NewRecordList().DefaultSort("budget")).API(filament.NewAPI().Only("name"))
-	client := newClient(t, filament.NewPanel("staff").OpenAPI(true).Resources(projects)).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().OpenAPI(true).Resources(projects)).ActingAs(&panelUser{ID: 1})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Oak"}); err != nil {
 		t.Fatal(err)
 	}
@@ -336,7 +336,7 @@ func TestResourceAPIChecksBothCaseAndLocalViewDecisionsOnceWithTheWholeRecord(t 
 	})
 	attribute := filament.NewAttributeFromAttribute(budget)
 	projects := filament.NewResource[project]().Attributes([]filament.ResourceAttribute{attribute}).API(true)
-	client := newClient(t, filament.NewPanel("staff").Resources(projects))
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(projects))
 	for index, status := range []string{"open", "closed", "open"} {
 		if err := model.Create(client.Context(), &project{ID: int64(index + 1), Active: index != 2, Status: status, Budget: 30}); err != nil {
 			t.Fatal(err)
@@ -374,7 +374,7 @@ func TestResourceAPIWithoutAttributesRestoresTableDefaultsOnlyForDirectReads(t *
 		panic("cleared declaration ran")
 	}).WithoutAttributes().API(true)
 	keys := filament.NewResource[project]().Slug("keys").Table(table).Attributes([]filament.HasAttribute{}).API(true)
-	client := newClient(t, filament.NewPanel("staff").Resources(projects, keys)).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(projects, keys)).ActingAs(&panelUser{ID: 1})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Oak"}); err != nil {
 		t.Fatal(err)
 	}
@@ -402,13 +402,13 @@ func invalidSelectionDocument(field string) map[string]any {
 }
 
 func TestResourceAPIRequiresAGuardBeforeSharedAuthenticationMiddleware(t *testing.T) {
-	panel := filament.NewPanel("staff").Middleware(auth.Authenticate{}).
+	panel := filament.NewPanel("staff").GuestAccess().Middleware(auth.Authenticate{}).
 		Resources(filament.NewResource[project]().Attributes([]filament.HasAttribute{}).API(true))
 	newClient(t, panel).Get("/api/staff/projects").AssertUnauthorized()
 }
 
 func TestResourceAPINegotiatesBeforePanelMiddlewareAndPreservesItsErrorHeaders(t *testing.T) {
-	panel := filament.NewPanel("staff").Resources(filament.NewResource[project]().Attributes([]filament.HasAttribute{}).API(true)).
+	panel := filament.NewPanel("staff").GuestAccess().Resources(filament.NewResource[project]().Attributes([]filament.HasAttribute{}).API(true)).
 		APIMiddleware(web.MiddlewareFunc(func(*web.Request, web.Next) *web.Response {
 			return web.Abortf(http.StatusTooManyRequests, "Internal limit").WithHeader("Retry-After", "60")
 		}))
@@ -458,18 +458,18 @@ func TestResourceAPIRunsTheRequestGuardBeforeCommonMiddlewareAndPanelChecksWitho
 func TestResourceAPISettingsAreCapturedPerPanelWithoutReplacingTheResource(t *testing.T) {
 	projects := filament.NewResource[project]().Attributes([]filament.ResourceAttribute{filament.NewAttribute("name")}).
 		Lists(map[string]*filament.RecordList{"active": filament.NewRecordList().Where("active", true)})
-	private := filament.NewPanel("private").Resources(projects)
+	private := filament.NewPanel("private").GuestAccess().Resources(projects)
 	settings := filament.NewAPI().DefaultList(false).Lists("active").Only()
 	projects.API(settings)
 	settings.Lists().WithoutOnly()
-	named := filament.NewPanel("named").Resources(projects.API(func(api *filament.API) { api.Record(false) }))
-	disabled := filament.NewPanel("disabled").Resources(projects.API(false))
-	keys := filament.NewPanel("keys").Resources(projects.API(func(api *filament.API) *filament.API {
+	named := filament.NewPanel("named").GuestAccess().Resources(projects.API(func(api *filament.API) { api.Record(false) }))
+	disabled := filament.NewPanel("disabled").GuestAccess().Resources(projects.API(false))
+	keys := filament.NewPanel("keys").GuestAccess().Resources(projects.API(func(api *filament.API) *filament.API {
 		api.Record(true)
 
 		return nil
 	}))
-	defaults := filament.NewPanel("defaults").Resources(
+	defaults := filament.NewPanel("defaults").GuestAccess().Resources(
 		projects.API(filament.NewAPI().Enabled(false)).API(true),
 		filament.NewResource[project]().Slug("lookup").Attributes([]filament.HasAttribute{}).WithoutList().API(true),
 	)
@@ -510,10 +510,10 @@ func TestResourceAPIRouteSettingsCanBeResetWithoutChangingEarlierPanelsOrDirectR
 	projects := filament.NewResource[project]().Attributes([]filament.ResourceAttribute{
 		filament.NewAttribute("name"), filament.NewAttribute("status"), filament.NewAttribute("budget"),
 	}).Lists(map[string]*filament.RecordList{"active": filament.NewRecordList().Where("active", true)}).API(settings)
-	staff := filament.NewPanel("staff").Resources(projects)
+	staff := filament.NewPanel("staff").GuestAccess().Resources(projects)
 	list.Only("name").Paginated(5)
 	settings.ModifyListUsing("active", func(list *filament.RecordList) { list.Only("status") })
-	office := filament.NewPanel("office").Resources(projects.API(func(api *filament.API) {
+	office := filament.NewPanel("office").GuestAccess().Resources(projects.API(func(api *filament.API) {
 		api.WithoutRecordOnly().DefaultList(true).WithoutModifyListUsing("active")
 	}))
 	client := newClient(t, staff, office).ActingAs(&panelUser{ID: 1})
@@ -549,8 +549,8 @@ func TestResourceAPIListOverridesAndOpenAPIUseFreshSettingsForEachCaller(t *test
 		filament.NewAttribute("name"), filament.NewAttribute("status"),
 	}).Lists(map[string]*filament.RecordList{"active": filament.NewRecordList().Where("active", true)}).
 		API(filament.NewAPI().DefaultList(configure).Lists("active").ModifyListUsing("active", configure))
-	staff := filament.NewPanel("staff").OpenAPI(true).Resources(projects)
-	office := filament.NewPanel("office").OpenAPI(true).Resources(projects.API(func(api *filament.API) {
+	staff := filament.NewPanel("staff").GuestAccess().OpenAPI(true).Resources(projects)
+	office := filament.NewPanel("office").GuestAccess().OpenAPI(true).Resources(projects.API(func(api *filament.API) {
 		api.DefaultList(true).WithoutModifyListUsing("active")
 	}))
 	client := newClient(t, staff, office)
@@ -616,7 +616,7 @@ func TestResourceAPIAndCalculatedColumnsShareListSortsButNotTableSorts(t *testin
 			return query.OrderByDirection("status", direction)
 		})).List(list).Lists(map[string]*filament.RecordList{"names": filament.NewRecordList().Sorts("name")}).
 		API(filament.NewAPI().Lists("names"))
-	client := newClient(t, filament.NewPanel("staff").OpenAPI(true).Resources(projects).
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().OpenAPI(true).Resources(projects).
 		Pages(filament.NewPage("overview").Content([]filament.Component{projects.GetTable()}))).ActingAs(&panelUser{ID: 1})
 	for _, row := range []project{{ID: 1, Name: "Oak", Budget: 60}, {ID: 2, Name: "Fir", Budget: 80}, {ID: 3, Name: "Oak", Budget: 40}, {ID: 4, Name: "Oak", Budget: 70}} {
 		if err := model.Create(client.Context(), &row); err != nil {
@@ -662,7 +662,7 @@ func TestNamedSortsCannotRestoreAnExcludedAttributeOrExtendAnAPIOverride(t *test
 		API(filament.NewAPI().DefaultList(func(context.Context, *filament.RecordList) (*filament.RecordList, error) {
 			return override, nil
 		}))
-	client := newClient(t, filament.NewPanel("staff").OpenAPI(true).Resources(projects).
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().OpenAPI(true).Resources(projects).
 		Pages(filament.NewPage("overview").Content([]filament.Component{projects.GetTable()}))).ActingAs(&panelUser{ID: 1})
 	for _, row := range []project{{ID: 1, Name: "Oak", Budget: 10}, {ID: 2, Name: "Fir", Budget: 80}} {
 		if err := model.Create(client.Context(), &row); err != nil {
@@ -700,7 +700,7 @@ func TestResourceAPIOverridesCannotWidenExplicitListSelections(t *testing.T) {
 		API(filament.NewAPI().DefaultList(override).Lists("active").ModifyListUsing("active", func(*filament.RecordList) *filament.RecordList {
 			return override
 		}))
-	client := newClient(t, filament.NewPanel("staff").OpenAPI(true).Resources(projects)).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().OpenAPI(true).Resources(projects)).ActingAs(&panelUser{ID: 1})
 	document := client.Get("/api/staff/openapi.json").AssertOK().JSON[map[string]any]()
 	for _, path := range []string{"/api/staff/projects", "/api/staff/projects/lists/active"} {
 		parameters := parameterSchemas(t, openAPIObject(document, "paths", path, "get"))
@@ -740,7 +740,7 @@ func TestResourceAPIKeepsCustomFilterComparisonsWhenNarrowingChoices(t *testing.
 				filters.NewSelectFilter("stage").Attribute("status").Options([][2]string{{"open", "Open"}, {"closed", "Closed"}}),
 			})
 		}))
-	client := newClient(t, filament.NewPanel("staff").Resources(projects)).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(projects)).ActingAs(&panelUser{ID: 1})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Oak", Status: "open"}); err != nil {
 		t.Fatal(err)
 	}
@@ -765,7 +765,7 @@ func TestResourceAPIEnforcesCustomOverrideComparisonsWithoutReplacingSourceValue
 		API(filament.NewAPI().DefaultList(filament.NewRecordList().Filters([]filament.ListFilter{
 			&projectNameFilter{filters.NewTextFilter("name")}, &projectStageFilter{stage},
 		})))
-	client := newClient(t, filament.NewPanel("staff").Resources(projects)).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(projects)).ActingAs(&panelUser{ID: 1})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "oak", Status: "open"}); err != nil {
 		t.Fatal(err)
 	}
@@ -787,9 +787,9 @@ func TestResourceAPISnapshotsFixedFiltersForEachDefaultListWithoutLoadingChoices
 	list := filament.NewRecordList().Filters([]filament.ListFilter{status})
 	projects := filament.NewResource[project]().Attributes([]filament.ResourceAttribute{filament.NewAttribute("status")})
 	api := filament.NewAPI()
-	staff := filament.NewPanel("staff").OpenAPI(true).Resources(projects.API(api.DefaultList(list)))
+	staff := filament.NewPanel("staff").GuestAccess().OpenAPI(true).Resources(projects.API(api.DefaultList(list)))
 	status.Options([][2]string{{"closed", "Closed"}})
-	office := filament.NewPanel("office").OpenAPI(true).Resources(projects.API(api.DefaultList(list)))
+	office := filament.NewPanel("office").GuestAccess().OpenAPI(true).Resources(projects.API(api.DefaultList(list)))
 	status.Options([][2]string{{"draft", "Draft"}})
 	client := newClient(t, staff, office).ActingAs(&panelUser{ID: 1})
 	if loads != 0 {
@@ -837,7 +837,7 @@ func TestResourceAPIResolvesNamedSettingsOnceWhenNeededAndDoesNotQueryForOpenAPI
 			return query.WhereEq("active", true)
 		})
 	}))
-	client := newClient(t, filament.NewPanel("staff").OpenAPI(true).Resources(projects)).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().OpenAPI(true).Resources(projects)).ActingAs(&panelUser{ID: 1})
 	const path = "/api/staff/projects/lists/active"
 	client.Get("/api/staff/projects").AssertOK()
 	client.Get(path + "?invalid=1").AssertStatus(http.StatusBadRequest)
@@ -865,7 +865,7 @@ func TestResourceAPIRoundTripsPointerKeysAndOmitsReservedAndInvalidAttributesOnl
 			filament.NewAttribute("id").Sortable(true), filament.NewAttribute("type"),
 			filament.NewAttribute("_note"), filament.NewAttribute("title"),
 		}).List(filament.NewRecordList().Filters([]filament.ListFilter{filters.NewTextFilter("type")}))
-	client := newClient(t, filament.NewPanel("staff").Resources(articles)).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(articles)).ActingAs(&panelUser{ID: 1})
 	ctx := client.Context()
 	if err := schema.Create(ctx, "articles", func(columns *schema.Blueprint) {
 		columns.Temporary()
@@ -916,7 +916,7 @@ func TestResourceAPIRoundTripsKeysWithACustomTextEncoding(t *testing.T) {
 	}
 	projects := filament.NewResource[project]().Attributes([]filament.ResourceAttribute{filament.NewAttribute("name")}).
 		List(filament.NewRecordList().Paginated(1).PaginationMode(filament.PaginationModeCursor)).API(true)
-	client := newClient(t, filament.NewPanel("staff").Resources(projects)).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(projects)).ActingAs(&panelUser{ID: 1})
 	if err := model.Create(client.Context(), &row); err != nil {
 		t.Fatal(err)
 	}
@@ -934,7 +934,7 @@ func TestResourceAPIRejectsMalformedAndDuplicateParametersBeforeLoadingListSetti
 		List(filament.NewRecordList().Filters(func(context.Context, []filament.ListFilter) ([]filament.ListFilter, error) {
 			return nil, errors.New("unexpected list read")
 		}))
-	client := newClient(t, filament.NewPanel("staff").Resources(projects)).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(projects)).ActingAs(&panelUser{ID: 1})
 	for _, test := range []struct{ query, field string }{
 		{"sort=", "sort"},
 		{"filter[status]=open&filter%5Bstatus%5D=closed", "filter[status]"},
@@ -952,7 +952,7 @@ func TestResourceAPIReturnsNativeDenialsAndPropagatesPolicyAndListFailures(t *te
 	denial := fmt.Errorf("restricted: %w", auth.DenyWithStatus(http.StatusLocked))
 	projects := filament.NewResource[project]().Attributes([]filament.ResourceAttribute{}).API(true).
 		AuthorizeResourceUsing(func(context.Context) error { return denial })
-	client := newClient(t, filament.NewPanel("staff").OpenAPI(true).Resources(projects)).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().OpenAPI(true).Resources(projects)).ActingAs(&panelUser{ID: 1})
 	client.Get("/api/staff/openapi.json").AssertOK().AssertJSONPath("paths", map[string]any{})
 	client.Get("/api/staff/projects").AssertStatus(http.StatusLocked).AssertError(denial).
 		AssertExactJSON(map[string]any{"errors": []map[string]string{{"status": "423", "title": "Locked"}}})
@@ -978,13 +978,13 @@ func TestResourceAPIRejectsInvalidRouteSegmentsAndAmbiguousOrMissingListsAtStart
 		"active": filament.NewRecordList(), "a/b": filament.NewRecordList(),
 	})
 	for _, panel := range []*filament.Panel{
-		filament.NewPanel("sta.ff").Resources(projects),
-		filament.NewPanel("staff").Resources(filament.NewResource[project]().Slug("{slug}").API(true)),
-		filament.NewPanel("staff").Resources(filament.NewResource[project]().Slug("_projects").API(true)),
-		filament.NewPanel("staff").Resources(filament.NewResource[project]().Slug("projects-").API(true)),
-		filament.NewPanel("staff").Resources(projects.API(filament.NewAPI().Lists("a/b"))),
-		filament.NewPanel("staff").Resources(projects.API(filament.NewAPI().Lists("active", "active"))),
-		filament.NewPanel("staff").Resources(projects.API(filament.NewAPI().Lists("missing"))),
+		filament.NewPanel("sta.ff").GuestAccess().Resources(projects),
+		filament.NewPanel("staff").GuestAccess().Resources(filament.NewResource[project]().Slug("{slug}").API(true)),
+		filament.NewPanel("staff").GuestAccess().Resources(filament.NewResource[project]().Slug("_projects").API(true)),
+		filament.NewPanel("staff").GuestAccess().Resources(filament.NewResource[project]().Slug("projects-").API(true)),
+		filament.NewPanel("staff").GuestAccess().Resources(projects.API(filament.NewAPI().Lists("a/b"))),
+		filament.NewPanel("staff").GuestAccess().Resources(projects.API(filament.NewAPI().Lists("active", "active"))),
+		filament.NewPanel("staff").GuestAccess().Resources(projects.API(filament.NewAPI().Lists("missing"))),
 	} {
 		if err := startupError(panel); err == nil || !strings.Contains(err.Error(), "API") {
 			t.Fatalf("got %v, want an API configuration error", err)

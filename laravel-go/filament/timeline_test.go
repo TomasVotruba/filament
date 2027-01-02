@@ -36,7 +36,7 @@ func TestTimelineRejectsAmbiguousSourceKeysAtStartup(t *testing.T) {
 			conformanceTimelineSource("updates"), conformanceTimelineSource(key),
 		})
 		page := filament.NewPage("edit").Content([]filament.Component{timeline})
-		err := startupError(filament.NewPanel("admin").Pages(page))
+		err := startupError(filament.NewPanel("admin").GuestAccess().Pages(page))
 		if err == nil || !strings.Contains(err.Error(), "unique, nonempty keys without colons") {
 			t.Fatalf("got error %v, want a source key error for %q", err, key)
 		}
@@ -50,7 +50,7 @@ func TestTimelineRejectsChildSchemas(t *testing.T) {
 		}
 	}()
 	timeline := schemas.NewTimeline().Schema([]filament.Component{schemas.NewText("Child")})
-	if err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{timeline}))); err != nil {
+	if err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{timeline}))); err != nil {
 		t.Fatalf("got startup error %v, want leaf schema rejection", err)
 	}
 }

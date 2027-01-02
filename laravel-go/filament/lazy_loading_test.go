@@ -180,7 +180,7 @@ func TestLazyLoadingReadsACustomComponentInAModalWithTheCurrentDraft(t *testing.
 func TestLazyLoadingRejectsUnsupportedTargetsBeforeEvaluatingCallbacks(t *testing.T) {
 	condition := func(*filament.Context) (bool, error) { panic("evaluated before validation") }
 	body := filament.NewSchema(schemas.NewText("Report")).LazyLoaded(condition)
-	if err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("edit").Content(body))); err == nil || !strings.Contains(err.Error(), "keyed owner") {
+	if err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content(body))); err == nil || !strings.Contains(err.Error(), "keyed owner") {
 		t.Errorf("page: got %v, want a keyed owner error", err)
 	}
 	for _, component := range []filament.Component{
@@ -193,7 +193,7 @@ func TestLazyLoadingRejectsUnsupportedTargetsBeforeEvaluatingCallbacks(t *testin
 		forms.NewForm("direct").SubmitDirectly(true).Schema([]filament.Component{schemas.NewText("Report").Key("report").LazyLoaded(condition)}),
 		infolists.NewRepeatableEntry("projects").Schema([]filament.Component{schemas.NewText("Report").Key("report").LazyLoaded(condition)}),
 	} {
-		err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{component})))
+		err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{component})))
 		if err == nil || !strings.Contains(err.Error(), "lazy") {
 			t.Errorf("component %T: got %v, want an invalid lazy target error", component, err)
 		}

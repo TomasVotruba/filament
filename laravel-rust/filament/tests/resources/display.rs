@@ -227,6 +227,7 @@ fn display_panel(cases: &Value) -> Panel {
         .subject(detail.get_record_subject(1)),
     );
     Panel::new("admin")
+        .guest_access(true)
         .resources([projects, detail, reset])
         .pages([
             Page::new("settings").content(tables),
@@ -493,6 +494,7 @@ async fn related_reads_keep_native_local_keys_separate_from_parent_ids() -> lara
         .columns([TextColumn::new("coded_tasks.title")])]);
     let app = table_app(
         Panel::new("admin")
+            .guest_access(true)
             .resources([projects])
             .pages([settings, titles]),
     );
@@ -570,7 +572,7 @@ async fn query_grants_cannot_skip_an_intermediate_model() -> laravel::Result<()>
         .queryable_relationships([Office::tasks])
         .table(|table| table.columns([TextColumn::new("total").counts(Office::tasks)]));
     let settings = Page::new("settings").content([offices.get_table()]);
-    let app = table_app(Panel::new("admin").resources([offices]).pages([settings]));
+    let app = table_app(Panel::new("admin").guest_access(true).resources([offices]).pages([settings]));
     app.scope(seed_related).await?;
     app.get(common::PAGE)
         .acting_as(&member(1, 7))
@@ -605,6 +607,7 @@ async fn related_counts_and_existence_verify_the_populated_collection() -> larav
         .columns([TextColumn::new("open_tasks").counts_where(Work::private_tasks, open)])]);
     let app = table_app(
         Panel::new("admin")
+            .guest_access(true)
             .resources([projects])
             .pages([settings, counts]),
     );
@@ -684,7 +687,7 @@ async fn related_values_are_searched_and_sorted_before_pagination() -> laravel::
                 .default_sort_direction(Direction::Desc)
         });
     let settings = Page::new("settings").content([projects.get_table()]);
-    let app = table_app(Panel::new("admin").resources([projects]).pages([settings]));
+    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([settings]));
     let fixture = app.scope(seed_related).await?;
     let user = member(1, 7);
     let client = acting_as(&app, &user);
@@ -760,7 +763,7 @@ async fn related_lists_hold_one_value_per_row_so_a_calculation_can_pair_fields()
             ])
         });
     let settings = Page::new("settings").content([projects.get_table()]);
-    let app = table_app(Panel::new("admin").resources([projects]).pages([settings]));
+    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([settings]));
     app.scope(async || {
         seed_related().await?;
         db::table("tasks")
@@ -811,7 +814,7 @@ async fn related_mappings_stay_relative_and_preserve_explicit_search_paths_and_o
                 })
         });
     let settings = Page::new("settings").content([projects.get_table()]);
-    let app = table_app(Panel::new("admin").resources([projects]).pages([settings]));
+    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([settings]));
     app.scope(seed_related).await?;
     let user = member(1, 7);
     let client = acting_as(&app, &user);
@@ -886,6 +889,7 @@ async fn related_collections_and_counts_share_a_single_query_for_fifty_rows() ->
         .content([TextEntry::new("tasks.title").subject(projects.get_record_subject(1))]);
     let app = table_app(
         Panel::new("admin")
+            .guest_access(true)
             .resources([projects])
             .pages([settings, detail]),
     );
@@ -1001,7 +1005,7 @@ async fn related_calculations_have_independent_filters_and_cannot_include_delete
                 .paginated([50])
         });
     let settings = Page::new("settings").content([projects.get_table()]);
-    let app = table_app(Panel::new("admin").resources([projects]).pages([settings]));
+    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([settings]));
     let queries = Arc::new(AtomicUsize::new(0));
     app.scope(async || {
         seed_related().await?;
@@ -1068,7 +1072,7 @@ async fn related_summary_aliases_do_not_override_a_denied_input() -> laravel::Re
             ])
         });
     let settings = Page::new("settings").content([projects.get_table().key("work")]);
-    let app = table_app(Panel::new("admin").resources([projects]).pages([settings]));
+    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([settings]));
     app.scope(seed_related).await?;
     let user = member(1, 7);
     let read = |input| {
@@ -1111,7 +1115,7 @@ async fn related_filters_keep_each_join_row_with_its_own_parent() -> laravel::Re
             ])
         });
     let settings = Page::new("settings").content([projects.get_table()]);
-    let app = table_app(Panel::new("admin").resources([projects]).pages([settings]));
+    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([settings]));
     app.scope(async || {
         seed_related().await?;
         // The North office is linked to project 1 by a closed task and project 2 by an open task.
@@ -1184,7 +1188,7 @@ async fn related_projection_checks_both_attribute_cases_before_sharing_inputs()
             ])
         });
     let settings = Page::new("settings").content([projects.get_table()]);
-    let app = table_app(Panel::new("admin").resources([projects]).pages([settings]));
+    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([settings]));
     app.scope(seed_related).await?;
     let result = app
         .get(common::PAGE)
@@ -1262,7 +1266,7 @@ async fn related_sorts_and_searches_cannot_bypass_read_rules_or_the_cursor() -> 
             .key("cursor")
             .pagination_mode(PaginationMode::Cursor),
     ]);
-    let app = table_app(Panel::new("admin").resources([projects]).pages([settings]));
+    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([settings]));
     app.scope(seed_related).await?;
     let user = member(1, 7);
     let read = |key, input| {
@@ -1321,7 +1325,7 @@ async fn column_preferences_follow_the_user_and_table_and_recheck_current_settin
             .records(|_, _| async { Ok(Vec::new()) })
     };
     let page = Page::new("settings").content([table("first"), table("second")]);
-    let app = table_app(Panel::new("admin").pages([page]));
+    let app = table_app(Panel::new("admin").guest_access(true).pages([page]));
     let user = member(1, 7);
     let state = json!({"reordered":true,"columns":[
         {"name":"team","visible":true},{"name":"status","visible":false}
@@ -1406,7 +1410,7 @@ async fn fixed_columns_keep_their_position_without_overriding_a_new_visibility_d
         .reorderable_columns(true)
         .records(|_, _| async { Ok(Vec::new()) });
     let page = Page::new("settings").content([table]);
-    let app = table_app(Panel::new("admin").pages([page]));
+    let app = table_app(Panel::new("admin").guest_access(true).pages([page]));
     let user = member(1, 7);
     let call = |visible| {
         let arguments = json!({"columnManager":{"reordered":true,"columns":[
@@ -1475,7 +1479,7 @@ async fn column_preferences_preserve_allowed_inputs_and_cannot_restore_unreadabl
             ])
         });
     let page = Page::new("settings").content([projects.get_table().key("table")]);
-    let app = table_app(Panel::new("admin").resources([projects]).pages([page]));
+    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
     app.scope(super::seed).await.unwrap();
     let user = member(1, 7);
     let session = app
@@ -1566,7 +1570,7 @@ async fn a_serialized_alias_cannot_replace_a_related_field_in_tables_or_entries(
         projects.get_table(),
         Section::new("Details").schema(details),
     ));
-    let app = table_app(Panel::new("admin").resources([projects]).pages([page]));
+    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
     app.scope(async || {
         super::seed().await?;
         db::table("organizations")
@@ -1635,7 +1639,7 @@ async fn entries_load_only_the_subject_inputs_their_state_needs() {
             }),
     ])
     .subject(projects.get_record_subject(1));
-    let app = table_app(Panel::new("admin").resources([projects]).pages([
+    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([
         Page::new("settings").content([Form::new("project").schema(local)]),
         Page::new("remote").content(remote),
     ]));
@@ -1684,7 +1688,7 @@ async fn an_aggregate_alias_does_not_hide_a_declared_api_attribute() {
             .relationships([BudgetProject::tasks])
             .table(|table| table.columns([TextColumn::new("budget").counts(BudgetProject::tasks)]))
     };
-    let app = table_app(Panel::new("admin").resources([
+    let app = table_app(Panel::new("admin").guest_access(true).resources([
         projects().slug("projects").api(true),
         projects().slug("public").api(Api::new().only([])),
     ]));
@@ -1715,7 +1719,7 @@ async fn a_replacement_table_cannot_read_a_stored_value_under_an_aggregate_alias
             .state(|_, record: Record<String>| async move {
                 Ok(json!(record.attributes.contains_key("budget")))
             })])]);
-    let app = table_app(Panel::new("admin").resources([projects]).pages([page]));
+    let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
     app.scope(super::seed).await.unwrap();
     app.get(common::PAGE)
         .acting_as(&member(1, 7))
@@ -1758,7 +1762,7 @@ async fn calculations_respect_read_rules_list_caps_and_serde_without_sharing_inp
         if capped {
             projects = projects.list(RecordList::new().only(["name"]));
         }
-        let app = table_app(Panel::new("admin").resources([projects]).pages([page]));
+        let app = table_app(Panel::new("admin").guest_access(true).resources([projects]).pages([page]));
         app.scope(super::seed).await.unwrap();
         app.get(common::PAGE)
             .acting_as(&member(1, 7))

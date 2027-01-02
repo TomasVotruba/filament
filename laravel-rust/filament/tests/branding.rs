@@ -20,6 +20,7 @@ async fn each_panel_sends_its_brand_name_logos_and_favicon() {
             let settings = &case["panel"];
             let text = |key: &str| settings[key].as_str().unwrap_or_default().to_owned();
             Panel::new(format!("brand{index}"))
+                .guest_access(true)
                 .brand_name(text("brandName"))
                 .brand_logo(text("brandLogo"))
                 .dark_mode_brand_logo(text("darkModeBrandLogo"))
@@ -58,6 +59,7 @@ async fn branding_callbacks_resolve_during_each_request_and_panels_stay_separate
     let logo = brand.clone();
     let app = common::app([
         Panel::new("staff")
+            .guest_access(true)
             .brand_name(move |_: Context| {
                 let brand = name.lock().unwrap().clone();
                 async move { Ok(format!("{brand} Staff")) }
@@ -68,6 +70,7 @@ async fn branding_callbacks_resolve_during_each_request_and_panels_stay_separate
             })
             .favicon("/images/staff.png"),
         Panel::new("customers")
+            .guest_access(true)
             .brand_name("Customers")
             .dark_mode_brand_logo("/images/customers-dark.svg"),
     ]);
@@ -97,7 +100,7 @@ async fn branding_callbacks_resolve_during_each_request_and_panels_stay_separate
 #[laravel::test]
 async fn a_blank_brand_name_falls_back_to_the_app_name() {
     let app =
-        common::app([Panel::new("staff").brand_name(|_: Context| async { Ok(" ".to_owned()) })]);
+        common::app([Panel::new("staff").guest_access(true).brand_name(|_: Context| async { Ok(" ".to_owned()) })]);
 
     app.get("/staff/dashboard")
         .await

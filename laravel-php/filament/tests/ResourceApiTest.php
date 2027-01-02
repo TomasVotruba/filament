@@ -163,7 +163,7 @@ it('applies an enabled condition on the table and API without widening the resou
                 ->query(static fn (Builder $query, array $data) => $query->where('budget', '>=', $data['from'])
                     ->when(filled($data['until']), static fn (Builder $query) => $query->where('budget', '<=', $data['until']))),
         ]))->api(Api::make());
-    Panel::make('staff')->openApi()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('staff')->guestAccess()->openApi()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
 
     $this->get('/staff/overview', ['X-Inertia' => 'true'])->assertOk()
@@ -211,7 +211,7 @@ it('shares a named sort with its column and the API without publishing table sor
             })
             ->defaultSort('priority', 'desc'))
         ->api();
-    Panel::make('staff')->openApi()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('staff')->guestAccess()->openApi()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
 
     $parameters = $this->get('/api/staff/openapi.json')->assertOk()->json('paths./api/staff/projects.get.parameters');
@@ -235,7 +235,7 @@ it('groups API records before sorting and preserves sparse fields and read ident
         ->list(RecordList::make()->groups(['status'])->defaultGroup('status', direction: 'desc'))
         ->readIdentifierUsing(static fn (ApiProject $record): string => $record->status)
         ->api();
-    Panel::make('staff')->openApi()->resources([$projects])->register();
+    Panel::make('staff')->guestAccess()->openApi()->resources([$projects])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
 
     $path = '/api/staff/projects';
@@ -281,7 +281,7 @@ it('restricts `groupBy` and its OpenAPI choices to the caller, list and API rout
         ->api(Api::make()->only(['name', 'status', 'active'])->defaultList(
             static fn (RecordList $list): RecordList => $list->groups(['status', 'budget', 'active']),
         ));
-    Panel::make('staff')->openApi()->resources([$projects])->register();
+    Panel::make('staff')->guestAccess()->openApi()->resources([$projects])->register();
     $this->actingAs(new GenericUser(['id' => 1, 'manager' => true]));
     $path = '/api/staff/projects';
     $parameters = $this->get('/api/staff/openapi.json')->assertOk()->json("paths.{$path}.get.parameters");
@@ -310,7 +310,7 @@ it('describes and accepts dotted API groups without exposing relationship attrib
         ->list(RecordList::make()->defaultGroup(Group::make('organization.name')
             ->getDescriptionFromRecordUsing(static fn (string $title): string => "Team: {$title}")))
         ->api(Api::make()->defaultList(static fn (RecordList $list): RecordList => $list->paginated([5])));
-    Panel::make('staff')->openApi()->resources([$projects])->register();
+    Panel::make('staff')->guestAccess()->openApi()->resources([$projects])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
 
     $parameters = $this->get('/api/staff/openapi.json')->assertOk()->json('paths./api/staff/projects.get.parameters');
@@ -418,9 +418,9 @@ it('keeps route changes on the panel that registered them and resets each select
             $list->only(['name'])->paginated([1])->modifyQueryUsing(static fn (Builder $query) => $query->where('organization_id', $user->tenant));
         })
         ->modifyListUsing('active', static fn (RecordList $list): RecordList => $list->only([]));
-    Panel::make('staff')->resources([$projects->api($api)])
+    Panel::make('staff')->guestAccess()->resources([$projects->api($api)])
         ->pages([Page::make('overview')->content([$projects->getTable()])])->register();
-    Panel::make('office')->resources([$projects->api($api->recordOnly(null)->defaultList()->modifyListUsing('active', null))])->register();
+    Panel::make('office')->guestAccess()->resources([$projects->api($api->recordOnly(null)->defaultList()->modifyListUsing('active', null))])->register();
 
     $this->actingAs(new GenericUser(['id' => 1, 'tenant' => 9]));
     $this->get('/api/staff/projects/1')->assertOk()->assertJsonPath('data.attributes', []);
@@ -478,7 +478,7 @@ it('keeps explicit named list limits when customizing a headless API and resolve
             ]));
     $projects = Resource::make(ApiProject::class)->slug('projects')->list(null)->lists(['active' => $list])
         ->attributes([Attribute::make('name')->sortable(), Attribute::make('status')->sortable(), Attribute::make('budget')]);
-    Panel::make('staff')->openApi()->resources([$projects->api($api)])->register();
+    Panel::make('staff')->guestAccess()->openApi()->resources([$projects->api($api)])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
     $this->get('/api/staff/projects')->assertNotFound();
     $this->get('/api/staff/projects/1')->assertOk()->assertJsonPath('data.attributes', ['name' => 'Oak']);
@@ -513,7 +513,7 @@ it('omits a query builder when the API and source filter kinds differ', function
         ]))->api(Api::make()->defaultList(static fn (RecordList $list): RecordList => $list->filters([
             Filter::make('rules'), QueryBuilder::make('active'),
         ])));
-    Panel::make('staff')->openApi()->resources([$projects])->register();
+    Panel::make('staff')->guestAccess()->openApi()->resources([$projects])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
     $parameters = $this->get('/api/staff/openapi.json')->assertOk()->json('paths./api/staff/projects.get.parameters');
     expect(array_column($parameters, 'name'))->not->toContain('filter[active]', 'filter[rules]');
@@ -544,7 +544,7 @@ it('retains custom comparisons on both the source and the API filters', function
         ->attributes([Attribute::make('name'), Attribute::make('status')])
         ->list(RecordList::make()->filters($customizeApi ? $standard : $custom))
         ->api(Api::make()->defaultList(static fn (RecordList $list): RecordList => $list->filters($customizeApi ? $custom : $standard)));
-    Panel::make('staff')->openApi()->resources([$projects])->register();
+    Panel::make('staff')->guestAccess()->openApi()->resources([$projects])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
     $this->get('/api/staff/projects?filter[name]=Ash')->assertOk()->assertJsonPath('data.0.attributes.name', $customizeApi ? 'Ash' : 'Oak');
     $this->get('/api/staff/projects?filter[name]=Oak')->assertBadRequest();
@@ -579,7 +579,7 @@ it('compares distinct filter codes exactly and documents only shared choices fro
         ->api(Api::make()->defaultList(static fn (RecordList $list): RecordList => $list->filters([
             $override, SelectFilter::make('status')->options(['open' => 'Open', 'draft' => 'Draft']),
         ])));
-    Panel::make('staff')->openApi()->resources([$projects])->register();
+    Panel::make('staff')->guestAccess()->openApi()->resources([$projects])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
     $this->get('/api/staff/projects?filter[name]=10')->assertBadRequest();
     $this->get('/api/staff/projects?filter[status]=closed')->assertBadRequest();
@@ -597,7 +597,7 @@ it('validates free-form numeric comparisons and skips schema queries for a finit
         ->api(Api::make()->defaultList(static fn (RecordList $list): RecordList => $list->filters([
             SelectFilter::make('cost')->attribute('budget')->options([50 => 'Fifty']),
         ])));
-    Panel::make('staff')->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('staff')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
 
     $read = fn (array $filters) => $this->postJson('/staff/overview', [
@@ -639,7 +639,7 @@ it('resolves dynamic resource filters only once per API operation', function ():
     $projects->slug('projects')->attributes([Attribute::make('status')])
         ->list(RecordList::make()->filters([$status]))
         ->api(Api::make()->defaultList(static fn (RecordList $list): RecordList => $list->filters(static fn (array $filters): array => $filters)));
-    Panel::make('staff')->openApi()->resources([$projects])->register();
+    Panel::make('staff')->guestAccess()->openApi()->resources([$projects])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
     $this->get('/api/staff/projects?filter[status]=closed')->assertOk()->assertJsonPath('meta.total', 1);
     expect($projects->calls)->toBe(1)->and($loads)->toBe(1);
@@ -693,7 +693,7 @@ it('offers only the list’s allowed searches independently of the selected resp
     $projects = Resource::make(ApiProject::class)->slug('projects')->attributes(ApiProjectAttribute::class)
         ->list(RecordList::make()->searchable(['status'])->individuallySearchable(['name', 'budget']))
         ->api(Api::make()->only(['name', 'status']));
-    Panel::make('staff')->openApi()->resources([$projects])->register();
+    Panel::make('staff')->guestAccess()->openApi()->resources([$projects])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
     $this->get('/api/staff/projects?searchTerm=oak')->assertOk()->assertJsonPath('meta.total', 0);
     $this->get('/api/staff/projects?searchTerm=open&columnSearches[name]=elm&fields[projects]=status')
@@ -721,7 +721,7 @@ it('keeps custom lookups and manual search settings when replacing the enum', fu
             Attribute::fromAttribute(ApiProjectAttribute::Name)->searchable(false),
             Attribute::make('status')->searchable(static fn (GenericUser $user): bool => $user->id === 1),
         ])->api();
-    Panel::make('staff')->resources([$projects])->register();
+    Panel::make('staff')->guestAccess()->resources([$projects])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
     $this->get('/api/staff/projects/1')->assertNotFound();
     $this->get('/api/staff/projects/3')->assertOk()->assertJsonPath('data.attributes', ['name' => 'Elm', 'status' => 'open']);
@@ -822,7 +822,7 @@ it('describes typed properties and backed enum casts independently of the table'
         ->attributes(ApiProjectAttribute::class)
         ->table(Table::make()->columns([TextColumn::make('status')]))
         ->api();
-    Panel::make('staff')->openApi()->resources([$resource])->register();
+    Panel::make('staff')->guestAccess()->openApi()->resources([$resource])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
 
     $operation = $this->get('/api/staff/openapi.json')->assertOk()->json('paths./api/staff/projects.get');
@@ -840,7 +840,7 @@ it('describes option values in the record type rather than their PHP array index
         protected $casts = ['status' => 'string', 'budget' => 'integer'];
     };
     $resource = Resource::make($model::class)->slug('projects')->attributes(ApiProjectOption::class)->api();
-    Panel::make('staff')->openApi()->resources([$resource])->register();
+    Panel::make('staff')->guestAccess()->openApi()->resources([$resource])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
 
     $operation = $this->get('/api/staff/openapi.json')->assertOk()->json('paths./api/staff/projects/{key}.get');
@@ -852,9 +852,9 @@ it('describes option values in the record type rather than their PHP array index
 });
 
 it('keeps documentation opt-in and separate from enabling reads', function (): void {
-    Panel::make('staff')->resources([ApiProjectResource::class])->register();
-    Panel::make('office')->openApi()->openApi(false)->register();
-    Panel::make('directory')->openApi()->resources([Resource::make(ApiProject::class)])->register();
+    Panel::make('staff')->guestAccess()->resources([ApiProjectResource::class])->register();
+    Panel::make('office')->guestAccess()->openApi()->openApi(false)->register();
+    Panel::make('directory')->guestAccess()->openApi()->resources([Resource::make(ApiProject::class)])->register();
 
     $this->actingAs(new GenericUser(['id' => 1]));
     $this->get('/api/staff/openapi.json')->assertNotFound();
@@ -865,7 +865,7 @@ it('keeps documentation opt-in and separate from enabling reads', function (): v
 
 it('uses the registered domain and URI templates for grouped API routes', function (): void {
     Route::domain('{workspace}.example.test')->prefix('org/{organization:slug}')->name('org.')->group(static function (): void {
-        Panel::make('staff')->openApi()->resources([ApiProjectResource::class])->register();
+        Panel::make('staff')->guestAccess()->openApi()->resources([ApiProjectResource::class])->register();
     });
 
     $this->actingAs(new GenericUser(['id' => 1]));
@@ -883,7 +883,7 @@ it('isolates nested schema changes across operations and requests', function ():
         ->api(Api::make()->attributeSchema('status', JsonSchema::object()->enum([$option])));
     $option->code = 'changed';
 
-    Panel::make('staff')->resources([$resource])->openApi()
+    Panel::make('staff')->guestAccess()->resources([$resource])->openApi()
         ->modifyOpenApiUsing(static function (array $document): array {
             if (auth()->id() === 1) {
                 $properties = &$document['paths']['/api/staff/projects/{key}']['get']['responses'][200]['content']['application/vnd.api+json']['schema']['properties']['data']['properties']['attributes']['properties'];
@@ -916,7 +916,7 @@ it('describes and validates cursors for the requested API list independently of 
             ->individuallySearchable(['status'])
             ->filters([SelectFilter::make('status')->options(['open' => 'Open', 'closed' => 'Closed'])])])
         ->api(Api::make()->lists(['recent']));
-    Panel::make('staff')->openApi()->resources([$projects])->register();
+    Panel::make('staff')->guestAccess()->openApi()->resources([$projects])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
     $this->get('/api/staff/projects')->assertOk()->assertJsonPath('meta.total', 6);
 
@@ -946,7 +946,7 @@ it('only advertises page sizes the HTTP API accepts', function (): void {
         ->list(RecordList::make()->paginated([4294967296, 5, 5]))
         ->lists(['large' => RecordList::make()->paginated([4294967296])])
         ->api(Api::make()->lists(['large']));
-    Panel::make('staff')->resources([$resource])->openApi()->register();
+    Panel::make('staff')->guestAccess()->resources([$resource])->openApi()->register();
 
     $paths = $this->actingAs(new GenericUser(['id' => 1]))->getJson('/api/staff/openapi.json')->assertOk()->json('paths');
     $default = array_column($paths['/api/staff/projects']['get']['parameters'], 'schema', 'name');
@@ -985,7 +985,7 @@ it('resolves inferred attributes, list overrides and the document modifier for e
             ->attributeSchema('missing', JsonSchema::string()));
     $status->enum(['other']);
 
-    Panel::make('staff')->openApi()->resources([$resource])
+    Panel::make('staff')->guestAccess()->openApi()->resources([$resource])
         ->modifyOpenApiUsing(static function (array $document): array {
             $document['info']['version'] = '2.0.0';
 
@@ -1126,7 +1126,7 @@ it('reserves `id` and `type` for resource identity without changing direct reads
         ->attributes([Attribute::make('id'), Attribute::make('type')->sortable(), Attribute::make('_private'), Attribute::make('name')])
         ->list(RecordList::make()->filters([TextFilter::make('type')]))
         ->api();
-    Panel::make('staff')->resources([$resource])->register();
+    Panel::make('staff')->guestAccess()->resources([$resource])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
     expect($resource->find(3)->attributes)->toMatchArray(['id' => 3, 'type' => 'brief', '_private' => 'internal']);
     $this->get('/api/staff/projects/3')->assertExactJson(['data' => [
@@ -1137,21 +1137,21 @@ it('reserves `id` and `type` for resource identity without changing direct reads
 });
 
 it('rejects resource slugs that cannot be JSON:API types', function (): void {
-    Panel::make('staff')->resources([Resource::make(ApiProject::class)->slug('_projects')->api()])->register();
+    Panel::make('staff')->guestAccess()->resources([Resource::make(ApiProject::class)->slug('_projects')->api()])->register();
 })->throws(LogicException::class, 'Invalid JSON:API resource type');
 
 it('adjusts or replaces the class API and keeps explicit opt-outs', function (): void {
     $resource = ApiProjectResource::make()->attributes([Attribute::make('name'), Attribute::make('status')]);
     $resource->lists(['active' => RecordList::make()]);
-    Panel::make('first')->resources([$resource])->register();
+    Panel::make('first')->guestAccess()->resources([$resource])->register();
     expect($resource->api(static function (Api $api): void {
         $api->record(false)->lists(['active']);
     }))->toBe($resource);
-    Panel::make('second')->resources([$resource])->register();
-    Panel::make('third')->resources([$resource->api(Api::make()->only([]))])->register();
-    Panel::make('fourth')->resources([$resource->api(false)])->register();
-    Panel::make('cleared')->resources([ApiProjectResource::make()->attributes(ApiProjectAttribute::class)->attributes(null)])->register();
-    Panel::make('fifth')->resources([
+    Panel::make('second')->guestAccess()->resources([$resource])->register();
+    Panel::make('third')->guestAccess()->resources([$resource->api(Api::make()->only([]))])->register();
+    Panel::make('fourth')->guestAccess()->resources([$resource->api(false)])->register();
+    Panel::make('cleared')->guestAccess()->resources([ApiProjectResource::make()->attributes(ApiProjectAttribute::class)->attributes(null)])->register();
+    Panel::make('fifth')->guestAccess()->resources([
         ApiProjectResource::make()
             ->list(null)
             ->lists(['active' => RecordList::make()])
@@ -1200,13 +1200,14 @@ it('rejects malformed UUIDs before querying the database', function (): void {
 
         protected $table = 'briefs';
     };
-    Panel::make('staff')->resources([Resource::make($model::class)->slug('briefs')->attributes([])->api()])->register();
+    Panel::make('staff')->guestAccess()->resources([Resource::make($model::class)->slug('briefs')->attributes([])->api()])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
     $this->get('/api/staff/briefs/invalid')->assertNotFound();
 });
 
 it('requires a user after custom API middleware and before shared membership middleware', function (string $resolver, array $shared): void {
     Panel::make('staff')
+        ->guestAccess()
         ->apiMiddleware([$resolver])
         ->middleware([...$shared, VerifyMembership::class])
         ->resources([ApiProjectResource::class])
@@ -1221,6 +1222,7 @@ it('requires a user after custom API middleware and before shared membership mid
 
 it('rejects a browser path that would route login to a record lookup', function (string $order): void {
     $api = Panel::make('staff')
+        ->canAccessPanel(true)
         ->pages([])
         ->resources([Resource::make(ApiProject::class)->slug('projects')->attributes([])->api(Api::make()->defaultList(false))]);
     $browser = ($order === 'same' ? $api : Panel::make('office'))
@@ -1239,7 +1241,7 @@ it('rejects a browser path that would route login to a record lookup', function 
 })->with(['same', 'browser first', 'api first'])->throws(LogicException::class, 'overlaps');
 
 it("checks browser paths against the tenant segment of a tenant panel's API", function (string $path, bool $overlaps): void {
-    Panel::make('staff')->tenant(ApiProject::class)->pages([])
+    Panel::make('staff')->canAccessPanel(true)->tenant(ApiProject::class)->pages([])
         ->resources([Resource::make(ApiProject::class)->slug('projects')->scopeToTenant(false)->attributes([])->api(Api::make()->defaultList(false))])
         ->register();
     $browser = Panel::make('office')->path($path)->pages([])->login()->canAccessPanel(true);
@@ -1253,11 +1255,11 @@ it("checks browser paths against the tenant segment of a tenant panel's API", fu
 ]);
 
 it("rejects a tenant panel page that would share a tenant panel's API route", function (): void {
-    Panel::make('staff')->tenant(ApiProject::class)->pages([])
+    Panel::make('staff')->canAccessPanel(true)->tenant(ApiProject::class)->pages([])
         ->resources([Resource::make(ApiProject::class)->slug('projects')->scopeToTenant(false)->attributes([])->api(Api::make())])
         ->register();
 
-    expect(static fn () => Panel::make('office')->path('api/staff')->tenant(ApiProject::class)->pages([Page::make('projects')])->register())
+    expect(static fn () => Panel::make('office')->canAccessPanel(true)->path('api/staff')->tenant(ApiProject::class)->pages([Page::make('projects')])->register())
         ->toThrow(LogicException::class, 'overlaps a resource API route');
 });
 
@@ -1274,7 +1276,7 @@ it('preserves text keys through cached routes', function (): void {
 
         public $incrementing = false;
     };
-    Panel::make('staff')->openApi()->resources([Resource::make($model::class)->slug('briefs')->attributes([])->api(Api::make()->only([]))])->register();
+    Panel::make('staff')->guestAccess()->openApi()->resources([Resource::make($model::class)->slug('briefs')->attributes([])->api(Api::make()->only([]))])->register();
     $routes = Route::getRoutes();
 
     foreach ($routes as $route) {
@@ -1291,7 +1293,7 @@ it('preserves text keys through cached routes', function (): void {
 
 it('distinguishes a policy status and callback failures from invalid selections', function (): void {
     $resource = Resource::make(ApiProject::class)->attributes([])->api()->authorizeResourceUsing(static fn () => Response::denyWithStatus(409, 'Unavailable.'));
-    Panel::make('staff')->resources([$resource])->register();
+    Panel::make('staff')->guestAccess()->resources([$resource])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
     $this->get('/api/staff/api-projects')->assertStatus(409)->assertJsonPath('errors.0.detail', 'Unavailable.');
     $resource->authorizeResourceUsing(static fn (): never => throw new InvalidArgumentException('Invalid sort.'));
@@ -1302,5 +1304,5 @@ it('distinguishes a policy status and callback failures from invalid selections'
 
 it('rejects invalid, duplicate or unknown named list routes', function (array $names): void {
     $resource = Resource::make(ApiProject::class)->lists(['active' => RecordList::make()])->api(Api::make()->lists($names));
-    expect(static fn () => Panel::make('staff')->resources([$resource])->register())->toThrow(LogicException::class);
+    expect(static fn () => Panel::make('staff')->guestAccess()->resources([$resource])->register())->toThrow(LogicException::class);
 })->with([[['active', 'active']], [['{name}']], [['missing']]]);

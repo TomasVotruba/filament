@@ -10,12 +10,15 @@ A panel groups pages under one path, with branding and navigation. Create one wi
 import (
 	"github.com/filamentphp/filament-laravel-go"
 	laravel "go.laravel.com"
+
+	"app/models"
 )
 
 laravel.Options{
 	Packages: []laravel.Package{
 		filament.NewPanel("admin").
 			BrandName("Acme Admin").
+			CanAccessPanel[models.User](true).
 			Pages(
 				filament.NewPage("dashboard"),
 				filament.NewPage("settings"),
@@ -104,19 +107,50 @@ Each panel needs its own ID and path. Its routes are named `filament.{id}.home` 
 
 ## Protecting a panel
 
-A panel uses your app's `web` middleware group, which must include your Inertia middleware. You may enable [Filament's authentication pages](authentication) or keep your application's sign-in flow and use `Middleware()`:
+A panel with pages, resources or embedded schemas must decide who may open it, or the app stops at startup. Use `CanAccessPanel()` to choose which signed-in users may enter:
+
+```go
+import (
+	"github.com/filamentphp/filament-laravel-go"
+
+	"app/models"
+)
+
+filament.NewPanel("admin").
+	CanAccessPanel[models.User](func(user *models.User) bool { return user.IsAdmin })
+```
+
+Pass `true` to let every signed-in user in, or `false` to deny everyone. Guests receive `401`, and users without access receive `403`. For session authentication, keep `auth.Session[models.User]{}` in `web` after session startup. To give the panel its own login page, enable [authentication](authentication).
+
+To open a panel to everyone, including guests, use `GuestAccess()` instead:
+
+```go
+import "github.com/filamentphp/filament-laravel-go"
+
+filament.NewPanel("docs").
+	GuestAccess()
+```
+
+Neither decision authorizes the data a page shows. [Authorize that too](../security/authorizing-users).
+
+### Adding middleware
+
+A panel uses your app's `web` middleware group, which must include your Inertia middleware. To add middleware, such as your application's authentication, use `Middleware()`:
 
 ```go
 import (
 	"github.com/filamentphp/filament-laravel-go"
 	"go.laravel.com/auth"
+
+	"app/models"
 )
 
 filament.NewPanel("admin").
-	Middleware(auth.Authenticate{})
+	Middleware(auth.Authenticate{}).
+	CanAccessPanel[models.User](true)
 ```
 
-`auth.Authenticate{}` checks the request's guard on every panel request. For session authentication, keep `auth.Session[models.User]{}` in `web` after session startup. [Authorize the data](../security/authorizing-users) each page shows separately.
+Middleware runs on every request to the panel, before `CanAccessPanel()`. Middleware alone doesn't count as an access decision.
 
 ### Replacing the middleware group
 
@@ -127,12 +161,15 @@ import (
 	"github.com/filamentphp/filament-laravel-go"
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
+
+	"app/models"
 )
 
 func StaffPanel(group web.Stack) *filament.Panel {
 	return filament.NewPanel("staff").
 		MiddlewareGroup(group).
-		Middleware(auth.Authenticate{})
+		Middleware(auth.Authenticate{}).
+		CanAccessPanel[models.User](func(user *models.User) bool { return user.IsAdmin })
 }
 ```
 

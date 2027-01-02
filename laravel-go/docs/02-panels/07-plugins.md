@@ -117,7 +117,7 @@ NewAmountInput("amount").
 
 ## Setting up each request
 
-To run code on each request to a panel that uses the plugin, before the request is handled, add [middleware](overview#protecting-a-panel) in `Register()`. It runs only on the routes of those panels, including their resource API after authentication:
+To run code on each request to a panel that uses the plugin, before the request is handled, add [middleware](overview#adding-middleware) in `Register()`. It runs only on the routes of those panels, including their resource API after authentication:
 
 ```go
 package billing

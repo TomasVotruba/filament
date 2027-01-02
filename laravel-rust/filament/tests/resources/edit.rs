@@ -57,7 +57,7 @@ fn app_builder(
 ) -> ApplicationBuilder {
     let resource = resource.actions([edit]);
     let page = Page::route("/{record}").content([resource.action("edit").unwrap()]);
-    table_app_builder(Panel::new("studio").resources([resource.pages([("view", page)])]))
+    table_app_builder(Panel::new("studio").guest_access(true).resources([resource.pages([("view", page)])]))
 }
 
 async fn project(id: u64, name: &str) -> laravel::Result<Project> {
@@ -162,6 +162,7 @@ async fn record_actions_check_the_resource_before_filling_a_query_row_modal() {
         ]);
     let app = table_app(
         Panel::new("admin")
+            .guest_access(true)
             .resources([projects])
             .pages([Page::new("settings").content([table])]),
     );
@@ -446,7 +447,7 @@ async fn a_page_form_refills_only_attributes_still_visible_after_saving() {
         ])
         .actions([&edit]);
     let page = Page::route("/{record}").content([edit.get_form(&projects).unwrap()]);
-    let app = table_app(Panel::new("studio").resources([projects.pages([("view", page)])]));
+    let app = table_app(Panel::new("studio").guest_access(true).resources([projects.pages([("view", page)])]));
     app.scope(async || {
         project(1, "Private").await?;
         let page = app
@@ -529,7 +530,7 @@ async fn a_bound_subject_supplies_only_the_key_and_the_owner_heading_is_fresh_on
             Ok(stale)
         }));
     let page = Page::route("/{record}").content([button]);
-    let app = table_app(Panel::new("studio").resources([projects.pages([("view", page)])]));
+    let app = table_app(Panel::new("studio").guest_access(true).resources([projects.pages([("view", page)])]));
     app.scope(async || {
         project(1, "Page").await?;
         let mut other = project(2, "Atlas").await?;
@@ -812,7 +813,7 @@ async fn a_rich_editor_compares_against_the_record_and_not_an_owner_binding() {
     );
     let page = Page::route("/{record}")
         .content([Form::new("settings").schema((TextInput::new("title"), button))]);
-    let app = table_app(Panel::new("studio").resources([projects.pages([("view", page)])]));
+    let app = table_app(Panel::new("studio").guest_access(true).resources([projects.pages([("view", page)])]));
     app.scope(async || {
         let stored = r#"<div data-type="customBlock" data-id="archived"></div>"#;
         let draft = r#"<div data-type="customBlock" data-id="other"></div>"#;
@@ -889,6 +890,7 @@ async fn direct_edits_require_registration_and_validate_only_the_schema_on_a_loc
         }));
     let app = table_app(
         Panel::new("studio")
+            .guest_access(true)
             .resources([projects])
             .pages([Page::new("update").content([direct])]),
     );

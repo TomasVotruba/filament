@@ -189,7 +189,7 @@ func TestStatRequiresAStableKeyWithoutEvaluatingItsLabel(t *testing.T) {
 		schemas.NewStat("", 1).Poll(time.Minute),
 	} {
 		page := filament.NewPage("edit").Content(filament.NewSchema(component))
-		if err := startupError(filament.NewPanel("admin").Pages(page)); err == nil || !strings.Contains(err.Error(), "a stat needs Key() or a fixed label") {
+		if err := startupError(filament.NewPanel("admin").GuestAccess().Pages(page)); err == nil || !strings.Contains(err.Error(), "a stat needs Key() or a fixed label") {
 			t.Errorf("got %v, want a startup error for the missing key", err)
 		}
 	}
@@ -214,5 +214,5 @@ func newArabicStatsPage(t *testing.T, components ...filament.Component) *laravel
 		return next(request.WithContext(lang.WithLocale(request.Context(), "ar")))
 	})
 
-	return newClient(t, filament.NewPanel("admin").Middleware(arabic).Pages(filament.NewPage("edit").Content(components)))
+	return newClient(t, filament.NewPanel("admin").GuestAccess().Middleware(arabic).Pages(filament.NewPage("edit").Content(components)))
 }

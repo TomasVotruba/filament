@@ -353,7 +353,7 @@ func summaryResource() *filament.Resource[project] {
 
 func TestResourceSummariesCoverEveryMatchingRecordForOtherCallers(t *testing.T) {
 	projects := summaryResource()
-	client := newClient(t, filament.NewPanel("staff").Resources(projects)).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(projects)).ActingAs(&panelUser{ID: 1})
 	seedSummaryProjects(t, client)
 	ctx := client.Context()
 
@@ -375,7 +375,7 @@ func TestResourceSummariesCoverEveryMatchingRecordForOtherCallers(t *testing.T) 
 }
 
 func TestResourceAPIReturnsRequestedRawSummariesAlongsideThePage(t *testing.T) {
-	client := newClient(t, filament.NewPanel("staff").OpenAPI(true).Resources(summaryResource())).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().OpenAPI(true).Resources(summaryResource())).ActingAs(&panelUser{ID: 1})
 	seedSummaryProjects(t, client)
 
 	client.Get("/api/staff/projects?groupBy=status&summaries[all]=budget_sum&summaries[page]=budget_sum,budget_count&summaries[groups]=budget_sum").AssertOK().
@@ -418,7 +418,7 @@ func TestTableSummariesUseAFixedNumberOfQueriesForAnyPageSize(t *testing.T) {
 			}))).Key(key).Paginated(size)
 	}
 	client := newAppWithQueryListener(t, false, func(context.Context, db.ExecutedQuery) { queries++ },
-		filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{table("one", 1), table("three", 3)})))
+		filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{table("one", 1), table("three", 3)})))
 	seedSummaryProjects(t, client)
 	count := func(key string) int {
 		queries = 0
@@ -460,7 +460,7 @@ func TestResourceTablesSummarizeAndGroupRelatedValues(t *testing.T) {
 			Summarize("budget", filament.NewSum()).
 			Summarize("organization.name", filament.NewRange())).
 		API(true)
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{projects.GetTable()}))).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{projects.GetTable()}))).ActingAs(&panelUser{ID: 1})
 	if err := db.Table("data_organizations").Insert(client.Context(), db.Values{"id": 7, "name": "North"}, db.Values{"id": 9, "name": "South"}); err != nil {
 		t.Fatal(err)
 	}
@@ -496,7 +496,7 @@ func TestResourceTablesSummarizeAndGroupRelatedValues(t *testing.T) {
 		Table(tables.NewTable().Columns(tables.NewTextColumn("organization.name"), tables.NewTextColumn("budget"))).
 		List(filament.NewRecordList().Summarize("budget", filament.NewSum()).Summarize("organization.name", filament.NewRange())).
 		API(true)
-	other := newClient(t, filament.NewPanel("admin").Resources(restricted).Pages(filament.NewPage("edit").Content([]filament.Component{restricted.GetTable()}))).WithContext(db.From(client.Context()).Context).ActingAs(&panelUser{ID: 1})
+	other := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(restricted).Pages(filament.NewPage("edit").Content([]filament.Component{restricted.GetTable()}))).WithContext(db.From(client.Context()).Context).ActingAs(&panelUser{ID: 1})
 	result = other.PostJSON(methodsURL, call("restricted", "getRecords", map[string]any{}, nil)).AssertOK().JSON[map[string]any]()["result"].(map[string]any)
 	assertJSONEqual(t, summaryStates(t, result["summaries"].(map[string]any)["all"]), map[string][]any{"budget": {"320"}})
 	other.Get("/api/admin/restricted?summaries[all]=organization_name_range").AssertStatus(400).AssertExactJSON(invalidSelectionDocument("summaries[all]"))
@@ -523,7 +523,7 @@ func TestGroupSummariesAreLeftOutWhenTheGroupAttributeChecksEachRecord(t *testin
 		Attributes([]filament.ResourceAttribute{filament.NewAttributeFromAttribute(checkedStatus{}), filament.NewAttribute("budget")}).
 		List(filament.NewRecordList().Groups([]string{"status"}).Summarize("budget", filament.NewSum())).
 		API(true)
-	client := newClient(t, filament.NewPanel("admin").OpenAPI(true).Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{table}))).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().OpenAPI(true).Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{table}))).ActingAs(&panelUser{ID: 1})
 	seedSummaryProjects(t, client)
 
 	operation := client.Get("/api/admin/openapi.json").AssertOK().JSON[map[string]any]()["paths"].(map[string]any)["/api/admin/projects"].(map[string]any)["get"].(map[string]any)
@@ -568,7 +568,7 @@ func TestGroupSummariesOnlySummarizeTheGroupsOnThePage(t *testing.T) {
 			}),
 		)).Paginated(3)
 	client := newAppWithQueryListener(t, false, func(context.Context, db.ExecutedQuery) { queries++ },
-		filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{table})))
+		filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{table})))
 	seedSummaryProjects(t, client)
 	// Blank statuses share the null group, ordered by the database's native null ordering.
 	if err := db.Table("projects").Insert(client.Context(),
@@ -637,7 +637,7 @@ func TestDataSourcesRejectSummaries(t *testing.T) {
 	summarized := filament.NewResourceFromSource(source("summarized")).Attributes(attributes).
 		List(filament.NewRecordList().Summarize("budget", filament.NewSum()))
 	standalone := source("totals").List(filament.NewRecordList().Summarize("budget", filament.NewSum()))
-	client := newClient(t, filament.NewPanel("admin").Pages().Resources(budgets, summarized), webRoutes(standalone.Register)).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages().Resources(budgets, summarized), webRoutes(standalone.Register)).ActingAs(&panelUser{ID: 1})
 
 	// A list derived from a source, and a standalone source's own list, can't declare summaries.
 	if _, err := summarized.Paginate(client.Context()); err == nil || err.Error() != "filament: a data source does not support summaries" {
@@ -693,7 +693,7 @@ func TestGroupsOnlyPagesSummarizeOnlyTheirWindowOfGroups(t *testing.T) {
 			}),
 		)).Paginated(1).GroupsOnly(true)
 	client := newAppWithQueryListener(t, false, func(_ context.Context, query db.ExecutedQuery) { statements = append(statements, query.SQL) },
-		filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{table})))
+		filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{table})))
 	seedSummaryProjects(t, client)
 	read := func(total int) int {
 		t.Helper()

@@ -44,7 +44,7 @@ func TestTableRemembersAppliedColumnsForTheCurrentUserAndTableAndRechecksTheirSe
 				return []filament.Record{{Key: 1, Attributes: map[string]any{"name": "Oak", "status": "Open", "team": "Design"}}}, nil
 			})
 	}
-	client := newClient(t, filament.NewPanel("admin").Pages(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(
 		filament.NewPage("edit").Content(filament.NewSchema(table("first"), table("second"))),
 		filament.NewPage("other").Content(filament.NewSchema(table("first"))),
 	))
@@ -77,7 +77,7 @@ func TestTableRemembersFixedColumnPositionsWithoutOverridingNewVisibilityDefault
 			return ctx.Request().Header.Get("X-Fixed") == "", nil
 		}).ToggledHiddenByDefault(true),
 	).Records(func(*filament.Context, filament.ListOptions) ([]filament.Record, error) { return nil, nil })
-	client := newClient(t, filament.NewPanel("admin").Pages(filament.NewPage("edit").Content(filament.NewSchema(table)))).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content(filament.NewSchema(table)))).ActingAs(&panelUser{ID: 1})
 	state := map[string]any{"reordered": true, "columns": []map[string]any{{"name": "status", "visible": nil}, {"name": "name", "visible": nil}}}
 	apply := call("table", "getRecords", map[string]any{"columnManager": state}, nil)
 	client.WithHeader("X-Fixed", "1").PostJSON(editPage, apply).AssertOK().AssertJSONPath("result.columns.0.name", "status")
@@ -419,7 +419,7 @@ func TestTablesReopenPointerBackedModelKeysUnlessTheMountDisablesNavigation(t *t
 		Name string
 	}
 	projects := filament.NewResource[project]().Table(tables.NewTable().Columns(tables.NewTextColumn("name")).RecordURL("/projects"))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{
 		projects.GetTable(),
 		projects.GetTable().Key("disabled").RecordURL("/other").WithoutRecordURL(),
 		tables.NewTable().Query[project](model.Query[project]()).Columns(tables.NewTextColumn("name")).WithoutRecordURL().RecordURL("/projects"),
@@ -519,7 +519,7 @@ func TestAResourceTableInASharedActionModalUsesThePanelAndCurrentCaller(t *testi
 	sync := actions.NewAction("sync").
 		Modal(schemas.NewModal().Schema(filament.NewSchema(projects.GetTable()))).
 		ContextHandler(func(context.Context) (bool, error) { return true, nil })
-	panel := filament.NewPanel("admin").Resources(projects).Actions(sync)
+	panel := filament.NewPanel("admin").GuestAccess().Resources(projects).Actions(sync)
 	placement, err := actions.Lookup(panel, "sync")
 	if err != nil {
 		t.Fatal(err)
@@ -580,7 +580,7 @@ func TestTableControlsAndRowsShareAnAuthorizedListResolutionEvenOnEmptyPages(t *
 
 			return query.WhereEq("organization_id", 7)
 		})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(
 		projects.GetTableForList("active"),
 	))))
 	for _, row := range []project{
@@ -642,7 +642,7 @@ func TestTableMountsOverrideTheEmptyStateAndItsHeadingIndependently(t *testing.T
 				return state.Footer("Create a project."), nil
 			}),
 	))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(page))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(page))
 	client.Get(editPage).AssertOK().
 		AssertProp("page.schema.0.schema.0.schema.0.props.heading", "No active projects").
 		AssertProp("page.schema.0.schema.0.schema.0.props.description", nil).
@@ -658,7 +658,7 @@ func TestResourceTablesKeyNamedListsAndNameThePluralModelLabelInTheirEmptyState(
 			"open":   filament.NewRecordList().Where("status", "open"),
 			"closed": filament.NewRecordList().Where("status", "closed"),
 		})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(
 		projects.GetTable(),
 		projects.GetTableForList("open"),
 		projects.GetTableForList("closed"),
@@ -759,7 +759,7 @@ func TestTableEmptyStatesRejectFieldsAndInlineFormsInsideASurroundingForm(t *tes
 			section := schemas.NewSection("Details").Schema(filament.NewSchema(test.component))
 			fixed := forms.NewForm("edit").Schema(filament.NewSchema(table().EmptyState(section)))
 			page := filament.NewPage("edit").Content(filament.NewSchema(fixed))
-			if err := startupError(filament.NewPanel("admin").Pages(page)); err == nil || !strings.Contains(err.Error(), test.problem) {
+			if err := startupError(filament.NewPanel("admin").GuestAccess().Pages(page)); err == nil || !strings.Contains(err.Error(), test.problem) {
 				t.Fatalf("got %v, want a startup error containing %q", err, test.problem)
 			}
 			dynamic := table().EmptyState(func(_ *filament.Context, state *schemas.EmptyState) (filament.Component, error) {
@@ -873,7 +873,7 @@ func TestTableFilterControlsPreserveCustomComparisonsAndShareSelectChoices(t *te
 		List(filament.NewRecordList().Filters(func(_ context.Context, inherited []filament.ListFilter) ([]filament.ListFilter, error) {
 			return append(inherited, filters.NewTextFilter("project").Attribute("name")), nil
 		}))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(
 		projects.GetTable(),
 	))))
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Oak", Status: "open"}); err != nil {
@@ -1059,7 +1059,7 @@ func TestTableOpeningSkipsUnusedControlsButStillEnforcesTheMountedSorts(t *testi
 
 			return []forms.SelectOption{forms.NewSelectOption("open", "Open")}, nil
 		})}).RecordURL("/projects"))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(
 		projects.GetTable().Columns(tables.NewTextColumn("name").Sortable(true), tables.NewTextColumn("status").Sortable(false)),
 	))))
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Oak", Status: "open"}); err != nil {
@@ -1083,7 +1083,7 @@ func TestTableOpeningRequiresCurrentPageMembershipWithoutCheckingTheRecord(t *te
 			})).
 		AuthorizeRecordUsing(func(_ context.Context, row *project) error { return auth.Allow(row.Status == "open") }).
 		Lists(map[string]*filament.RecordList{"active": filament.NewRecordList().Where("active", true).Only("name")})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(
 		projects.GetTableForList("active").Key("current").Columns(tables.NewTextColumn("name"), tables.NewTextColumn("budget")),
 	))))
 	for _, row := range []project{{ID: 1, Status: "open"}, {ID: 2, Status: "closed", Active: true}, {ID: 3, Name: "Oak", Active: true, Status: "open"}} {
@@ -1114,7 +1114,7 @@ func TestResourceTablesReadThroughTheResourceRegisteredOnThePanel(t *testing.T) 
 	registered := definition().ModifyQueryUsing(func(_ context.Context, query *model.Builder[project]) *model.Builder[project] {
 		return query.WhereEq("organization_id", 7)
 	})
-	client := newClient(t, filament.NewPanel("admin").Resources(registered).Pages(filament.NewPage("edit").Content(filament.NewSchema(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(registered).Pages(filament.NewPage("edit").Content(filament.NewSchema(
 		definition().GetTable(),
 	))))
 	for _, row := range []project{{ID: 1, Name: "Oak", OrganizationID: 7}, {ID: 2, Name: "Elm", OrganizationID: 9}} {
@@ -1135,7 +1135,7 @@ func TestResourceTablesApplyTheRegisteredListsConditions(t *testing.T) {
 			Lists(map[string]*filament.RecordList{"mine": list})
 	}
 	registered := definition(filament.NewRecordList().Where("organization_id", 7))
-	client := newClient(t, filament.NewPanel("admin").Resources(registered).Pages(filament.NewPage("edit").Content(filament.NewSchema(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(registered).Pages(filament.NewPage("edit").Content(filament.NewSchema(
 		definition(filament.NewRecordList()).GetTableForList("mine"),
 	))))
 	for _, row := range []project{{ID: 1, Name: "Oak", OrganizationID: 7}, {ID: 2, Name: "Elm", OrganizationID: 9}} {
@@ -1154,8 +1154,8 @@ func TestResourceTablesFailWithoutAMatchingRegisteredResource(t *testing.T) {
 	}
 	other := filament.NewResource[brief]().Slug("projects").Table(tables.NewTable().Columns(tables.NewTextColumn("name")))
 	for _, panel := range []*filament.Panel{
-		filament.NewPanel("admin"),
-		filament.NewPanel("admin").Resources(filament.NewResource[project]()),
+		filament.NewPanel("admin").GuestAccess(),
+		filament.NewPanel("admin").GuestAccess().Resources(filament.NewResource[project]()),
 	} {
 		newClient(t, panel.Pages(filament.NewPage("edit").Content(filament.NewSchema(other.GetTable())))).
 			Get(editPage).AssertInternalServerError()
@@ -1176,7 +1176,7 @@ func TestResourceTablesAreCopiesThatAPageMayChange(t *testing.T) {
 		Paginated(5).
 		EmptyStateHeading("Nothing here").
 		WithoutRecordURL()
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(
 		projects.GetTable(), changed,
 	))))
 	for _, row := range []project{{ID: 1, Name: "Oak", OrganizationID: 7}, {ID: 2, Name: "Elm", OrganizationID: 9}} {
@@ -1199,7 +1199,7 @@ func TestTableRejectsACellActionNamedLikeARecordActionOfTheSameRow(t *testing.T)
 		Records(func(*filament.Context, filament.ListOptions) ([]filament.Record, error) { return nil, nil }).
 		RecordActions(actions.NewAction("edit"))
 
-	err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("overview").Content(filament.NewSchema(table))))
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("overview").Content(filament.NewSchema(table))))
 
 	if want := `more than one component has the key "table.recordActions-*.edit"`; err == nil || !strings.Contains(err.Error(), want) {
 		t.Fatalf("got %v, want an error containing %q", err, want)

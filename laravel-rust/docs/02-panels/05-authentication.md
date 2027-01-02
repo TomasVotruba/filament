@@ -64,7 +64,7 @@ Panel::new("projects")
 
 You may enable a [profile page](#enabling-a-profile-page), [email verification](#verifying-email-addresses-without-a-login-page) and [multi-factor authentication](multi-factor-authentication) with your application's sign-in.
 
-Guests receive `401` and users denied access receive `403`. To redirect guests to your login page, add your [application's middleware](overview#protecting-a-panel).
+Guests receive `401` and users denied access receive `403`. To redirect guests to your login page, add your [application's middleware](overview#adding-middleware).
 
 ## Enabling registration
 

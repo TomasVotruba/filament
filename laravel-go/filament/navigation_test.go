@@ -32,7 +32,7 @@ func TestNavigationResolvesLinksAndBadgesForEachUserAndRechecksAccessAfterRevoca
 		forms.NewForm("details").SubmitUsing(save),
 		forms.NewForm("direct").SubmitDirectly(true).SubmitUsing(save),
 	))
-	panel := filament.NewPanel("shop").Pages(
+	panel := filament.NewPanel("shop").GuestAccess().Pages(
 		private,
 		filament.NewPage("archive").RegisterNavigation(staff),
 		filament.NewPage("orders").NavigationParentItem("manage").NavigationBadge(func(ctx *filament.Context) (int, error) {
@@ -71,7 +71,7 @@ func TestNavigationResolvesLinksAndBadgesForEachUserAndRechecksAccessAfterRevoca
 
 func TestNavigationMergesChildrenBySlugAndLabelWithoutMarkingTheirParentCurrent(t *testing.T) {
 	active := func(ctx *filament.Context) (bool, error) { return ctx.Request().URL.Path == "/shop/archive", nil }
-	client := newClient(t, filament.NewPanel("shop").Pages(
+	client := newClient(t, filament.NewPanel("shop").GuestAccess().Pages(
 		filament.NewPage("archive").RegisterNavigation(false),
 		filament.NewPage("orders").NavigationLabel("Sales").NavigationIcon("orders").ActiveNavigationIcon("open"),
 		filament.NewPage("returns").NavigationParentItem("Sales").NavigationSort(-3),
@@ -103,7 +103,7 @@ func TestNavigationMergesChildrenBySlugAndLabelWithoutMarkingTheirParentCurrent(
 
 func TestNavigationReplacesCallbacksAndOmitsBlankBadgesAndTheirDetails(t *testing.T) {
 	unused := func(*filament.Context) (string, error) { return "", errors.New("obsolete setting") }
-	panel := filament.NewPanel("shop").Pages(
+	panel := filament.NewPanel("shop").GuestAccess().Pages(
 		filament.NewPage("orders").RegisterNavigation(false).RegisterNavigation(true).
 			NavigationParentItem(unused).WithoutNavigationParentItem().NavigationBadge(unused).WithoutNavigationBadge().
 			NavigationBadgeTooltip(unused),
@@ -128,11 +128,11 @@ func TestNavigationSkipsCustomLinksAndDeniedPagesAtHomeAndPreservesFailures(t *t
 	broken := filament.NewPage("reports").AuthorizeAccess(denial).AuthorizeAccess(func(*filament.Context) error { return failure })
 	help := filament.NewNavigationItem("Help").URL("/admin")
 	client := newClient(t,
-		filament.NewPanel("admin").Pages(denied, filament.NewPage("audit").AuthorizeAccess(denial).WithoutAuthorizeAccess().RegisterNavigation(false)).NavigationItems(help),
-		filament.NewPanel("staff").Pages(denied).NavigationItems(help),
-		filament.NewPanel("links").Pages().NavigationItems(help),
-		filament.NewPanel("news").Pages(filament.NewPage("reports").RegisterNavigation(false).AuthorizeAccess(failure), filament.NewPage("latest")),
-		filament.NewPanel("broken").Pages(broken, filament.NewPage("other")),
+		filament.NewPanel("admin").GuestAccess().Pages(denied, filament.NewPage("audit").AuthorizeAccess(denial).WithoutAuthorizeAccess().RegisterNavigation(false)).NavigationItems(help),
+		filament.NewPanel("staff").GuestAccess().Pages(denied).NavigationItems(help),
+		filament.NewPanel("links").GuestAccess().Pages().NavigationItems(help),
+		filament.NewPanel("news").GuestAccess().Pages(filament.NewPage("reports").RegisterNavigation(false).AuthorizeAccess(failure), filament.NewPage("latest")),
+		filament.NewPanel("broken").GuestAccess().Pages(broken, filament.NewPage("other")),
 	).WithoutRedirects()
 	client.Get("/news").AssertRedirect("/news/latest")
 	client.Get("/news/latest").AssertOK()
@@ -162,7 +162,7 @@ func TestNavigationBadgesUseTheVerifiedTenantAndGeneratedLinksKeepItsPath(t *tes
 	client := newClient(t,
 		filament.NewPanel("app").CanAccessPanel[tenantMember](true).Tenant[organization]().TenantSlugAttribute("slug").
 			ScopeModelToTenant[tenantProject]().Pages(projects),
-		filament.NewPanel("staff").Pages(projects),
+		filament.NewPanel("staff").GuestAccess().Pages(projects),
 	).ActingAs(&tenantMember{ID: 7, Memberships: []int64{1, 2}})
 	cases := seedTenants(t, client)
 	if err := db.Table("tenant_projects").Insert(client.Context(), cases.Projects...); err != nil {

@@ -50,7 +50,7 @@ func TestIconEntriesInferBooleansFromDeclaredColumnsNotValues(t *testing.T) {
 
 func TestIconEntriesKeepTheTypeOfAProjectedResourceColumnWithoutExposingTheModel(t *testing.T) {
 	projects := filament.NewResource[project]().Attributes([]filament.ResourceAttribute{filament.NewAttribute("active")})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(
 		infolists.NewIconEntry("active").Tooltip(func(ctx *filament.Context) (string, error) {
 			values, err := ctx.Subject[map[string]any]()
 			if err != nil || len(*values) != 1 || (*values)["active"] != false {

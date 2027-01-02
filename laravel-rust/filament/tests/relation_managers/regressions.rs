@@ -66,7 +66,7 @@ async fn inline_actions_inherit_the_verified_parent_with_or_without_a_related_re
                     ])
                     .record_actions([edit])
             });
-        let mut panel = Panel::new("admin");
+        let mut panel = Panel::new("admin").guest_access(true);
         if reuse {
             page = page.related_resource(&tasks);
             panel = panel.resources([tasks]);
@@ -419,7 +419,7 @@ async fn duplicate_row_receipts_use_the_verified_task_and_never_recover_by_link_
         .related_resource(&tasks)
         .table(configure);
     let projects = projects().pages([("links", links.into()), ("tasks", related.into())]);
-    let panel = Panel::new("admin").resources([projects]).resources([tasks]);
+    let panel = Panel::new("admin").guest_access(true).resources([projects]).resources([tasks]);
     let app = common::without_test_transaction([panel])
         .with_env("DATABASE_URL", "sqlite::memory:")
         .with_auth(|auth, _| {

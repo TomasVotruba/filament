@@ -108,7 +108,7 @@ it('signals both lists after commit and rechecks access on reconnect and refresh
             'pending' => RecordList::make()->modifyQueryUsing(static fn (Builder $query) => $query->where('completed', false)),
             'completed' => RecordList::make()->modifyQueryUsing(static fn (Builder $query) => $query->where('completed', true)),
         ]);
-    Panel::make('admin')->resources([$projects])->pages([Page::make('projects')->content([
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('projects')->content([
         $projects->getTableForList('pending')->key('pending'), $projects->getTableForList('completed')->key('completed'),
     ])])->register();
 
@@ -154,7 +154,7 @@ it('signals both lists after commit and rechecks access on reconnect and refresh
 it('rechecks a protected form on subscription, refresh and reconnect', function (): void {
     $project = LiveProject::create(['name' => 'Original']);
     $access = (object) ['allowed' => true];
-    Panel::make('admin')->pages([Page::make('projects')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([
         Form::make('project')->subject(static fn (): LiveProject => $project->fresh())
             ->persistence(ModelPersistence::make()->authorizeUsing(static fn (): bool => $access->allowed))
             ->protectAgainstConflicts()->realtime()->schema([TextInput::make('name')]),
@@ -200,7 +200,7 @@ it('does not guess the writing connection for a subject key', function (): void 
 
 it('refreshes a service subject by key and stops when its identity changes', function (): void {
     $shipment = (object) ['id' => 7, 'status' => 'In transit'];
-    Panel::make('admin')->pages([Page::make('shipment')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('shipment')->content([
         Text::make(static fn (object $subject): string => $subject->status)
             ->key('status')
             ->subject(static fn (): object => $shipment)
@@ -235,7 +235,7 @@ it('uses the explicit `subjectKey()` instead of model events until cleared', fun
         ->subjectKey(static fn (): never => throw new LogicException('Replaced key ran'))
         ->subjectKey('projects.featured');
 
-    Panel::make('admin')->pages([Page::make('projects')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([
         $summary->key('featured'),
         (clone $summary)->key('record')->subjectKey(null),
     ])])->register();
@@ -248,7 +248,7 @@ it('uses the explicit `subjectKey()` instead of model events until cleared', fun
 
 it('does not fall back to the model when a `subjectKey()` callback returns an invalid key', function (mixed $key): void {
     $project = LiveProject::create(['name' => 'Original']);
-    Panel::make('admin')->pages([Page::make('projects')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([
         Text::make('Summary')->key('summary')->subject($project)
             ->subjectKey(static fn () => $key)->realtime(),
     ])])->register();
@@ -291,7 +291,7 @@ it('ignores the wrapping transaction used by `RefreshDatabase`', function (): vo
 });
 
 it('skips update conditions under an expression-hidden ancestor', function (): void {
-    Panel::make('admin')->pages([Page::make('projects')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([
         Section::make('Details')->hidden(Expression::value(true)->isTrue())->schema([
             Text::make('Summary')->key('summary')
                 ->realtime(static fn (): never => throw new LogicException('Hidden condition ran')),
@@ -306,7 +306,7 @@ it('rechecks the subject, visibility, actor and tenant on joins and targeted rea
     $other = LiveProject::create(['name' => 'Other']);
     $view = (object) ['tenant' => 'north', 'id' => $project->id, 'visible' => true];
     FilamentRealtime::scopeUsing(static fn (): string => $view->tenant);
-    Panel::make('admin')->pages([Page::make('projects')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([
         Section::make('Details')->hidden(static fn (): bool => ! $view->visible)->schema([
             Text::make(static fn (LiveProject $subject): string => $subject->name)
                 ->key('summary')->subject(static fn (): LiveProject => LiveProject::findOrFail($view->id))->realtime(),
@@ -353,7 +353,7 @@ it('isolates real-time settings from each other and the rendered content', funct
 
         return 'reader';
     });
-    Panel::make('admin')->pages([Page::make('shipment')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('shipment')->content([
         Text::make(static fn (Get $get): string => $get('marker') ?? 'Original')
             ->key('status')->subject(['id' => 7])
             ->realtime(static function (Set $set): bool {
@@ -377,7 +377,7 @@ it('isolates real-time settings from each other and the rendered content', funct
 });
 
 it('rejects an unkeyed subscription without evaluating its condition in a dynamic schema', function (): void {
-    Panel::make('admin')->pages([Page::make('projects')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([
         Section::make('Details')->schema(static fn (): array => [
             Text::make('Summary')->realtime(static fn (): never => throw new LogicException('Condition ran')),
         ]),
@@ -387,13 +387,13 @@ it('rejects an unkeyed subscription without evaluating its condition in a dynami
 })->throws(LogicException::class, 'Real-time updates require a keyed, read-only page component.');
 
 it('rejects an unkeyed subscription without evaluating its condition at registration', function (): void {
-    Panel::make('admin')->pages([Page::make('projects')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([
         Text::make('Summary')->realtime(static fn (): never => throw new LogicException('Condition ran')),
     ])])->register();
 })->throws(LogicException::class, 'Real-time updates require a keyed, read-only page component.');
 
 it('rejects `realtime()` when preparing a dynamic modal', function (bool $isLazy): void {
-    Panel::make('admin')->pages([Page::make('projects')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([
         Action::make('open')->modal(Modal::make()->lazy($isLazy)->schema(static fn (): array => [
             Text::make('Summary')->key('summary')->realtime(static fn (): never => throw new LogicException('Condition ran')),
         ])),
@@ -409,7 +409,7 @@ it('rejects `realtime()` when preparing a dynamic modal', function (bool $isLazy
 })->with([true, false])->throws(LogicException::class, 'Real-time updates require a keyed, read-only page component.');
 
 it('rejects a live target containing an editable form at registration', function (): void {
-    Panel::make('admin')->pages([Page::make('projects')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([
         Section::make('Summary')->key('summary')->realtime()->schema([Form::make('draft')]),
     ])])->register();
 })->throws(LogicException::class, 'Real-time updates require a keyed, read-only page component.');
@@ -417,7 +417,7 @@ it('rejects a live target containing an editable form at registration', function
 it("refreshes each viewer's navigation badges after a committed change to a live list", function (): void {
     $access = (object) ['allowed' => true];
     $projects = Resource::make(LiveProject::class)->authorizeResourceUsing(static fn (): bool => $access->allowed);
-    Panel::make('admin')->resources([$projects])->realtimeNavigationBadges([$projects->getSlug()])->pages([
+    Panel::make('admin')->guestAccess()->resources([$projects])->realtimeNavigationBadges([$projects->getSlug()])->pages([
         Page::make('orders')->navigationBadge(static fn (GenericUser $user): int => LiveProject::count() * $user->id),
     ])->register();
 
@@ -451,7 +451,7 @@ it("refreshes each viewer's navigation badges after a committed change to a live
 it('refreshes a stat with `realtimeList()` for each viewer after a committed change to the list', function (): void {
     $access = (object) ['allowed' => true];
     $projects = Resource::make(LiveProject::class)->authorizeResourceUsing(static fn (): bool => $access->allowed);
-    Panel::make('admin')->resources([$projects])->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('dashboard')->content([
         Stat::make('Open projects', static fn (): int => LiveProject::count() * auth()->id())->realtimeList($projects->getSlug()),
     ])])->register();
 
@@ -479,14 +479,14 @@ it('refreshes a stat with `realtimeList()` for each viewer after a committed cha
 });
 
 it('rejects `realtimeList()` on a table or with a subject key at registration', function (Component $component): void {
-    Panel::make('admin')->resources([Resource::make(LiveProject::class)])->pages([Page::make('dashboard')->content([$component])])->register();
+    Panel::make('admin')->guestAccess()->resources([Resource::make(LiveProject::class)])->pages([Page::make('dashboard')->content([$component])])->register();
 })->with([
     'table' => fn (): Table => Table::make()->key('projects')->columns([TextColumn::make('name')])->records(static fn (): array => [])->realtimeList('live-projects'),
     'subject key' => fn (): Text => Text::make('Open')->key('open')->subjectKey('projects')->realtimeList('live-projects'),
 ])->throws(LogicException::class, 'Use `realtimeList()` on a read-only component without `subjectKey()`.');
 
 it('leaves the navigation static without `realtimeNavigationBadges()`', function (): void {
-    Panel::make('admin')->resources([Resource::make(LiveProject::class)])->pages([Page::make('orders')->navigationBadge(1)])->register();
+    Panel::make('admin')->guestAccess()->resources([Resource::make(LiveProject::class)])->pages([Page::make('orders')->navigationBadge(1)])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
 
     $this->get('/admin/orders', ['X-Inertia' => 'true'])->assertOk()->assertJsonMissingPath('props.panel.realtimeNavigationBadges');
@@ -496,6 +496,6 @@ it('leaves the navigation static without `realtimeNavigationBadges()`', function
 it('rejects a data source resource in `realtimeNavigationBadges()`', function (): void {
     $countries = Resource::fromSource(DataSource::make('countries')->records(static fn (): array => []));
 
-    expect(static fn () => Panel::make('admin')->resources([$countries])->realtimeNavigationBadges(['countries'])->register())
+    expect(static fn () => Panel::make('admin')->guestAccess()->resources([$countries])->realtimeNavigationBadges(['countries'])->register())
         ->toThrow(LogicException::class, 'Poll the page instead');
 });

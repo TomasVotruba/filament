@@ -66,7 +66,7 @@ function registerProjects(array $filters): void
 {
     $table = Table::make()->key('projects')->query(Project::query())->columns([TextColumn::make('name'), TextColumn::make('status')])
         ->filters($filters);
-    Panel::make('admin')->pages([Page::make('projects')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([$table])])->register();
 }
 
 function readProjects(mixed $test, array $filters): mixed
@@ -149,7 +149,7 @@ it("validates a resource list's select filters in the API and describes them in 
             SelectFilter::make('status')->multiple()->options(['open' => 'Open', 'closed' => 'Closed']),
             client()->multiple(),
         ]))->api(Api::make());
-    Panel::make('staff')->openApi()->resources([$projects])->pages([])->register();
+    Panel::make('staff')->guestAccess()->openApi()->resources([$projects])->pages([])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
 
     $this->get('/api/staff/projects?filter[status][]=open&filter[status][]=closed')->assertOk()->assertJsonPath('meta.total', 3);

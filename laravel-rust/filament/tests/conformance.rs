@@ -256,6 +256,7 @@ fn fixture() -> Panel {
         .table(|table| table.columns([TextColumn::new(Post::id)]));
 
     let panel = Panel::new("admin")
+        .guest_access(true)
         .middleware(reader)
         .realtime_navigation_badges(["posts"])
         .resources([countries])
@@ -6410,6 +6411,7 @@ fn checkout() -> Page {
 /// The second fixture panel, whose pages sort, group and hide their navigation items.
 fn navigation() -> Panel {
     Panel::new("navigation")
+        .guest_access(true)
         .brand_name("Acme")
         .navigation_groups([
             NavigationGroup::new("Settings").icon(Heroicon::OutlinedCog6Tooth),
@@ -6502,6 +6504,7 @@ fn drafts() -> Panel {
     }
 
     Panel::new("drafts")
+        .guest_access(true)
         .brand_name("Drafts")
         .error_notifications(false)
         .unsaved_changes_alerts(|context: Context| async move {
@@ -6524,6 +6527,7 @@ fn sidebar() -> Panel {
     }
 
     Panel::new("sidebar")
+        .guest_access(true)
         .brand_name("Shop")
         .error_notifications(false)
         .sidebar_collapsible_on_desktop(|context: Context| async move {
@@ -6564,6 +6568,7 @@ fn replace_edit_tokens(data: &mut Value, baseline: &Value, details: &Value, comp
 
 fn shop() -> Panel {
     Panel::new("shop")
+        .guest_access(true)
         .error_notifications(false)
         .pages([
             Page::new("archive").register_navigation(false),
@@ -6606,6 +6611,7 @@ fn shop() -> Panel {
 /// The `plugins` fixture panel, whose plugin adds pages after the panel's own.
 fn plugins() -> Panel {
     Panel::new("plugins")
+        .guest_access(true)
         .plugin(ConformancePlugin::new().currency("GBP"))
         .pages([Page::new("overview")])
 }
@@ -6777,6 +6783,7 @@ async fn conformance_cases_pass(shard: usize) {
             fixture().middleware(common::request_locale)
         };
         let top = Panel::new("top")
+            .guest_access(true)
             .brand_name("Support")
             .error_notifications(false)
             .top_navigation(true);

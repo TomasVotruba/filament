@@ -30,12 +30,14 @@ Resource::<_, User>::new(Project::query)
 
 ## Registering a custom schema
 
-Use `embeddable_schemas()` to make a named schema available through the panel's middleware. **On a public panel, guests can access custom schemas.** This example accepts `GET /admin/_schemas/directory?team=north`:
+Use `embeddable_schemas()` to make a named schema available through the panel's middleware. **With `guest_access(true)`, guests can access custom schemas.** This example accepts `GET /admin/_schemas/directory?team=north`:
 
 ```rust
 use filament::{Context, Panel, Schema};
 use filament::schemas::Text;
 use laravel::validation::Rule;
+
+use crate::models::User;
 
 #[laravel::query]
 struct Directory {
@@ -43,6 +45,7 @@ struct Directory {
 }
 
 Panel::new("admin")
+    .can_access_panel::<User>(true)
     .embeddable_schemas([
         Schema::new([Text::new(|context: Context| async move {
             let query = context.request().query::<Directory>().await?;

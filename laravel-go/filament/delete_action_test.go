@@ -102,7 +102,7 @@ func TestDeleteActionRejectsStaleOrMissingReadsBeforeRunningAnyHook(t *testing.T
 		t.Fatal(err)
 	}
 	projects.Pages(map[string]*filament.Page{"view": filament.NewResourcePage("/{record}").HeaderActions(button, other, hidden.Key("hidden").Hidden(true))})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	ctx := client.Context()
 	if err := model.Create(ctx, &project{ID: 1, Name: "Original"}); err != nil {
 		t.Fatal(err)
@@ -177,7 +177,7 @@ func TestDeleteActionLocksAndAuthorizesAFreshSubjectBeforeHooksOnThePageAndInRun
 		if strings.Contains(sql, "projects") && (strings.Contains(sql, "for update") || query.Dialect == db.SQLite && strings.Contains(sql, "0 = 1")) {
 			locked = db.InTransaction(ctx)
 		}
-	}, filament.NewPanel("admin").Pages(page).Resources(projects))
+	}, filament.NewPanel("admin").GuestAccess().Pages(page).Resources(projects))
 	editor := client.ActingAs(&projectUser{ID: 7, OrganizationID: 1})
 	ctx := editor.Context()
 	if err := model.Create(ctx, &project{ID: 42, Name: "Fresh", OrganizationID: 1}); err != nil {
@@ -245,7 +245,7 @@ func TestDeleteActionCommitsReportedFeedbackButRollsBackReturnedFailures(t *test
 		t.Fatal(err)
 	}
 	projects.Pages(map[string]*filament.Page{"view": filament.NewResourcePage("/{record}").HeaderActions(button)})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	ctx := client.Context()
 	for _, test := range []struct{ status, outcome string }{
 		{"failure", "failure"}, {"partialSuccess", "partialSuccess"}, {"unknown", "unknown"}, {"rollback", "failure"}, {"late", "unknown"},
@@ -301,7 +301,7 @@ func TestDeleteActionRollsBackConstraintFailuresAndNeverRetriesAfterCommit(t *te
 		t.Fatal(err)
 	}
 	articles.Pages(map[string]*filament.Page{"view": filament.NewResourcePage("/{record}").HeaderActions(button)})
-	client := newClient(t, filament.NewPanel("admin").Resources(articles)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(articles)).ActingAs(&projectUser{ID: 7})
 	for _, id := range []int64{1, 2} {
 		if err := model.Create(client.Context(), &persistedArticle{ID: id}); err != nil {
 			t.Fatal(err)

@@ -35,6 +35,8 @@ trait HasAuth
 
     protected bool | Closure | null $canAccessPanel = null;
 
+    protected bool $hasGuestAccess = false;
+
     protected bool | Closure $isEmailVerificationRequired = false;
 
     protected bool | Closure $arePasswordsRevealable = true;
@@ -140,6 +142,13 @@ trait HasAuth
         return $this;
     }
 
+    public function guestAccess(bool $condition = true): static
+    {
+        $this->hasGuestAccess = $condition;
+
+        return $this;
+    }
+
     /** @internal */
     public function hasAccessCheck(): bool
     {
@@ -182,6 +191,22 @@ trait HasAuth
             'challenge' => $this->multiFactorAuthenticationRoutePrefix . '/challenge',
             default => $screen,
         };
+    }
+
+    protected function validateAccess(): void
+    {
+        // Sign-in, profiles, email verification and multi-factor authentication already need `canAccessPanel()`.
+        if ($this->hasGuestAccess && $this->canAccessPanel !== null) {
+            throw new LogicException("Panel [{$this->id}] can't use both `guestAccess()` and `canAccessPanel()`.");
+        }
+
+        if ($this->hasTenancy() && $this->canAccessPanel === null) {
+            throw new LogicException("Panel [{$this->id}] needs `canAccessPanel()` to use tenancy.");
+        }
+
+        if (! $this->hasGuestAccess && $this->canAccessPanel === null && ($this->pages !== [] || $this->resources !== [] || $this->embeddableSchemas !== [] || array_merge(...array_values($this->pluginPages)) !== [])) {
+            throw new LogicException("Panel [{$this->id}] needs an access decision. Call `canAccessPanel()` to choose which signed-in users may enter, or `guestAccess()` to open it to everyone.");
+        }
     }
 
     /** @return array<string, bool> */

@@ -231,7 +231,7 @@ it('scopes source lists, lookups, options and writes to the verified tenant', fu
         ->actions([EditAction::make()])
         ->api(static fn (Api $api): Api => $api->update())
         ->dataSource();
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([$projects])->pages([])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$projects])->pages([])->register();
 
     expect(fn (): ?Record => $projects->find('007'))->toThrow(HttpException::class);
     $this->postJson('/app/north/_data/projects', ['key' => '007'])->assertExactJson(['record' => ['key' => '007', 'attributes' => ['name' => 'Atlas']]]);
@@ -260,7 +260,7 @@ it('intersects the owner’s links with the related resource’s tenant scope', 
     $organizations = Resource::make(Organization::class)->scopeToTenant(false)
         ->pages(['view' => ViewRecord::route('/{record}')->content([Text::make('Organization')])])
         ->relations(['projects' => RelationManager::make('collaborations')->relatedResource($projects)]);
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([$organizations, $projects])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$organizations, $projects])->register();
 
     $load = ['component' => 'relation-projects', 'method' => 'filament:load'];
 
@@ -289,7 +289,7 @@ it('checks tenant ownership of the related record rather than the link when edit
     $organizations = Resource::make(Organization::class)->scopeToTenant(false)
         ->pages(['view' => ViewRecord::route('/{record}')->content([Text::make('Organization')])])
         ->relations(['projects' => RelationManager::make('collaborations')->relatedResource($catalogue)->readOnly(false)->lazyLoaded(false)]);
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([$organizations, Resource::make(Project::class), $catalogue])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$organizations, Resource::make(Project::class), $catalogue])->register();
 
     $url = $this->get('/app/north/organizations/1', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.schema.1.schema.0.props.records.2.cells.0.props.disabled', true)->json('props.page.methodsUrl');
@@ -308,7 +308,7 @@ it('creates records for the current API tenant and never edits or deletes anothe
         ->api(static fn (Api $api): Api => $api->create()->update()->delete());
     $shared = Resource::make(Project::class)->slug('catalogue')->scopeToTenant(false)->attributes([Attribute::make('name')])
         ->actions([DeleteAction::make()])->api(static fn (Api $api): Api => $api->delete());
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([$projects, $shared])->pages([])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$projects, $shared])->pages([])->register();
     $headers = ['CONTENT_TYPE' => 'application/vnd.api+json'];
     $this->call('POST', '/api/app/north/projects', server: $headers, content: '{"data":{"type":"projects","attributes":{"organization_id":2}}}')
         ->assertUnprocessable()->assertJsonPath('errors.0.source.pointer', '/data/attributes/organization_id');
@@ -331,7 +331,7 @@ it('matches a relationship filter against only the tenant’s related records', 
     $table = Table::make()->key('assignments')->query(Assignment::query())->columns([TextColumn::make('project_id')])->filters([
         SelectFilter::make('project')->multiple()->relationship('project', 'name', hasEmptyOption: true),
     ]);
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([Resource::make(Project::class)])->pages([Page::make('assignments')->content([$table])])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([Resource::make(Project::class)])->pages([Page::make('assignments')->content([$table])])->register();
     $url = $this->get('/app/north/assignments', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
     $read = fn (array $project) => $this->postJson($url, ['component' => 'assignments', 'method' => 'getRecords', 'arguments' => ['filters' => ['project' => $project]]]);
 
@@ -350,7 +350,7 @@ it('reads nested records only under a parent in the current tenant', function ()
     // Assignments reach the tenant through their project, which the parent scope already requires.
     $assignments = Resource::make(Assignment::class)->parentResource($projects)->scopeToTenant(false)->attributes([Attribute::make('project_id')])->api()
         ->table(Table::make()->columns([TextColumn::make('id')]))->pages(['index' => ListRecords::route('/')]);
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([$projects, $assignments])->pages([])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$projects, $assignments])->pages([])->register();
 
     // The other tenant can't hold this project, so its switcher link opens the project list.
     expect($this->get('/app/north/projects/11/assignments', ['X-Inertia' => 'true'])->assertOk()->json('props.panel.tenantMenu.tenants.0.url'))->toEndWith('/app/south/projects');
@@ -365,7 +365,7 @@ it('rejects both polymorphic owner attributes for the current API tenant', funct
     DB::statement('create table projects (id integer primary key, owner_type text, owner_id integer)');
     $projects = Resource::make(Project::class)->attributes([Attribute::make('owner_type'), Attribute::make('owner_id')])
         ->actions([CreateAction::make()])->api(static fn (Api $api): Api => $api->create());
-    Panel::make('app')->tenant(Organization::class, 'slug', ownershipRelationship: 'owner')->resources([$projects])->pages([])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug', ownershipRelationship: 'owner')->resources([$projects])->pages([])->register();
     $this->call('POST', '/api/app/north/projects', server: ['CONTENT_TYPE' => 'application/vnd.api+json'], content: '{"data":{"type":"projects","attributes":{"owner_type":"member","owner_id":2}}}')
         ->assertUnprocessable()->assertJsonPath('errors.0.source.pointer', '/data/attributes/owner_type')->assertJsonPath('errors.1.source.pointer', '/data/attributes/owner_id');
     $this->assertDatabaseCount('projects', 0);
@@ -385,6 +385,7 @@ it('switches only to accessible tenants and preserves the resource index without
     $member->id = 7;
     $this->actingAs($member);
     Panel::make('app')
+        ->canAccessPanel(true)
         ->tenant(Organization::class, 'slug')
         ->resources([Resource::make(Project::class)
             ->table(Table::make()->columns([TextColumn::make('sponsor_id')]))
@@ -419,7 +420,7 @@ it('keeps menu, switching and automatic search independent', function (): void {
         DB::table('organizations')->insert(['id' => $id, 'slug' => "team-{$id}"]);
     }
     $this->member->memberships = range(1, 11);
-    $panel = Panel::make('app')->tenant(Organization::class, 'slug')->searchableTenantMenu(false)->searchableTenantMenu(null);
+    $panel = Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->searchableTenantMenu(false)->searchableTenantMenu(null);
     $panel->register();
     $visit = fn () => $this->get('/app/north/dashboard', ['X-Inertia' => 'true'])->assertOk();
     $visit()->assertJsonPath('props.panel.tenantMenu.searchable', true);
@@ -448,7 +449,7 @@ it('tests table records as the signed-in member in each tenant', function (): vo
             'all' => ListTab::make(),
             'recent' => ListTab::make()->modifyQueryUsing(static fn (Builder $query) => $query->where('id', '>', 12)),
         ])]);
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([$projects])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$projects])->register();
 
     page($this, '/app/north/projects')
         ->assertCanSeeTableRecords(Project::findMany([11, 13]))
@@ -492,7 +493,7 @@ it('groups only records in the active tenant when the grouping is not displayed'
         ->list(RecordList::make()->groups(['sponsor_id'])->defaultGroup('sponsor_id', direction: 'desc'))
         ->table(Table::make()->columns([TextColumn::make('id')]))
         ->pages(['index' => ListRecords::route('/')]);
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([$projects])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$projects])->register();
 
     $this->get('/app/north/projects', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.schema.0.props.records.*.group.key', ['3', '2']);
@@ -506,7 +507,7 @@ it('tests table records across pages in the active tenant', function (Pagination
     $projects = Resource::make(Project::class)->table(Table::make()
         ->columns([TextColumn::make('sponsor_id')->sortable()])->paginated([1])->paginationMode($mode))
         ->pages(['index' => ListRecords::route('/')]);
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([$projects])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$projects])->register();
 
     $page = page($this, '/app/north/projects')->assertCanSeeTableRecords([11])->assertCanNotSeeTableRecords([12, 13]);
 
@@ -525,9 +526,9 @@ it('limits checkbox updates to the tenant even when another resource shares read
     $table = Table::make()->columns([CheckboxColumn::make('approved')]);
     $projects = Resource::make(Project::class)->table($table);
     $shared = Resource::make(Project::class)->slug('catalogue')->scopeToTenant(false)->table($table);
-    Panel::make('app')->resources([$projects, $shared])->tenant(Organization::class, 'slug')
+    Panel::make('app')->canAccessPanel(true)->resources([$projects, $shared])->tenant(Organization::class, 'slug')
         ->pages([Page::make('overview')->content([$projects->getTable(), $shared->getTable()])])->register();
-    Panel::make('shared')->resources([$shared])->tenant(Organization::class, 'slug')
+    Panel::make('shared')->canAccessPanel(true)->resources([$shared])->tenant(Organization::class, 'slug')
         ->pages([Page::make('overview')->content([$shared->getTable()])])->register();
 
     $north = $this->get('/app/north/overview', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
@@ -557,9 +558,9 @@ it('rechecks the entire reorder window against tenant ownership even for shared 
         expect((clone $query)->orderBy('id')->pluck('id')->all())->toBe(request()->is('app/north/*') ? [11, 13] : [12, 14]);
     });
     $shared = Resource::make(Project::class)->slug('catalogue')->scopeToTenant(false)->table($table);
-    Panel::make('app')->resources([$projects, $shared])->tenant(Organization::class, 'slug')
+    Panel::make('app')->canAccessPanel(true)->resources([$projects, $shared])->tenant(Organization::class, 'slug')
         ->pages([Page::make('overview')->content([$projects->getTable(), $shared->getTable()])])->register();
-    Panel::make('shared')->resources([$shared])->tenant(Organization::class, 'slug')
+    Panel::make('shared')->canAccessPanel(true)->resources([$shared])->tenant(Organization::class, 'slug')
         ->pages([Page::make('overview')->content([$shared->getTable()])])->register();
 
     $move = function (string $url, string $component, array $keys): array {
@@ -590,7 +591,7 @@ it('rejects reordering by the panel or resource tenant ownership column', functi
     DB::table('projects')->update(['sponsor_id' => DB::raw('organization_id')]);
     $table = Table::make()->columns([TextColumn::make('sponsor_id')])->reorderable($column);
     $projects = Resource::make(Project::class)->tenantOwnershipRelationshipName('sponsor')->table($table);
-    Panel::make('app')->resources([$projects])->tenant(Organization::class, 'slug')
+    Panel::make('app')->canAccessPanel(true)->resources([$projects])->tenant(Organization::class, 'slug')
         ->pages([Page::make('overview')->content([$projects->getTable()])])->register();
     $url = $this->get('/app/north/overview', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
     $read = ['component' => 'projects', 'arguments' => ['reordering' => true]];
@@ -610,7 +611,7 @@ it('binds a table cursor to the current tenant and tab even when the list is sha
             'all' => ListTab::make(),
             'recent' => ListTab::make()->modifyQueryUsing(static fn (Builder $query) => $query->where('id', '>', 12)),
         ])]);
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([$projects])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$projects])->register();
 
     $north = $this->get('/app/north/projects', ['X-Inertia' => 'true'])->assertOk()->json('props.page');
     $read = ['component' => 'projects', 'method' => 'getRecords', 'arguments' => ['cursor' => $north['schema'][0]['props']['nextCursor']]];
@@ -657,7 +658,7 @@ it('rechecks the tenant before showing or reversing history for a previously loa
     $project->sponsor_id = 3;
     $project->save();
     $actions = [Action::make('changeSponsor')->schema([TextInput::make('sponsor_id')->integer()])->action(ChangeSponsor::class)];
-    Panel::make('app')->tenant(Organization::class, 'slug')
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')
         ->resources([
             Resource::make(Project::class)->attributes([Attribute::make('sponsor_id')])->actions($actions),
             Resource::make(Project::class)->slug('catalogue')->scopeToTenant(false)->attributes([Attribute::make('sponsor_id')])->actions($actions),
@@ -698,7 +699,7 @@ it('scopes global search results and links to the current tenant unless reads ar
             ->pages(['view' => ViewRecord::route('/{record}')]);
     }
 
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources($resources)->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources($resources)->register();
     $request = ['component' => 'filament:globalSearch', 'method' => 'getResults', 'arguments' => ['search' => '1']];
 
     foreach (['north' => [11, 13], 'south' => [12]] as $tenant => $keys) {
@@ -722,8 +723,8 @@ it('serves the registered resource pages and rechecks access on every request', 
         ->pluralModelLabel('catalogue')->navigationSort(2)
         ->table(Table::make()->columns([TextColumn::make('sponsor_id')]))
         ->pages(['index' => ListRecords::route('/')]);
-    Panel::make('staff')->pages([])->resources([$catalogue, $projects])->register();
-    Panel::make('app')->tenant(Organization::class, 'slug')->pages([])->resources([$projects, $catalogue])->register();
+    Panel::make('staff')->guestAccess()->pages([])->resources([$catalogue, $projects])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->pages([])->resources([$projects, $catalogue])->register();
 
     foreach ($cases['visits'] as $visit) {
         $headers = ['X-Inertia' => 'true'] + (empty($visit['blocked']) ? [] : ['Blocked' => 'true']);
@@ -770,7 +771,7 @@ it('keeps query table tabs, related columns and bulk selections within the curre
         ->toolbarActions([BulkAction::make('review')->action(static function (Collection $records) use (&$seen): void {
             $seen[] = $records->modelKeys();
         })]);
-    Panel::make('app')->tenant(Organization::class, 'slug')->scopeModelToTenant(Project::class)
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->scopeModelToTenant(Project::class)
         ->pages([Page::make('overview')->content([$table])])->register();
     $north = $this->get('/app/north/overview', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.schema.0.props.perPage', 1)->json('props.page.methodsUrl');
@@ -811,7 +812,7 @@ it('scopes list tabs and their deferred counts to the registered resource', func
             ])->defaultActiveTab('recent')]);
     }
 
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources($resources)->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources($resources)->register();
 
     foreach ($cases['tabs'] as $case) {
         $page = $this->get($case['path'], ['X-Inertia' => 'true'])->assertOk()->json('props.page');
@@ -879,7 +880,7 @@ it('only queries inactive tabs for requested badges and keeps the list and resou
                 return $schema->components([$this->getTable()->paginated([25])]);
             }
         })->tabs(['all' => ListTab::make(), 0 => $tab])]);
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([$projects])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$projects])->register();
 
     $path = '/app/north/projects';
     $page = $this->get($path, ['X-Inertia' => 'true'])->assertOk()->assertJsonPath('props.page.schema.0.props.activeTab', 'all')->json('props.page');
@@ -902,10 +903,10 @@ it('checks the resource tenant when opening and saving a bound edit action', fun
     $projects = Resource::make(Project::class)->actions([EditAction::make()->schema([TextInput::make('name')])]);
     $catalogue = Resource::make(Project::class)->slug('catalogue')->scopeToTenant(false)
         ->actions([EditAction::make('rename')->schema([TextInput::make('name')])]);
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([$projects])->pages([
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$projects])->pages([
         Page::make('review')->content([$projects->getAction('edit')->subject($project)]),
     ])->register();
-    Panel::make('shared')->tenant(Organization::class, 'slug')->resources([$catalogue])->pages([
+    Panel::make('shared')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$catalogue])->pages([
         Page::make('review')->content([$catalogue->getAction('rename')->subject($project)]),
     ])->register();
 
@@ -941,7 +942,7 @@ it('edits the scoped route record and rechecks access to the edit page on every 
                 Action::make('inspect')->label(static fn (Project $record): string => $record->name)->action(static fn (Project $record): string => $record->name),
             ]),
         ]);
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([$projects])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$projects])->register();
 
     foreach ($case['missing'] as $path) {
         $this->getJson($path)->assertNotFound();
@@ -1001,7 +1002,7 @@ it('scopes custom record pages and saves only a second edit page’s own fields'
                 ->headerActions([Action::make('inspect')->action(static fn (Project $record): string => $record->name)])
                 ->content([Text::make(static fn (Project $record): string => "Statement for {$record->name}")]),
         ]);
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([$projects])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$projects])->register();
 
     expect($projects->getUrl('statement', ['record' => 11], isAbsolute: false, tenant: Organization::findOrFail(1)))->toBe($case['statement'])
         ->and($projects->getUrl('contact', ['record' => Project::findOrFail(11)], isAbsolute: false, tenant: Organization::findOrFail(1)))->toBe($case['contact']);
@@ -1086,7 +1087,7 @@ it('links a record’s accessible pages in its sub-navigation on each request', 
             'contact',
         ])
         ->subNavigationPosition(SubNavigationPosition::End);
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([$projects])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$projects])->register();
 
     $view = $this->get($case['view'], ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.subNavigationPosition', $case['viewPosition'])
@@ -1152,7 +1153,7 @@ it('creates on the current tenant’s create page without receipts unless the ac
         'index' => ListRecords::route('/')->content([Text::make('Projects')])->headerActions([$projects->getAction('create')]),
         'create' => CreateRecord::route('/new')->headerActions([Action::make('help')->action(static fn (): string => 'Help')]),
     ]);
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([$projects])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$projects])->register();
     $submissions = $retryable ? $cases['retryable']['submissions'] : $cases['submissions'];
 
     foreach ($cases['visits'] as $visit) {
@@ -1221,7 +1222,7 @@ it('scopes the view page and header actions to the current tenant unless the res
     DB::statement('create table projects (id integer primary key, organization_id integer, sponsor_id integer)');
     DB::table('projects')->insert($this->tenancy['projects']);
     $pages = ['view' => ViewRecord::route('/{record}')->headerActions([Action::make('identify')->action(static fn (Project $record): int => $record->id)])];
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([
         Resource::make(Project::class)->pages($pages),
         Resource::make(Project::class)->slug('catalogue')->scopeToTenant(false)->pages($pages),
     ])->register();
@@ -1241,8 +1242,8 @@ it('opens the route record only in its current tenant, ignoring browser record k
     DB::table('projects')->insert($this->tenancy['projects']);
     $projects = Resource::make(Project::class)->actions([ViewAction::make()->schema([TextInput::make('id')])]);
     $projects->pages(['details' => ResourcePage::route('/{record}')->headerActions([$projects->getAction('view')])]);
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([$projects])->register();
-    Panel::make('staff')->resources([$projects])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$projects])->register();
+    Panel::make('staff')->guestAccess()->resources([$projects])->register();
     $open = ['component' => 'headerActions.view', 'method' => 'prepareSurface', 'arguments' => ['surface' => 'modal', 'record' => 13]];
 
     foreach (['/app/north/projects/11' => 11, '/app/south/projects/12' => 12, '/staff/projects/12' => 12] as $path => $id) {
@@ -1264,7 +1265,7 @@ it('scopes search callbacks and their alternatives to the list before counting m
     };
     $table = Table::make()->columns([TextColumn::make('sponsor_id')->searchable(query: $searchUsing, isIndividual: true)])
         ->searchUsing($searchUsing);
-    Panel::make('app')->tenant(Organization::class, 'slug')->pages([])->resources([
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->pages([])->resources([
         Resource::make(Project::class)->table($table)->pages(['index' => ListRecords::route('/')]),
         Resource::make(Project::class)->slug('catalogue')->scopeToTenant(false)->table(clone $table)->pages(['index' => ListRecords::route('/')]),
     ])->register();
@@ -1312,7 +1313,7 @@ it('applies resource defaults without changing shared forms or explicit override
             'edit' => ResourcePage::route('/{record}/edit')->errorNotifications()->disabledErrorNotification(403)
                 ->registerErrorNotification('Entry missing', statusCode: 404)->content($forms),
         ]);
-    Panel::make('staff')->errorNotifications(false)->disabledErrorNotification(503)->resources([$projects, $catalogue])->register();
+    Panel::make('staff')->guestAccess()->errorNotifications(false)->disabledErrorNotification(503)->resources([$projects, $catalogue])->register();
 
     foreach ($cases['defaults'] as $case) {
         $page = $this->get($case['path'], ['X-Inertia' => 'true'])->assertOk()->json('props.page');
@@ -1354,7 +1355,7 @@ it('deletes only the current tenant’s project and redirects to its list', func
         'index' => ListRecords::route('/')->content([Text::make('Projects')]),
         'view' => ResourcePage::route('/{record}')->headerActions([$projects->getAction('delete')]),
     ]);
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([$projects])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$projects])->register();
     $delete = ['component' => 'headerActions.delete', 'method' => 'action', 'arguments' => ['record' => 13]];
 
     foreach ($case['cases'] as $visit) {
@@ -1382,8 +1383,8 @@ it('keeps the server-side page and record on cached component routes', function 
         }),
     ]);
     $projects->pages(['history' => $history]);
-    Panel::make('staff')->resources([$projects])->register();
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([$projects])->register();
+    Panel::make('staff')->guestAccess()->resources([$projects])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$projects])->register();
     $routes = Route::getRoutes();
 
     foreach ($routes as $route) {
@@ -1399,8 +1400,8 @@ it('keeps the server-side page and record on cached component routes', function 
 
 it('requires an offered page, a registered panel and an identified tenant', function (): void {
     $projects = Resource::make(Project::class)->pages(['history' => ResourcePage::route('/{record}/history')]);
-    Panel::make('staff')->tenant(Organization::class)->tenantDomain('{tenant:slug}.example.com')->tenant(null)->resources([$projects])->register();
-    Panel::make('app')->tenant(Organization::class)->tenantDomain('{tenant:slug}.example.com')->resources([$projects])->register();
+    Panel::make('staff')->canAccessPanel(true)->tenant(Organization::class)->tenantDomain('{tenant:slug}.example.com')->tenant(null)->resources([$projects])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class)->tenantDomain('{tenant:slug}.example.com')->resources([$projects])->register();
 
     expect($projects->hasPage('index'))->toBeFalse()
         ->and($projects->getUrl('history', ['record' => 12], isAbsolute: false, panel: 'staff'))->toBe('/staff/projects/12/history')
@@ -1418,7 +1419,7 @@ it('prefers literal routes and preserves model route keys in record links', func
         'history' => ResourcePage::route('/{record}'),
         'index' => ResourcePage::route('/list')->title('Browse'),
     ]);
-    Panel::make('staff')->resources([$projects])->register();
+    Panel::make('staff')->guestAccess()->resources([$projects])->register();
     $project = new class extends Project
     {
         public function getRouteKeyName(): string
@@ -1434,14 +1435,14 @@ it('prefers literal routes and preserves model route keys in record links', func
 });
 
 it('rejects ambiguous record pages', function (): void {
-    Panel::make('staff')->resources([Resource::make(Project::class)->pages([
+    Panel::make('staff')->guestAccess()->resources([Resource::make(Project::class)->pages([
         'history' => ResourcePage::route('/{record}/history'),
         'archive' => ResourcePage::route('/archive/{record}'),
     ])])->register();
 })->throws(LogicException::class, 'overlaps');
 
 it('rejects collisions between resource and panel pages', function (): void {
-    Panel::make('staff')->pages([Page::make('projects')])->resources([
+    Panel::make('staff')->guestAccess()->pages([Page::make('projects')])->resources([
         Resource::make(Project::class)->pages(['index' => ListRecords::route('/')]),
     ])->register();
 })->throws(LogicException::class, 'more than one page');
@@ -1471,7 +1472,7 @@ it('gives a column sort the scoped query and keeps only its ordering', function 
     ])->defaultSort('sponsor_id', 'desc');
     $projects = Resource::make(Project::class)->table($table);
     $catalogue = Resource::make(Project::class)->slug('catalogue')->table($table)->scopeToTenant(false);
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([$projects, $catalogue])
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$projects, $catalogue])
         ->pages([Page::make('work')->content([$projects->getTable(), $catalogue->getTable()])])->register();
 
     foreach (['north' => [11, 13], 'south' => [12]] as $tenant => $keys) {
@@ -1494,7 +1495,7 @@ it('freezes only matching tenant records and refuses a selection from another te
     $actions = [Action::make('mark')->action(MarkProject::class)];
     $projects = Resource::make(Project::class)->actions($actions)->table($table);
     $shared = Resource::make(Project::class)->slug('catalogue')->scopeToTenant(false)->actions($actions)->table($table);
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([$projects, $shared])
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$projects, $shared])
         ->pages([Page::make('projects')->content([$projects->getTable(), $shared->getTable()])])->register();
 
     $north = $this->get('/app/north/projects', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
@@ -1523,7 +1524,7 @@ it('runs bulk actions within the tenant or the explicitly shared catalogue', fun
     $actions = [Action::make('mark')->action(MarkProject::class)];
     $projects = Resource::make(Project::class)->actions($actions);
     $shared = Resource::make(Project::class)->slug('catalogue')->scopeToTenant(false)->actions($actions);
-    Panel::make('app')->resources([$projects, $shared])->tenant(Organization::class, 'slug')
+    Panel::make('app')->canAccessPanel(true)->resources([$projects, $shared])->tenant(Organization::class, 'slug')
         ->pages([Page::make('projects')->content([
             Action::make('mark')->action(static function () use ($projects, $shared): void {
                 $projects->getAction('mark')->runBulk($projects->selectAllRecords());
@@ -1549,7 +1550,7 @@ it('keeps approval requests in the tenant that made them, even for a shared reco
             ->authorizeRequestUsing(static fn (): bool => true)
             ->authorizeDecisionUsing(static fn (): bool => true))->schema([TextInput::make('note')])->action(MarkProject::class),
     ]);
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([$catalogue])
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$catalogue])
         ->pages([Page::make('review')->content([
             $catalogue->getAction('mark')->subject($project),
             Timeline::make()->subject($project)->sources([Approvals::forRecord('catalogue')]),
@@ -1587,7 +1588,7 @@ it('scopes application queries by model and resource queries by their own relati
         });
     $sponsored = Resource::make(Project::class)->slug('sponsored')->tenantOwnershipRelationshipName('sponsor');
     $shared = Resource::make(Project::class)->slug('catalogue')->scopeToTenant(false);
-    Panel::make('app')->resources([$projects, $sponsored, $shared])->tenant(Organization::class, 'slug')
+    Panel::make('app')->canAccessPanel(true)->resources([$projects, $sponsored, $shared])->tenant(Organization::class, 'slug')
         ->pages([Page::make('projects')->content([
             Text::make(static fn (): string => implode(',', $projects->paginate()->pluck('key')->all())),
             Text::make(static fn (): string => (string) $projects->paginate()->total()),
@@ -1630,8 +1631,8 @@ it('leaves a linked project outside the current tenant untouched', function (): 
                 ->schema([TextInput::make('name')]),
         ]),
     ]);
-    Panel::make('app')->tenant(Organization::class, 'slug')->scopeModelToTenant(Project::class, 'organization')->pages([$page])->register();
-    Panel::make('shared')->tenant(Organization::class)->pages([$page])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->scopeModelToTenant(Project::class, 'organization')->pages([$page])->register();
+    Panel::make('shared')->canAccessPanel(true)->tenant(Organization::class)->pages([$page])->register();
 
     foreach (['/app/north/projects' => null, '/app/south/projects' => 'South', '/shared/1/projects' => 'Updated'] as $path => $name) {
         $response = $this->get($path, ['X-Inertia' => 'true'])->assertOk();
@@ -1665,8 +1666,8 @@ it('scopes relationship select queries, search and submissions to the current te
             }),
         ]),
     ]);
-    Panel::make('app')->tenant(Organization::class, 'slug')->scopeModelToTenant(Project::class, 'organization')->pages([$page])->register();
-    Panel::make('shared')->tenant(Organization::class)->pages([$page])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->scopeModelToTenant(Project::class, 'organization')->pages([$page])->register();
+    Panel::make('shared')->canAccessPanel(true)->tenant(Organization::class)->pages([$page])->register();
 
     $visits = $this->tenancy['visits'];
     $visits[] = ['path' => '/shared/1/projects', 'status' => 200, 'projects' => [11, 12, 13], 'modifierMatches' => [11, 12]];
@@ -1739,8 +1740,8 @@ it('scopes the relationship action query and every write, including replacement 
             }
         }),
     ]);
-    Panel::make('app')->tenant(Organization::class, 'slug')->scopeModelToTenant(Project::class, 'organization')->resources([$organizations])->pages([$page])->register();
-    Panel::make('shared')->tenant(Organization::class)->resources([$organizations])->pages([$page])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->scopeModelToTenant(Project::class, 'organization')->resources([$organizations])->pages([$page])->register();
+    Panel::make('shared')->canAccessPanel(true)->tenant(Organization::class)->resources([$organizations])->pages([$page])->register();
 
     foreach (['/app/north/projects' => [11], '/app/south/projects' => [12], '/shared/1/projects' => [11, 12]] as $path => $expected) {
         $url = $this->get($path, ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
@@ -1764,7 +1765,7 @@ it('rejects dissociating a project from its current tenant', function (): void {
     $organizations = Resource::make(Organization::class)->actions([
         DissociateAction::make()->relationship('projects', 'id'),
     ]);
-    Panel::make('app')->tenant(Organization::class, 'slug')->scopeModelToTenant(Project::class, 'organization')->resources([$organizations])
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->scopeModelToTenant(Project::class, 'organization')->resources([$organizations])
         ->pages([Page::make('projects')->content([
             Action::make('unlink')->action(static fn () => $organizations->getAction('dissociate')->run(1, ['recordId' => '11'])),
         ])])->register();
@@ -1795,8 +1796,8 @@ it('scopes eager-loaded projects to the current sponsor without restricting shar
             ->toJson()),
         $organizations->getTable(),
     ]);
-    Panel::make('app')->tenant(Organization::class, 'slug')->scopeModelToTenant(Project::class, 'sponsor')->resources([$organizations])->pages([$page])->register();
-    Panel::make('shared')->tenant(Organization::class)->resources([$organizations])->pages([$page])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->scopeModelToTenant(Project::class, 'sponsor')->resources([$organizations])->pages([$page])->register();
+    Panel::make('shared')->canAccessPanel(true)->tenant(Organization::class)->resources([$organizations])->pages([$page])->register();
 
     foreach ($this->tenancy['eagerLoads'] as $visit) {
         $scoped = [];
@@ -1816,10 +1817,10 @@ it('binds model queries to the requested tenant without changing subsequent quer
     DB::statement('create table projects (id integer primary key, organization_id integer, sponsor_id integer)');
     DB::table('projects')->insert($this->tenancy['projects']);
     Project::addGlobalScope('published', static fn (Builder $query): Builder => $query->where('id', '!=', 13));
-    $panel = Panel::make('app')->tenant(Organization::class)->scopeModelToTenant(Project::class, 'sponsor');
+    $panel = Panel::make('app')->canAccessPanel(true)->tenant(Organization::class)->scopeModelToTenant(Project::class, 'sponsor');
     $north = Organization::findOrFail(1);
     $south = Organization::findOrFail(2);
-    $workspace = Panel::make('workspace')->tenant(Organization::class);
+    $workspace = Panel::make('workspace')->canAccessPanel(true)->tenant(Organization::class);
     $queries = [];
     $panel->pages([Page::make('projects')->content([
         Text::make(static function (Context $context) use (&$queries, $panel, $south): string {
@@ -1855,7 +1856,7 @@ it('uses the explicit tenant for the ownership subquery when the tenant model is
     $south = Organization::findOrFail(2);
     $west = Organization::findOrFail(3);
     Organization::addGlobalScope('active', static fn (Builder $query): Builder => $query->where('slug', '!=', 'west'));
-    $panel = Panel::make('app')->tenant(Organization::class)
+    $panel = Panel::make('app')->canAccessPanel(true)->tenant(Organization::class)
         ->scopeModelToTenant(Organization::class)
         ->scopeModelToTenant(Project::class, 'organizations');
     $panel->pages([Page::make('projects')->content([
@@ -1878,9 +1879,9 @@ it('associates Eloquent creates on the active panel and releases the tenant afte
             Project::forceCreate(['organization_id' => 3, 'sponsor_id' => 3]);
         }),
     ]);
-    Panel::make('app')->tenant(Organization::class)->resources([Resource::make(Project::class)])->pages([$page])->register();
-    Panel::make('partners')->tenant(Organization::class)->scopeModelToTenant(Project::class, 'sponsor')->pages([$page])->register();
-    Panel::make('shared')->tenant(Organization::class)->resources([Resource::make(Project::class)->scopeToTenant(false)])->pages([$page])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class)->resources([Resource::make(Project::class)])->pages([$page])->register();
+    Panel::make('partners')->canAccessPanel(true)->tenant(Organization::class)->scopeModelToTenant(Project::class, 'sponsor')->pages([$page])->register();
+    Panel::make('shared')->canAccessPanel(true)->tenant(Organization::class)->resources([Resource::make(Project::class)->scopeToTenant(false)])->pages([$page])->register();
 
     foreach (['/app/1/projects', '/partners/2/projects', '/shared/1/projects'] as $path) {
         $url = $this->get($path, ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
@@ -1902,7 +1903,7 @@ it('preserves unrelated global scopes when a resource replaces or removes tenant
     Project::addGlobalScope('published', static fn (Builder $query): Builder => $query->where('id', '!=', 12));
     $sponsored = Resource::make(Project::class)->tenantOwnershipRelationshipName('sponsor');
     $shared = Resource::make(Project::class)->slug('catalogue')->scopeToTenant(false);
-    Panel::make('app')->tenant(Organization::class)->resources([$sponsored, $shared])
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class)->resources([$sponsored, $shared])
         ->pages([Page::make('projects')->content([
             Text::make(static fn (): string => (string) $sponsored->paginate()->total()),
             Text::make(static fn (): string => (string) $shared->paginate()->total()),
@@ -1922,7 +1923,7 @@ it('keeps tenant and global restrictions outside `baseQuery()` and `query()`', f
     ]);
     $projects = Resource::make(Project::class)->list($list);
     $shared = Resource::make(Project::class)->slug('catalogue')->scopeToTenant(false)->list($list);
-    Panel::make('app')->tenant(Organization::class)->resources([$projects, $shared])
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class)->resources([$projects, $shared])
         ->pages([Page::make('projects')->content([
             Text::make(static fn (): string => implode(',', $projects->paginate(filters: ['all' => true])->pluck('key')->all())),
             Text::make(static fn (): string => implode(',', $shared->paginate(filters: ['all' => true])->pluck('key')->all())),
@@ -1949,7 +1950,7 @@ it('keeps an OR group inside the current tenant when filtering a resource list',
         ['constraint' => 'name', 'operator' => 'migration'],
         ['constraint' => 'name', 'operator' => 'isFilled.inverse'],
     ]]];
-    Panel::make('app')->tenant(Organization::class)->resources([$projects, $shared])
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class)->resources([$projects, $shared])
         ->pages([Page::make('projects')->content([
             Text::make(static fn (): string => implode(',', $projects->paginate(filters: $filters)->pluck('key')->all())),
             Text::make(static fn (): string => implode(',', $shared->paginate(filters: $filters)->pluck('key')->all())),
@@ -1984,7 +1985,7 @@ it('rechecks tenant ownership before counting and opening a record from a custom
 
         return true;
     });
-    Panel::make('app')->tenant(Organization::class)->resources([$projects])
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class)->resources([$projects])
         ->pages([Page::make('projects')->content([
             Text::make(static fn (): string => (string) $projects->paginate()->total()),
             Text::make(static fn (): string => (string) ($projects->find(11, only: [])?->key ?? 'absent')),
@@ -2009,7 +2010,7 @@ it('uses the original tenant for automatic creates and edits and checks record p
         ->persistence(ModelPersistence::make()->authorizeUsing(static function (Operation $operation) use (&$allowed): bool {
             return $operation === Operation::Read || $allowed;
         }));
-    Panel::make('app')->tenant(Organization::class, 'slug')
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')
         ->scopeModelToTenant(Project::class, ownershipRelationship: 'sponsor')
         ->pages([Page::make('projects')->content([$form])])->register();
 
@@ -2035,7 +2036,7 @@ it('keeps resource overrides local when a standalone form saves the same model',
     DB::statement('create table projects (id integer primary key, organization_id integer, sponsor_id integer)');
     $projects = Resource::make(Project::class);
     $other = Resource::make(Project::class)->slug('other')->tenantOwnershipRelationshipName($explicit ? 'organization' : 'sponsor');
-    $panel = Panel::make('app')->tenant(Organization::class);
+    $panel = Panel::make('app')->canAccessPanel(true)->tenant(Organization::class);
 
     if ($explicit) {
         $panel->scopeModelToTenant(Project::class, ownershipRelationship: 'sponsor');
@@ -2074,8 +2075,8 @@ it('scopes relationship checkbox list options and submissions to the current ten
                 }),
         ]),
     ]);
-    Panel::make('app')->tenant(Organization::class)->scopeModelToTenant(Organization::class)->pages([$page])->register();
-    Panel::make('shared')->tenant(Organization::class)->pages([$page])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class)->scopeModelToTenant(Organization::class)->pages([$page])->register();
+    Panel::make('shared')->canAccessPanel(true)->tenant(Organization::class)->pages([$page])->register();
 
     foreach ([['tenant' => 1, 'slug' => 'north', 'other' => '2'], ['tenant' => 2, 'slug' => 'south', 'other' => '1']] as $visit) {
         $modified = 0;
@@ -2101,7 +2102,7 @@ it('rolls back a selection that would remove the current tenant membership', fun
     if ($editing) {
         Project::forceCreate(['name' => 'Original'])->organizations()->attach(1);
     }
-    Panel::make('app')->tenant(Organization::class)->scopeModelToTenant(Project::class, 'organizations')
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class)->scopeModelToTenant(Project::class, 'organizations')
         ->pages([Page::make('projects')->content([
             Form::make('project')->subject(static fn (): Project | string => Project::first() ?? Project::class)
                 ->schema([TextInput::make('name'), Select::make('organizations')->multiple()->relationship(titleAttribute: 'slug')])
@@ -2118,7 +2119,7 @@ it('uses the same ownership relationship for creating and reading a project', fu
     DB::statement('create table projects (id integer primary key, name text, owner_type text, owner_id integer)');
     DB::statement('create table organization_project (project_id integer, organization_id integer)');
     $projects = Resource::make(Project::class);
-    Panel::make('app')->tenant(Organization::class, ownershipRelationship: $relationship)->resources([$projects])
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, ownershipRelationship: $relationship)->resources([$projects])
         ->pages([Page::make('projects')->content([
             Text::make(static fn (): string => (string) $projects->paginate()->total()),
             Text::make(static fn (): string => (string) Project::query()->from('projects as visible')->count()),
@@ -2141,7 +2142,7 @@ it('checks partially selected projects without requiring their ownership column'
     DB::statement('create table projects (id integer primary key, name text, organization_id integer)');
     Project::forceCreate(['organization_id' => 1, 'name' => 'Pier']);
     $project = Project::query()->select(['id', 'name'])->sole();
-    Panel::make('app')->tenant(Organization::class)->scopeModelToTenant(Project::class)
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class)->scopeModelToTenant(Project::class)
         ->pages([Page::make('projects')->content([
             Form::make('project')->subject($project)->submitDirectly()
                 ->schema([TextInput::make('name')])
@@ -2165,7 +2166,7 @@ it('scopes queries built from a populated polymorphic model', function (): void 
     $project = Project::forceCreate(['owner_type' => Organization::class, 'owner_id' => 1]);
     Project::forceCreate(['owner_type' => Organization::class, 'owner_id' => 2]);
     Project::forceCreate(['owner_type' => Member::class, 'owner_id' => 1]);
-    Panel::make('app')->tenant(Organization::class)->scopeModelToTenant(Project::class, 'owner')
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class)->scopeModelToTenant(Project::class, 'owner')
         ->pages([Page::make('projects')->content([
             Text::make(static fn (): string => (string) $project->newQuery()->sole()->getKey()),
         ])])->register();
@@ -2177,7 +2178,7 @@ it('keeps the original tenant during `afterSave()` when middleware commits the t
     DB::statement('create table projects (id integer primary key, organization_id integer)');
     Project::forceCreate(['organization_id' => 2]);
     $count = null;
-    Panel::make('app')->tenant(Organization::class)->scopeModelToTenant(Project::class)
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class)->scopeModelToTenant(Project::class)
         ->pages([Page::make('projects')->content([
             Form::make('project')->subject(Project::class)->submitDirectly()
                 ->persistence(ModelPersistence::make()->authorizeUsing(static fn (): bool => true)
@@ -2203,8 +2204,8 @@ it('scopes a repeater without adding a query for each project', function (): voi
             ->persistence(ModelPersistence::make()->authorizeUsing(static fn (): bool => true))
             ->schema([Repeater::make('projects')->relationship()->schema([TextInput::make('name')])]),
     ]);
-    Panel::make('app')->tenant(Organization::class)->scopeModelToTenant(Project::class)->pages([$page])->register();
-    Panel::make('shared')->tenant(Organization::class)->pages([$page])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class)->scopeModelToTenant(Project::class)->pages([$page])->register();
+    Panel::make('shared')->canAccessPanel(true)->tenant(Organization::class)->pages([$page])->register();
     DB::table('projects')->insert(array_fill(0, 10, ['organization_id' => 1, 'name' => 'Orchard']));
 
     $queries = function (string $panel): int {
@@ -2237,7 +2238,7 @@ it('only loads and deletes projects sponsored by the current tenant in a relatio
 
             return $records;
         });
-    Panel::make('app')->tenant(Organization::class)->scopeModelToTenant(Project::class, 'sponsor')
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class)->scopeModelToTenant(Project::class, 'sponsor')
         ->pages([Page::make('projects')->content([
             Form::make('organization')->subject(static fn (#[RouteParameter] Organization $tenant): Organization => $tenant)
                 ->persistence(ModelPersistence::make()->authorizeUsing(static fn (): bool => true))
@@ -2263,7 +2264,7 @@ it('only loads and deletes projects sponsored by the current tenant in a relatio
 
 it('rolls back a custom save that leaves the record outside the tenant', function (): void {
     DB::statement('create table projects (id integer primary key, organization_id integer)');
-    Panel::make('app')->tenant(Organization::class)->resources([Resource::make(Project::class)])
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class)->resources([Resource::make(Project::class)])
         ->pages([Page::make('projects')->content([
             Form::make('project')->subject(Project::class)->submitDirectly()
                 ->persistence(ModelPersistence::make()->authorizeUsing(static fn (): bool => true)
@@ -2330,7 +2331,7 @@ it('keeps temporary files with the original tenant and record even with a shared
     $history = ResourcePage::route('/{record}/history')->content([
         Form::make('files')->schema([FileUpload::make('brief')->upload($upload)]),
     ]);
-    Panel::make('app')->tenant(Organization::class)->resources([Resource::make(Project::class)->pages(['history' => $history])])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class)->resources([Resource::make(Project::class)->pages(['history' => $history])])->register();
 
     $visit = fn (int $tenant, int $record): string => $this->get("/app/{$tenant}/projects/{$record}/history", ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
     $north = $visit(1, 11);
@@ -2350,7 +2351,7 @@ it('keeps temporary files with the original tenant and record even with a shared
 it('keeps protected edits and live refreshes on the original tenant when a slug moves', function (): void {
     DB::statement('create table projects (id integer primary key, name text)');
     DB::table('projects')->insert(['id' => 1, 'name' => 'Shared']);
-    Panel::make('app')->tenant(Organization::class, 'slug')
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')
         ->resolveTenantUsing(static fn (string $key): Organization => Organization::where('slug', strtolower($key))->firstOrFail())->pages([
             Page::make('projects')->content([
                 Form::make('project')->subject(static fn (): Project => Project::findOrFail(1))
@@ -2381,7 +2382,7 @@ it('resolves the tenant before tenant middleware and rechecks access on each act
     $projects = Resource::make(Project::class);
     $allowed = true;
     $opened = [];
-    Panel::make('app')->tenant(Organization::class, 'slug')->tenantMiddleware([RequireTenant::class])
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->tenantMiddleware([RequireTenant::class])
         ->resources([$projects])->pages([Page::make('projects')->content([
             Action::make('open')
                 ->authorize(static function () use (&$allowed): bool {
@@ -2411,8 +2412,8 @@ it('resolves the tenant before tenant middleware and rechecks access on each act
 });
 
 it('resolves a tenant by ID or a custom key and never falls back on denied access', function (): void {
-    Panel::make('workspace')->tenant(Organization::class)->tenantRoutePrefix('org')->register();
-    Panel::make('custom')->tenant(Organization::class, 'slug')
+    Panel::make('workspace')->canAccessPanel(true)->tenant(Organization::class)->tenantRoutePrefix('org')->register();
+    Panel::make('custom')->canAccessPanel(true)->tenant(Organization::class, 'slug')
         ->resolveTenantUsing(static fn (string $key): ?Organization => Organization::where('slug', strtolower($key))->first())
         ->register();
 
@@ -2425,7 +2426,7 @@ it('resolves a tenant by ID or a custom key and never falls back on denied acces
 });
 
 it('keeps the tenant on the configured domain', function (): void {
-    Panel::make('admin')->tenant(Organization::class)->tenantDomain('{tenant:slug}.example.com')->register();
+    Panel::make('admin')->canAccessPanel(true)->tenant(Organization::class)->tenantDomain('{tenant:slug}.example.com')->register();
     $this->get('http://example.com/admin')->assertRedirect('http://north.example.com/admin/dashboard');
     $this->get('http://example.com/admin', ['X-Inertia' => 'true'])->assertConflict()
         ->assertHeader('X-Inertia-Location', 'http://north.example.com/admin/dashboard');
@@ -2439,7 +2440,7 @@ it('uses a full tenant domain for the dashboard and its submissions', function (
     DB::table('organizations')->where('id', 1)->update(['slug' => 'office.example.org']);
     DB::table('organizations')->where('id', 2)->update(['slug' => 'studio.example.org']);
     $opened = [];
-    Panel::make('app')->tenant(Organization::class)->tenantDomain('{tenant:slug}')
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class)->tenantDomain('{tenant:slug}')
         ->pages([Page::make('dashboard')->content([
             Action::make('open')->action(static function (#[RouteParameter] Organization $tenant) use (&$opened): void {
                 $opened[] = $tenant->getKey();
@@ -2463,8 +2464,8 @@ it('scopes the same resource instance only on the panel with tenancy', function 
     $page = Page::make('projects')->content([
         Text::make(static fn (): string => (string) $projects->paginate()->total()),
     ]);
-    Panel::make('app')->tenant(Organization::class)->resources([$projects])->pages([$page])->register();
-    Panel::make('staff')->tenant(Organization::class)->tenant(null)->resources([$projects])->pages([$page])->register();
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class)->resources([$projects])->pages([$page])->register();
+    Panel::make('staff')->canAccessPanel(true)->tenant(Organization::class)->tenant(null)->resources([$projects])->pages([$page])->register();
 
     $this->withHeader('X-Inertia', 'true');
     $this->get('/app/1/projects')->assertOk()->assertJsonPath('props.page.schema.0.props.content', '2');
@@ -2491,7 +2492,7 @@ it('routes list signals to the current and previous tenant and the shared catalo
     $projects = Resource::make(Project::class)->table($table);
     $shared = Resource::make(Project::class)->slug('catalogue')->scopeToTenant(false)->table($table);
     $sponsored = SponsoredProjectResource::make(Project::class)->slug('sponsored')->table($table);
-    Panel::make('app')->resources([$projects, $shared, $sponsored])->tenant(Organization::class)
+    Panel::make('app')->canAccessPanel(true)->resources([$projects, $shared, $sponsored])->tenant(Organization::class)
         ->pages([Page::make('projects')->content([$projects->getTable(), $shared->getTable(), $sponsored->getTable()])])->register();
 
     $channels = fn (int $id): array => $this->get("/app/{$id}/projects", ['X-Inertia' => 'true'])->assertOk()->json('props.page.schema.*.realtime.channel');
@@ -2515,7 +2516,7 @@ it('scopes record actions on a fixed table query built before panel registration
     DB::table('projects')->insert($this->tenancy['projects']);
     $table = Table::make()->query(Project::query()->whereRaw('id = 12 or id = 11'))->columns([TextColumn::make('id')])
         ->recordActions([Action::make('inspect')->action(static fn (Project $record): int => $record->id)]);
-    Panel::make('app')->resources([Resource::make(Project::class)])->tenant(Organization::class, 'slug')
+    Panel::make('app')->canAccessPanel(true)->resources([Resource::make(Project::class)])->tenant(Organization::class, 'slug')
         ->pages([Page::make('projects')->content([$table])])->register();
 
     foreach ($this->tenancy['visits'] as $visit) {
@@ -2540,7 +2541,7 @@ it('scopes resource tables and data sources to the current tenant unless the res
     $projects = Resource::make(Project::class)->table($table)->dataSource();
     $sponsored = Resource::make(Project::class)->slug('sponsored')->tenantOwnershipRelationshipName('sponsor')->table($table);
     $shared = Resource::make(Project::class)->slug('catalogue')->scopeToTenant(false)->table($table);
-    Panel::make('app')->resources([$projects, $sponsored, $shared])->tenant(Organization::class, 'slug')
+    Panel::make('app')->canAccessPanel(true)->resources([$projects, $sponsored, $shared])->tenant(Organization::class, 'slug')
         ->pages([Page::make('projects')->content([$projects->getTable(), $sponsored->getTable(), $shared->getTable()])])->register();
 
     foreach ($this->tenancy['visits'] as $visit) {
@@ -2584,7 +2585,7 @@ it('carries the tenant into every agent tool call without pages', function (): v
     DB::statement('create table projects (id integer primary key, organization_id integer, sponsor_id integer, name text)');
     DB::table('projects')->insert($this->tenancy['projects']);
     $attributes = [Attribute::make('sponsor_id'), Attribute::make('name')];
-    Panel::make('app')->tenant(Organization::class, 'slug')->pages([])->resources([
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->pages([])->resources([
         Resource::make(Project::class)->attributes($attributes)->actions([CreateAction::make(), EditAction::make()]),
         Resource::make(Project::class)->slug('catalogue')->scopeToTenant(false)->attributes($attributes),
     ])->register();
@@ -2646,7 +2647,7 @@ it('serves the resource API and its OpenAPI document under the tenant route', fu
     DB::statement('create table projects (id integer primary key, organization_id integer, sponsor_id integer)');
     DB::table('projects')->insert($this->tenancy['projects']);
     $attributes = [Attribute::make('sponsor_id')];
-    Panel::make('app')->tenant(Organization::class, 'slug')->openApi()->resources([
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->openApi()->resources([
         Resource::make(Project::class)->attributes($attributes)->api(Api::make()),
         Resource::make(Project::class)->slug('catalogue')->scopeToTenant(false)->attributes($attributes)->api(Api::make()),
     ])->register();
@@ -2678,7 +2679,7 @@ it('counts only the tenant’s records through the page table, and every record 
     $table = Table::make()->columns([TextColumn::make('sponsor_id')]);
     $projects = Resource::make(Project::class)->table($table);
     $catalogue = Resource::make(Project::class)->slug('catalogue')->table($table)->scopeToTenant(false);
-    Panel::make('app')->tenant(Organization::class, 'slug')->resources([$projects, $catalogue])
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class, 'slug')->resources([$projects, $catalogue])
         ->pages([Page::make('work')->content([
             Stat::make('Owned', static fn (Context $context): int => $context->getPageTableQuery('projects')->count()),
             Stat::make('Shared', static fn (Context $context): int => $context->getPageTableQuery('catalogue')->count()),

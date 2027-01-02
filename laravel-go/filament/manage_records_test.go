@@ -97,7 +97,7 @@ func TestManageRecordsOpensARowDialogForADataSourceRecordOnAnotherPage(t *testin
 	}
 	projects.Table(tables.NewTable().Columns(tables.NewTextColumn("name")).RecordActions(edit)).
 		Pages(map[string]*filament.Page{"index": filament.NewManageRecords("/")})
-	client := newClient(t, filament.NewPanel("app").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 
 	client.Get(example.Path).AssertOK().AssertProp("page.schema.0.props.records.0.key", "1")
 	getRecord := func(arguments map[string]any) map[string]any {
@@ -185,7 +185,7 @@ func TestResourceListPagesOpenTheViewThenEditDialogWhenARowIsClicked(t *testing.
 			projects, lookup := newRecordDialogsResource(t)
 			projects.Table(test.table(lookup)).Pages(map[string]*filament.Page{"index": filament.NewManageRecords("/")})
 			standalone := filament.NewPage("standalone").Content(filament.NewSchema(projects.GetTable()))
-			client := newClient(t, filament.NewPanel("app").Resources(projects).Pages(standalone)).ActingAs(&projectUser{ID: 7})
+			client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects).Pages(standalone)).ActingAs(&projectUser{ID: 7})
 			createRecordDialogsProjects(t, client, example)
 
 			for path, action := range map[string]string{example.Path: test.action, "/app/standalone": test.standalone} {
@@ -210,7 +210,7 @@ func TestResourceListPagesKeepTheViewPageLinkInsteadOfADefaultRowDialog(t *testi
 			projects, lookup := newRecordDialogsResource(t)
 			projects.Table(configure(recordDialogsTable(example, lookup("view"), lookup("edit")))).
 				Pages(map[string]*filament.Page{"index": filament.NewManageRecords("/"), "view": filament.NewViewRecord("/{record}")})
-			client := newClient(t, filament.NewPanel("app").Resources(projects)).ActingAs(&projectUser{ID: 7})
+			client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 			createRecordDialogsProjects(t, client, example)
 
 			client.Get(example.Path).AssertOK().AssertProp("page.schema.0.props.records.0.hasRecordUrl", true).
@@ -263,7 +263,7 @@ func recordDialogsTable(example recordDialogsCase, rowActions ...filament.Action
 
 func newRecordDialogsClient(t *testing.T, example recordDialogsCase, projects *filament.Resource[project]) *laraveltest.Client {
 	t.Helper()
-	client := newClient(t, filament.NewPanel("app").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	createRecordDialogsProjects(t, client, example)
 
 	return client

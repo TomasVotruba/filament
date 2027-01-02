@@ -130,13 +130,13 @@ pub const METHODS: &str = PAGE;
 
 /// An app with one panel page that holds `form`, whose key should be `settings`.
 pub fn form_app(form: Form) -> Application {
-    app([Panel::new("admin").pages([Page::new("settings").content([form])])])
+    app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
 }
 
 /// Renders the entries on a panel page and returns its schema.
 pub async fn render_entries(entries: impl Into<Schema>) -> Value {
     let page = Page::new("settings").content(entries);
-    app([Panel::new("admin").pages([page])])
+    app([Panel::new("admin").guest_access(true).pages([page])])
         .get(PAGE)
         .header("X-Inertia", "true")
         .await

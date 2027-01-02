@@ -98,10 +98,16 @@ Create `src/filament.rs`, declare `pub mod filament;` in `src/lib.rs`, and defin
 ```rust
 use filament::Panel;
 
-pub fn panel() -> Panel {
+use crate::models::User;
+
+pub fn panel() -> Panel<User> {
     Panel::new("admin")
+        .login::<User>()
+        .can_access_panel(|user: &User| user.email.ends_with("@example.com"))
 }
 ```
+
+`login::<User>()` adds a login page for your application's [user model](../panels/authentication), and `can_access_panel()` decides which signed-in users may enter. Sign in with a user whose email matches, created with your application's sign-up, a seeder or a factory, or enable [registration](../panels/authentication#enabling-registration). A panel with pages, resources or embedded schemas must [decide who may open it](../panels/overview#protecting-a-panel), or the app stops at startup.
 
 Register the panel as a service provider in `src/app.rs`:
 
@@ -114,9 +120,6 @@ Application::configure()
     });
 ```
 
-Run `npm run dev`, which starts a new Laravel Rust application's server, queue worker and Vite together, or build the assets with `npm run build`, then visit `/admin` to see the panel's dashboard.
-
-> [!WARNING]
-> Anyone can open a panel until you [protect it with middleware](../panels/overview#protecting-a-panel).
+Run `npm run dev`, which starts a new Laravel Rust application's server, queue worker and Vite together, or build the assets with `npm run build`, then visit `/admin` to sign in and see the panel's dashboard.
 
 Next, build a settings page with the [quickstart](quickstart).

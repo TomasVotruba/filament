@@ -74,7 +74,7 @@ impl Authenticatable for User {
 }
 
 fn configure(pages: impl IntoIterator<Item = Page>) -> ApplicationBuilder {
-    configure_panel(Panel::new("admin").pages(pages))
+    configure_panel(Panel::new("admin").guest_access(true).pages(pages))
 }
 
 fn configure_panel(panel: Panel) -> ApplicationBuilder {
@@ -122,7 +122,7 @@ fn article_lists() -> Application {
         articles.get_table_for_list("grace").key("grace"),
         articles.get_table().key("manual").subject_key("articles.7"),
     ]);
-    configure_panel(Panel::new("admin").resources([articles]).pages([page])).create()
+    configure_panel(Panel::new("admin").guest_access(true).resources([articles]).pages([page])).create()
 }
 
 #[laravel::test]
@@ -692,7 +692,7 @@ async fn keyed_updates_follow_commits_and_reread_the_service_subject() -> larave
     })
     .realtime(true);
     let app =
-        common::configure([Panel::new("admin").pages([Page::new("settings").content([status])])])
+        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([status])])])
             .with_providers(|providers| {
                 providers.add(Realtime::new());
             })
@@ -835,7 +835,7 @@ async fn viewer_scope_changes_are_isolated_and_removing_the_scope_requires_a_use
         .subject_key("shipments.7")
         .realtime(true);
         let page = Page::new("settings").content([status]);
-        common::configure([Panel::new("admin").pages([page])])
+        common::configure([Panel::new("admin").guest_access(true).pages([page])])
             .with_providers(|providers| {
                 providers.add(provider);
             })
@@ -1175,6 +1175,7 @@ async fn realtime_list_needs_a_read_only_component_and_a_model_backed_resource_t
     ];
     for component in invalid {
         let panel = Panel::new("admin")
+            .guest_access(true)
             .resources([articles()])
             .pages([Page::new("settings").content([component])]);
         let error = configure_panel(panel)

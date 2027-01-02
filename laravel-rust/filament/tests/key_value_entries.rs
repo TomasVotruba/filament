@@ -77,7 +77,7 @@ async fn values_that_are_not_named_fail_the_render() {
         json!([{ "key": 1.5, "value": "A" }]),
     ] {
         let page = Page::new("settings").content([KeyValueEntry::new("meta").state(state)]);
-        common::app([Panel::new("admin").pages([page])])
+        common::app([Panel::new("admin").guest_access(true).pages([page])])
             .get(PAGE)
             .await
             .assert_server_error();

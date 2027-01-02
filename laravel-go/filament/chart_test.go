@@ -128,7 +128,7 @@ func TestChartValidatesKeysAndReadOnlyTargetsBeforeCallingSettings(t *testing.T)
 		{forms.NewForm("editor").Schema(filament.NewSchema(schemas.NewChart("line").Heading("Visits").EmptyState(forms.NewTextInput("note")))), "empty state cannot contain fields"},
 	} {
 		page := filament.NewPage("edit").Content(filament.NewSchema(test.component))
-		if err := startupError(filament.NewPanel("admin").Pages(page)); err == nil || !strings.Contains(err.Error(), test.problem) {
+		if err := startupError(filament.NewPanel("admin").GuestAccess().Pages(page)); err == nil || !strings.Contains(err.Error(), test.problem) {
 			t.Errorf("got %v, want a startup error containing %q", err, test.problem)
 		}
 	}

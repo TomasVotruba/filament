@@ -71,7 +71,7 @@ it('lets a custom field save attachments before `submitUsing()` but not on paren
     $field = PhotoReferenceField::make('body')
         ->upload($this->content->getUpload()->forAttachments(static fn (Context $context): bool => true))
         ->submitUsing(static fn (string $state): string => "photo:{$state}");
-    Panel::make('admin')->pages([Page::make('edit')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([
         Form::make('post')->schema([
             $field,
             Action::make('preview')->validateParentForm()->action(static fn (array $parentData): array => $parentData),
@@ -107,7 +107,7 @@ it('prepares only authorized image previews with safe URLs in modal drafts', fun
         ->resolveExistingUsing(static fn (string $reference, string $scope): ?string => $scope === '1' && in_array($reference, ['7', '9'], true) ? 'images/photo.png' : null)
         ->previewUrlUsing(static fn (string $reference): string => $reference === '9' ? 'javascript:unsafe()' : "/preview/{$reference}");
 
-    Panel::make('admin')->pages([Page::make('edit')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([
         Action::make('draft')->schema([Form::make('post')->schema([
             RichEditor::make('body')->richContent($this->content)->default('<img data-id="7"><img data-id="8"><img data-id="9"><img data-id="tmp:expired">'),
         ])]),
@@ -122,7 +122,7 @@ it('prepares only authorized image previews with safe URLs in modal drafts', fun
 
 it('rejects a page upload in a modal with matching field and form keys', function (): void {
     $editor = RichEditor::make('body')->richContent($this->content)->saveUploadedFileAttachmentUsing(static fn (): string => '7');
-    Panel::make('admin')->pages([Page::make('edit')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([
         Form::make('post')->schema([$editor]),
         Action::make('draft')->schema([Form::make('post')->schema([clone $editor])->submitUsing(static fn (): null => null)]),
     ])])->register();
@@ -150,7 +150,7 @@ it('keeps and rechecks images at the document depth limit when reopening stored 
     $reopened = $editor->toBrowser($context, $html);
     expect($html)->toContain('<img data-id="denied"')
         ->and($editor->toSubmitted($context, $reopened))->toBe($html);
-    Panel::make('admin')->pages([Page::make('edit')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([
         Form::make('post')->schema([$editor])->submitUsing(static fn (): null => null),
     ])])->register();
     $this->postJson('/admin/edit?member=1', $this->submit + ['state' => ['body' => $reopened]])->assertOk()->assertJsonStructure(['errors' => ['body']]);
@@ -169,7 +169,7 @@ it('stores a repeated temporary image once after validation and passes permanent
     ])->submitUsing(static function (array $data) use (&$saved): void {
         $saved = $data['body'];
     });
-    Panel::make('admin')->pages([Page::make('edit')->content([$form])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([$form])])->register();
     $url = '/admin/edit?member=1';
     $this->post($url, $this->target + ['file' => UploadedFile::fake()->createWithContent('photo.png', 'Not an image')], $this->multipart)->assertUnprocessable();
     $reference = $this->post($url, $this->target + ['file' => UploadedFile::fake()->createWithContent('photo.png', $this->png)], $this->multipart)->assertCreated()->json('reference');
@@ -191,7 +191,7 @@ it('stores a repeated temporary image once after validation and passes permanent
 it('rechecks filled image IDs for the editor, submission and saved content even when new uploads are disabled', function (): void {
     $this->disk->put('images/photo.png', $this->png);
     $stored = '<img data-id="7" src="/forged" alt="Forest">';
-    Panel::make('admin')->pages([Page::make('edit')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([
         Form::make('post')->schema([
             RichEditor::make('body')->richContent($this->content)->default($stored)->fileAttachments(false)
                 ->saveUploadedFileAttachmentUsing(static fn (): never => throw new LogicException('Existing file was saved twice.')),

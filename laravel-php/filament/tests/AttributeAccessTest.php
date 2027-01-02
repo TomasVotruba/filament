@@ -98,7 +98,7 @@ it('checks both the resource and column before grouping by an order total', func
         ->attributes([ResourceAttribute::make('total'), ResourceAttribute::make('note')])
         ->list(RecordList::make()->groups(['total'])->defaultGroup('total'))
         ->table(Table::make()->columns([TextColumn::fromAttribute(AccessOrderAttribute::Total), TextColumn::make('note')]));
-    Panel::make('admin')->resources([$orders])->pages([Page::make('overview')->content([$orders->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$orders])->pages([Page::make('overview')->content([$orders->getTable()])])->register();
 
     $this->actingAs(new GenericUser(['id' => 1, 'role' => 'support']));
     $this->get('/admin/overview', ['X-Inertia' => 'true'])->assertOk()
@@ -119,7 +119,7 @@ it('checks both the resource and column before grouping by an order total', func
 it('rechecks each deferred attribute before invoking a shared or individual loader', function (): void {
     $unused = static fn (): never => throw new LogicException('Denied read');
     $group = LazyLoadedStateGroup::make('order')->state($unused);
-    Panel::make('admin')->pages([Page::make('invoice')->content(Schema::make()->subject(static fn (): AccessOrder => AccessOrder::findOrFail(2))->components([
+    Panel::make('admin')->guestAccess()->pages([Page::make('invoice')->content(Schema::make()->subject(static fn (): AccessOrder => AccessOrder::findOrFail(2))->components([
         TextEntry::make('note')->lazyLoadedState(group: $group),
         TextEntry::fromAttribute(AccessOrderAttribute::Total)->lazyLoadedState(group: $group),
         TextEntry::fromAttribute(AccessOrderAttribute::Total)->key('amount')->state($unused)->lazyLoadedState(),
@@ -166,6 +166,7 @@ function registerOrderPanel(): void
         ]);
 
     Panel::make('admin')
+        ->guestAccess()
         ->resources([$orders])
         ->openApi()
         ->pages([
@@ -187,7 +188,7 @@ it('checks the resource view decision for search-only and separately bound colum
         ->table(Table::make()->columns($displayTotal
             ? [TextColumn::make('note'), TextColumn::fromAttribute(OrderColumnAttribute::Total)]
             : [TextColumn::make('note')])->searchable(['total']));
-    Panel::make('admin')->resources([$orders])->pages([Page::make('orders')->content([$orders->getTable()->key('orders')])])->register();
+    Panel::make('admin')->guestAccess()->resources([$orders])->pages([Page::make('orders')->content([$orders->getTable()->key('orders')])])->register();
     $request = ['component' => 'orders', 'method' => 'getRecords', 'arguments' => ['search' => '900']];
 
     $this->actingAs(new GenericUser(['id' => 1, 'role' => 'finance']));
@@ -204,7 +205,7 @@ it('rejects searches mapped to a denied column before calling `records()`', func
         TextColumn::fromAttribute(AccessOrderAttribute::Total),
         TextColumn::make('note')->searchable(['total'], isIndividual: true),
     ])->searchable(['total'])->records(static fn (): never => throw new LogicException('Denied read'));
-    Panel::make('admin')->pages([Page::make('orders')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('orders')->content([$table])])->register();
     $this->actingAs(new GenericUser(['id' => 2, 'role' => 'guest']));
 
     foreach ([['search' => '900'], ['columnSearches' => ['note' => '900']]] as $arguments) {
@@ -229,7 +230,7 @@ it('restricts rule choices and submissions by attribute, attached case and API s
                 TextConstraint::make('state')->attribute('status'),
             ]),
         ]))->api(Api::make()->only(['note', 'total']));
-    Panel::make('admin')->resources([$orders])->openApi()->pages([Page::make('orders')->content([$orders->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$orders])->openApi()->pages([Page::make('orders')->content([$orders->getTable()])])->register();
 
     foreach ($this->cases['queryBuilder'] as $index => $caller) {
         $this->actingAs(new GenericUser(['id' => $index + 1, 'role' => $caller['role']]));
@@ -340,7 +341,7 @@ it('accepts an update-denied value that comes back from the browser as it was se
         protected $casts = ['shipped_on' => 'date', 'total' => 'float', 'lines' => 'array'];
     };
     $order->newQuery()->whereKey(1)->update(['shipped_on' => '2026-01-02', 'lines' => json_encode([['name' => 'Gift wrap']])]);
-    Panel::make('admin')->pages([Page::make('orders')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('orders')->content([
         Form::make('order')
             ->subject(static fn (): Model => $order->newQuery()->findOrFail(1))
             ->persistence(ModelPersistence::make()->authorizeUsing(static fn (): bool => true))

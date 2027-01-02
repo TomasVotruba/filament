@@ -20,6 +20,7 @@ class FilamentServiceProvider extends ServiceProvider
         Panel::make('admin')
             ->brandName('Acme Admin')
             ->middleware(['auth'])
+            ->canAccessPanel(true)
             ->pages([Settings::class])
             ->register();
     }
@@ -115,19 +116,45 @@ Each panel needs its own ID and path. Its routes are named `filament.{id}.home` 
 
 ## Protecting a panel
 
-To give a panel its own login page, [enable authentication](authentication). If your application already signs users in, you can use its middleware instead.
+A panel with pages, resources or embedded schemas must decide who may open it, or it fails to register. Use `canAccessPanel()` to choose which signed-in users may enter:
 
-A panel uses your application's `web` middleware group, which must include your Inertia middleware. To add middleware, such as authentication, use `middleware()`:
+```php
+use App\Models\User;
+use Filament\Panel;
+
+Panel::make('admin')
+    ->canAccessPanel(static fn (User $user): bool => $user->can('access-admin'))
+    ->register();
+```
+
+Pass `true` to let every signed-in user in, or `false` to deny everyone. Guests receive `401`, and users without access receive `403`. To give the panel its own login page, [enable authentication](authentication).
+
+To open a panel to everyone, including guests, use `guestAccess()` instead:
+
+```php
+use Filament\Panel;
+
+Panel::make('docs')
+    ->guestAccess()
+    ->register();
+```
+
+Neither decision authorizes the data a page shows. [Authorize that too](../security/authorizing-users).
+
+### Adding middleware
+
+A panel uses your application's `web` middleware group, which must include your Inertia middleware. To add middleware, such as your application's authentication, use `middleware()`:
 
 ```php
 use Filament\Panel;
 
 Panel::make('admin')
-    ->middleware(['auth', 'can:access-admin'])
+    ->middleware(['auth'])
+    ->canAccessPanel(true)
     ->register();
 ```
 
-Middleware runs on every request to the panel, but it doesn't authorize the data a page shows. [Authorize that too](../security/authorizing-users).
+Middleware runs on every request to the panel, before `canAccessPanel()`. Middleware alone doesn't count as an access decision.
 
 ### Replacing the middleware group
 
@@ -158,11 +185,13 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 ```
 
 ```php
+use App\Models\User;
 use Filament\Panel;
 
 Panel::make('staff')
     ->middlewareGroup('staff-web')
-    ->middleware(['auth', 'can:access-staff'])
+    ->middleware(['auth'])
+    ->canAccessPanel(static fn (User $user): bool => $user->can('access-staff'))
     ->register();
 ```
 

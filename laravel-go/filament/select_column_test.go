@@ -107,7 +107,7 @@ func newListenedTicketDesk(t *testing.T, listener db.Listener, columns ...filame
 	t.Helper()
 	table := tables.NewTable().Key("tickets").Query[deskTicket](model.Query[deskTicket]()).
 		Columns(append([]filament.ColumnLayout{tables.NewTextColumn("subject")}, columns...)...)
-	client := newAppWithQueryListener(t, false, listener, filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{table})))
+	client := newAppWithQueryListener(t, false, listener, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{table})))
 	if err := db.Table("desk_agents").Insert(client.Context(),
 		db.Values{"id": 1, "name": "Ada", "team": "billing", "active": true},
 		db.Values{"id": 2, "name": "Grace", "team": "billing", "active": false},

@@ -275,7 +275,7 @@ func TestRepeaterTableFromSchemaRejectsSchemasItCannotBuildHeadingsFromAtStartup
 		}),
 	} {
 		form := forms.NewForm("form").Schema([]filament.Component{repeater.TableFromSchema()})
-		err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{form})))
+		err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{form})))
 		if err == nil || !strings.Contains(err.Error(), "can't build a column from "+problem+": pass a schemas.TableColumn per component to Table instead") {
 			t.Errorf("got %v, want an error about %s", err, problem)
 		}
@@ -285,7 +285,7 @@ func TestRepeaterTableFromSchemaRejectsSchemasItCannotBuildHeadingsFromAtStartup
 func TestRepeaterTablesRejectMismatchedFixedAndDynamicItemSchemas(t *testing.T) {
 	repeater := members().Table([]schemas.TableColumn{schemas.NewTableColumn("Member")})
 	form := forms.NewForm("form").Schema([]filament.Component{repeater})
-	err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{form})))
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{form})))
 	if err == nil || !strings.Contains(err.Error(), "columns") {
 		t.Fatalf("got %v, want an error about columns", err)
 	}
@@ -890,7 +890,7 @@ func TestARepeaterStartsWithItsDefaultItemsOrItsDefaultOnlyWhenTheFormHasNoValue
 			forms.NewRepeater("admins").Default([]any{map[string]any{"name": "Ada"}}).DefaultItems(0).Schema(schema()),
 		})})
 	}
-	client := newClient(t, filament.NewPanel("admin").Pages(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(
 		form("new", map[string]any{}),
 		form("edit", map[string]any{"members": []any{}, "guests": []any{map[string]any{"name": "Alan"}}, "owners": []any{}, "admins": []any{}}),
 	))
@@ -907,7 +907,7 @@ func TestARepeaterStartsWithItsDefaultItemsOrItsDefaultOnlyWhenTheFormHasNoValue
 }
 
 func TestARepeatersNegativeDefaultItemsStopsTheApp(t *testing.T) {
-	err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("settings").Content([]filament.Component{
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("settings").Content([]filament.Component{
 		forms.NewForm("settings").Schema([]filament.Component{forms.NewRepeater("members").DefaultItems(-1)}),
 	})))
 
@@ -929,7 +929,7 @@ func TestTrueRestoresARepeatersDefaultButtonAndFalseOrANilCallbackStopsTheApp(t 
 		AssertProp("page.schema.0.props.localItems.fields.members.mode", "create")
 
 	var nilCallback func(*filament.Context, *actions.Action) (filament.Component, error)
-	err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("settings").Content([]filament.Component{
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("settings").Content([]filament.Component{
 		forms.NewForm("settings").Schema([]filament.Component{
 			forms.NewRepeater("members").DeleteAction(false).CloneAction(nilCallback).CollapseAction(false).CollapseAction(true),
 		}),

@@ -197,7 +197,7 @@ func TestTernaryFilterCustomQueriesMakeANamedFilterIncludingTheBlankChoice(t *te
 					},
 				),
 		})).API(filament.NewAPI())
-	client := newClient(t, filament.NewPanel("staff").Resources(products).
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(products).
 		Pages(filament.NewPage("overview").Content([]filament.Component{products.GetTable()}))).ActingAs(&projectUser{ID: 1})
 	seedTernaryProducts(t, client)
 
@@ -246,7 +246,7 @@ func TestTernaryFiltersFromAttributesShareTheAPIAndTheCallersViewAccess(t *testi
 				Table(tables.NewTable().Columns(tables.NewTextColumn("id"), tables.NewTextColumnFromAttribute(ternaryProductFeatured))).
 				List(filament.NewRecordList().Filters([]filament.ListFilter{filter})).
 				API(filament.NewAPI())
-			client := newClient(t, filament.NewPanel("staff").OpenAPI(true).Resources(products).
+			client := newClient(t, filament.NewPanel("staff").GuestAccess().OpenAPI(true).Resources(products).
 				Pages(filament.NewPage("overview").Content([]filament.Component{products.GetTable()}))).ActingAs(&projectUser{ID: 1})
 			seedTernaryProducts(t, client)
 
@@ -316,7 +316,7 @@ func TestTernaryFilterNarrowsTheResourceListOnlyWithTheSameMode(t *testing.T) {
 				Attributes([]filament.ResourceAttribute{filament.NewAttribute("id"), filament.NewAttribute("verified_at")}).
 				List(filament.NewRecordList().Filters([]filament.ListFilter{filters.NewTernaryFilter("verified").Attribute("verified_at").Nullable()})).
 				API(filament.NewAPI().DefaultList(filament.NewRecordList().Filters([]filament.ListFilter{narrowed})))
-			client := newClient(t, filament.NewPanel("staff").Resources(products)).ActingAs(&projectUser{ID: 1})
+			client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(products)).ActingAs(&projectUser{ID: 1})
 			seedTernaryProducts(t, client)
 
 			response := client.Get("/api/staff/products?filter[verified]=0")

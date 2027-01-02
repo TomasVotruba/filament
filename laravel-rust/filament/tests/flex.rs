@@ -29,7 +29,7 @@ async fn flex_rejects_grid_breakpoints_including_in_inactive_expression_branches
 #[laravel::test]
 async fn native_shortcuts_replace_callbacks_and_restore_defaults_without_placeholder_arguments() {
     let empty = || Schema::default();
-    let app = common::app([Panel::new("admin").pages([Page::new("home").content([
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("home").content([
         Flex::new(empty()).align_start(),
         Flex::new(empty()).align_center(),
         Flex::new(empty()).align_end(),
@@ -83,7 +83,7 @@ async fn native_shortcuts_replace_callbacks_and_restore_defaults_without_placeho
 #[laravel::test]
 async fn growth_is_shared_by_custom_components_fields_entries_and_forms_and_can_be_cleared() {
     let app = common::app([
-        Panel::new("admin").pages([Page::new("home").content([Flex::new((
+        Panel::new("admin").guest_access(true).pages([Page::new("home").content([Flex::new((
             CustomComponent::new("custom", ()).grow(false),
             TextInput::new("name").grow(false),
             TextEntry::new("name").grow(false),
@@ -120,7 +120,7 @@ async fn growth_is_shared_by_custom_components_fields_entries_and_forms_and_can_
 #[laravel::test]
 async fn local_item_templates_allow_expressions_but_do_not_evaluate_growth_callbacks() {
     let app = common::app([
-        Panel::new("admin").pages([Page::new("home").content([Form::new("profile").schema((
+        Panel::new("admin").guest_access(true).pages([Page::new("home").content([Form::new("profile").schema((
             Repeater::new("local").default_items(0).schema([Flex::new([
                 TextInput::new("name").grow(state("enabled").is_true())
             ])
@@ -156,7 +156,7 @@ async fn local_item_templates_allow_expressions_but_do_not_evaluate_growth_callb
 #[laravel::test]
 async fn forms_in_a_callback_schema_keep_growth_in_their_parent_state_scope() {
     let app = common::app([
-        Panel::new("admin").pages([Page::new("home").content([Flex::new(|_| async {
+        Panel::new("admin").guest_access(true).pages([Page::new("home").content([Flex::new(|_| async {
             Ok([Form::new("profile").grow(state("enabled").is_true())])
         })
         .state_path("details")])]),

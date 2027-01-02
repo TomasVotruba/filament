@@ -70,7 +70,7 @@ func TestTableSelectionAndRecordActionsShareViewChecksButNotTargets(t *testing.T
 			return auth.Allow(record.Active && record.ID != 3)
 		})
 	page := filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable()))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 1})
 	for id := int64(1); id <= 3; id++ {
 		if err := model.Create(client.Context(), &project{ID: id, Active: true}); err != nil {
 			t.Fatal(err)
@@ -159,7 +159,7 @@ func TestTableSelectionSharesTheSelectionAndBulkActionCases(t *testing.T) {
 			}
 			projects := filament.NewResource[project]().Table(table).Actions(archive).
 				List(filament.NewRecordList().Filters([]filament.ListFilter{filters.NewTextFilter("status")}).Paginated(records.PageSize))
-			client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).ActingAs(&projectUser{ID: 1})
+			client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).ActingAs(&projectUser{ID: 1})
 			for status, ids := range map[string][]int64{"open": records.Open, "closed": records.Closed} {
 				for _, id := range ids {
 					if err := model.Create(client.Context(), &project{ID: id, Status: status}); err != nil {
@@ -251,7 +251,7 @@ func TestTableSelectionRechecksSearchPermissionAfterEachWrite(t *testing.T) {
 			summary := tables.NewTextColumn("summary").State("Project").Searchable(func(context.Context) (bool, error) { return !allowed, nil }).SearchableQuery(matches)
 			table := tables.NewTable().Columns(status, summary).ToolbarActions(actions.NewBulkAction(archive)).DeselectAllRecordsWhenFiltered(!test.keep)
 			projects := filament.NewResource[project]().Table(table).Actions(archive)
-			client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).ActingAs(&projectUser{ID: 1})
+			client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).ActingAs(&projectUser{ID: 1})
 			for index, status := range []string{"open", "open", "closed"} {
 				if err := model.Create(client.Context(), &project{ID: int64(index + 1), Status: status}); err != nil {
 					t.Fatal(err)
@@ -298,7 +298,7 @@ func TestTableSelectionRejectsRemappedFiltersEvenWhenKeepingRecordsAcrossFilterC
 			return []filament.ListFilter{filters.NewTextFilter("match").Attribute(column)}, nil
 		}))
 	page := filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable(), projects.GetTable().Key("retained").DeselectAllRecordsWhenFiltered(false)))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 1})
 	if err := model.Create(client.Context(), &project{ID: 1, Status: "open", Name: "open"}); err != nil {
 		t.Fatal(err)
 	}
@@ -349,7 +349,7 @@ func TestTableSelectionRechecksTheOriginalMountedSelectOptionAfterEachWrite(t *t
 			projects := filament.NewResource[project]().Actions(archive).
 				Table(tables.NewTable().Columns(tables.NewTextColumn("budget")).ToolbarActions(actions.NewBulkAction(archive)))
 			mounted := projects.GetTable().Filters([]filament.ListFilter{budget}).DeselectAllRecordsWhenFiltered(clear)
-			client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(mounted)))).ActingAs(&projectUser{ID: 1})
+			client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(mounted)))).ActingAs(&projectUser{ID: 1})
 			for _, id := range []int64{1, 2} {
 				if err := model.Create(client.Context(), &project{ID: id, Budget: 5, Status: "open"}); err != nil {
 					t.Fatal(err)
@@ -388,7 +388,7 @@ func TestTableSelectionRebuildsResourceAndListRestrictionsAfterEachWrite(t *test
 		ModifyQueryUsing(func(_ context.Context, query *model.Builder[project]) *model.Builder[project] {
 			return query.Where("id", "<=", ceiling)
 		})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).ActingAs(&projectUser{ID: 1})
 	for _, id := range allowed {
 		if err := model.Create(client.Context(), &project{ID: id, Status: "open"}); err != nil {
 			t.Fatal(err)
@@ -436,7 +436,7 @@ func TestTableSelectionScopesSnapshotsToTheResolvedTabAndRechecksNamedListsAndTa
 			projects := filament.NewResource[project]().Table(table).Actions(archive).Lists(map[string]*filament.RecordList{
 				"active": filament.NewRecordList().Where("active", true).Paginated(1).Filters([]filament.ListFilter{filters.NewTextFilter("status")}),
 			}).Pages(map[string]*filament.Page{"index": page})
-			client := newClient(t, filament.NewPanel("admin").Resources(projects)).ActingAs(&projectUser{ID: 1})
+			client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 1})
 			for index, status := range []string{"open", "open", "open", "open", "closed", "open"} {
 				id := int64(index + 1)
 				if err := model.Create(client.Context(), &project{ID: id, Status: status, Active: id != 4}); err != nil {
@@ -525,7 +525,7 @@ func TestTableSelectionRechecksPermissionsEligibilityAndReadIdentifiersAfterModa
 	projects := filament.NewResource[project]().Actions(rename).Table(table).
 		AuthorizeRecordUsing(func(_ context.Context, record *project) error { return auth.Allow(record.ID != denied) }).
 		ReadIdentifierUsing(func(_ context.Context, record *project) (int64, error) { return record.Budget, nil })
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).ActingAs(&projectUser{ID: 1, Editor: true})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).ActingAs(&projectUser{ID: 1, Editor: true})
 	for id := int64(1); id <= 4; id++ {
 		if err := model.Create(client.Context(), &project{ID: id, Active: true}); err != nil {
 			t.Fatal(err)
@@ -568,7 +568,7 @@ func TestTableSelectionReplacesAllMatchesInsideAModalAndKeepsResultsWhenClearing
 	projects := filament.NewResource[project]().Table(table).Actions(archive).
 		List(filament.NewRecordList().Filters([]filament.ListFilter{filters.NewTextFilter("status")}))
 	open := actions.NewAction("open").Modal(schemas.NewModal().Schema(filament.NewSchema(projects.GetTable())))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(open)))).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(open)))).ActingAs(&projectUser{ID: 1})
 	for id, status := range []string{"open", "closed"} {
 		if err := model.Create(client.Context(), &project{ID: int64(id + 1), Status: status}); err != nil {
 			t.Fatal(err)
@@ -618,7 +618,7 @@ func TestTableSelectionRechecksTheQueryAndEligibilityBeforeOneInlineCallback(t *
 	}).Columns(tables.NewTextColumn("status").Searchable(true)).Paginated(2).
 		CheckIfRecordIsSelectableUsing(func(_ *filament.Context, record filament.Record) (bool, error) { return record.Key != locked, nil }).
 		ToolbarActions(actions.NewActionGroup("tools").Actions([]filament.Component{bulk}))
-	client := newClient(t, filament.NewPanel("admin").Pages(filament.NewPage("edit").Content(filament.NewSchema(table)))).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content(filament.NewSchema(table)))).ActingAs(&projectUser{ID: 1})
 	for id := int64(1); id <= 7; id++ {
 		if err := model.Create(client.Context(), &project{ID: id, Status: "open"}); err != nil {
 			t.Fatal(err)
@@ -664,7 +664,7 @@ func TestTableSelectionRechecksResourcePermissionsAndReadIdentifiersForInlineAct
 		}).
 		AuthorizeRecordUsing(func(_ context.Context, record *project) error { return auth.Allow(record.ID != denied) }).
 		ReadIdentifierUsing(func(_ context.Context, record *project) (int64, error) { return record.Budget, nil })
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).ActingAs(&projectUser{ID: 1})
 	for id := int64(1); id <= 5; id++ {
 		if err := model.Create(client.Context(), &project{ID: id}); err != nil {
 			t.Fatal(err)
@@ -742,7 +742,7 @@ func TestTableSelectionRejectsNullChangesAndMalformedTokens(t *testing.T) {
 	rename := actions.NewAction("rename").Handler(renameProject)
 	table := tables.NewTable().Columns(tables.NewTextColumn("name")).ToolbarActions(actions.NewBulkAction(rename))
 	projects := filament.NewResource[project]().Table(table).Actions(rename)
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).ActingAs(&projectUser{ID: 1})
 	for _, change := range []string{"select", "deselect", "selectAll"} {
 		client.PostJSON(methodsURL, call("projects", "getRecords", map[string]any{change: nil}, nil)).
 			AssertUnprocessable().AssertInvalidMessage("arguments.selection", "Choose records by key.")
@@ -763,7 +763,7 @@ func TestTableSelectionKeepsImmutablePageSnapshotsAndRefusesChangedOrExpiredScop
 		MaxSelectableRecords(1).WithoutMaxSelectableRecords().
 		CheckIfRecordIsSelectableUsing(func(*filament.Context, filament.Record) (bool, error) { return false, nil }).WithoutCheckIfRecordIsSelectableUsing()
 	projects := filament.NewResource[project]().Table(table).Actions(archive)
-	panel := filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable(), projects.GetTable().Key("other"))))
+	panel := filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable(), projects.GetTable().Key("other"))))
 	client := newClient(t, panel)
 	actor := client.ActingAs(&projectUser{ID: 1})
 	for id := int64(1); id <= 3; id++ {

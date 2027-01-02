@@ -35,7 +35,7 @@ func TestOpenAPIOnlyDescribesChoicesAcceptedByBothFilters(t *testing.T) {
 	projects := filament.NewResource[project]().Attributes([]filament.ResourceAttribute{filament.NewAttribute("status")}).
 		List(filament.NewRecordList().Filters([]filament.ListFilter{stage})).
 		API(filament.NewAPI().DefaultList(filament.NewRecordList().Filters([]filament.ListFilter{&projectStageFilter{stage}})))
-	client := newClient(t, filament.NewPanel("staff").OpenAPI(true).Resources(projects)).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().OpenAPI(true).Resources(projects)).ActingAs(&panelUser{ID: 1})
 	document := client.Get("/api/staff/openapi.json").AssertOK().JSON[map[string]any]()
 	parameters := parameterSchemas(t, openAPIObject(document, "paths", "/api/staff/projects", "get"))
 	assertJSONEqual(t, openAPIObject(parameters, "filter[stage]")["enum"], []string{"open"})
@@ -231,13 +231,13 @@ func TestOpenAPIResponseSchemasMatchFullAndSparseReadsAndErrors(t *testing.T) {
 }
 
 func TestOpenAPIIsIndependentOfEnablingReadsAndCanBeTurnedOff(t *testing.T) {
-	if err := startupError(filament.NewPanel("bad.id").OpenAPI(true)); err == nil || !strings.Contains(err.Error(), "API") {
+	if err := startupError(filament.NewPanel("bad.id").GuestAccess().OpenAPI(true)); err == nil || !strings.Contains(err.Error(), "API") {
 		t.Fatalf("got %v, want an invalid API panel ID error", err)
 	}
 	client := newClient(t,
-		filament.NewPanel("staff").Resources(filament.NewResource[project]().Attributes(apiProjectAttributes).API(true)),
-		filament.NewPanel("office").OpenAPI(true).OpenAPI(false),
-		filament.NewPanel("directory").OpenAPI(true).Resources(filament.NewResource[project]()).
+		filament.NewPanel("staff").GuestAccess().Resources(filament.NewResource[project]().Attributes(apiProjectAttributes).API(true)),
+		filament.NewPanel("office").GuestAccess().OpenAPI(true).OpenAPI(false),
+		filament.NewPanel("directory").GuestAccess().OpenAPI(true).Resources(filament.NewResource[project]()).
 			ModifyOpenAPIUsing(func(context.Context, map[string]any) (map[string]any, error) {
 				return nil, errors.New("unexpected document modification")
 			}).WithoutModifyOpenAPIUsing(),
@@ -250,7 +250,7 @@ func TestOpenAPIIsIndependentOfEnablingReadsAndCanBeTurnedOff(t *testing.T) {
 
 func TestOpenAPIRejectsInvalidSettingsAtConfigurationTime(t *testing.T) {
 	for name, configure := range map[string]func(){
-		"nil callback": func() { filament.NewPanel("staff").ModifyOpenAPIUsing(nil) },
+		"nil callback": func() { filament.NewPanel("staff").GuestAccess().ModifyOpenAPIUsing(nil) },
 		"nil schema":   func() { filament.NewAPI().AttributeSchema("status", nil) },
 		"invalid JSON": func() { filament.NewAPI().AttributeSchema("status", map[string]any{"type": func() {}}) },
 	} {
@@ -297,7 +297,7 @@ func TestOpenAPIResolvesListSettingsAndIsolatesTheModifierForEachCaller(t *testi
 			return []int{2}, nil
 		})).Lists(map[string]*filament.RecordList{"names": filament.NewRecordList().Only("name")}).API(api)
 	const path = "/api/staff/projects"
-	panel := filament.NewPanel("staff").OpenAPI(true).Resources(projects).
+	panel := filament.NewPanel("staff").GuestAccess().OpenAPI(true).Resources(projects).
 		ModifyOpenAPIUsing(func(ctx context.Context, document map[string]any) (map[string]any, error) {
 			if auth.ID(ctx) == "1" {
 				openAPIObject(document, "info")["version"] = "2.0.0"
@@ -362,7 +362,7 @@ func TestOpenAPIUsesNullableFieldChoicesAndFixedOptionKeysUnlessTheSchemaIsOverr
 		filament.NewAttributeFromAttribute(orderCountry).Description(func(*filament.Context) (string, error) { panic("description ran") }),
 	}).API(filament.NewAPI().AttributeSchema("country", map[string]any{"const": "GB"}).
 		AttributeSchema("status", map[string]any{}).WithoutAttributeSchema("status"))
-	client := newClient(t, filament.NewPanel("staff").OpenAPI(true).Resources(orders)).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().OpenAPI(true).Resources(orders)).ActingAs(&panelUser{ID: 1})
 	document := client.Get("/api/staff/openapi.json").AssertOK().JSON[map[string]any]()
 	operation := openAPIObject(document, "paths", "/api/staff/orders/{key}", "get")
 	properties := openAPIObject(responseSchema(operation, "200"), "properties", "data", "properties", "attributes", "properties")
@@ -380,7 +380,7 @@ func TestOpenAPIOnlyAdvertisesPageSizesAcceptedByTheHTTPParser(t *testing.T) {
 		List(filament.NewRecordList().Paginated(tooLarge, math.MaxUint32, 5)).
 		Lists(map[string]*filament.RecordList{"large": filament.NewRecordList().Paginated(tooLarge)}).
 		API(filament.NewAPI().Lists("large"))
-	client := newClient(t, filament.NewPanel("staff").OpenAPI(true).Resources(projects)).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().OpenAPI(true).Resources(projects)).ActingAs(&panelUser{ID: 1})
 	document := client.Get("/api/staff/openapi.json").AssertOK().JSON[map[string]any]()
 	parameters := parameterSchemas(t, openAPIObject(document, "paths", "/api/staff/projects", "get"))
 	assertJSONEqual(t, parameters["page[size]"], map[string]any{"type": "integer", "enum": []int{math.MaxUint32, 5}})
@@ -420,7 +420,7 @@ func TestOpenAPIUsesTheRegisteredPrefixAndDescribesOnlyKnownTypesWithoutRunningQ
 		}))
 	keys := filament.NewResource[project]().Attributes([]filament.ResourceAttribute{filament.NewAttribute("name")}).API(filament.NewAPI().Only())
 	client := laraveltest.New(t, laravel.Options{
-		Packages: []laravel.Package{filament.NewPanel("staff").OpenAPI(true).Resources(items, keys)},
+		Packages: []laravel.Package{filament.NewPanel("staff").GuestAccess().OpenAPI(true).Resources(items, keys)},
 		Routes:   laravel.Routes{APIPrefix: "/v1/{organization:slug}"},
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": ""})).ActingAs(&panelUser{ID: 1})
 	document := client.Get("/v1/acme/staff/openapi.json").AssertOK().JSON[map[string]any]()

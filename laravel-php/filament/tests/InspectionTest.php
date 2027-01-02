@@ -131,6 +131,7 @@ function registerStaff(int $rateLimit = 5, bool $renameApi = true): Panel
         ]);
 
     Panel::make('staff')
+        ->guestAccess()
         ->agent(Agent::make(StaffAssistant::class)->resourceTools(['projects' => ['read', 'list']]))
         ->resources([$projects])
         ->pages([Page::make('overview')->content([$projects->getAction('rename'), $projects->getAction('delete'), $projects->getTable()])])
@@ -179,7 +180,7 @@ beforeEach(function (): void {
 
 it('resolves page restrictions independently of menu visibility when listing placements', function (): void {
     $projects = Resource::make(Project::class)->table(Table::make()->columns([TextColumn::make('name')]));
-    $panel = Panel::make('staff')->resources([$projects])->pages([
+    $panel = Panel::make('staff')->guestAccess()->resources([$projects])->pages([
         Page::make('reports')->registerNavigation(false)->content([$projects->getTable()]),
         Page::make('private')->authorizeAccess(static fn (GenericUser $user): Response => $user->manager ? Response::allow() : Response::deny())->content([$projects->getTable()]),
     ]);
@@ -196,7 +197,7 @@ it('resolves page restrictions independently of menu visibility when listing pla
 });
 
 it('omits the API interface when no routes are exposed', function (): void {
-    $panel = Panel::make('staff')->resources([
+    $panel = Panel::make('staff')->guestAccess()->resources([
         Resource::make(Project::class)->table(Table::make()->columns([TextColumn::make('name')]))->api(),
         Resource::make(Project::class)->slug('private')->attributes(ProjectAttribute::class)->api(Api::make()->record(false)->defaultList(false)),
     ]);
@@ -229,7 +230,7 @@ it('inspects grouped bulk placements separately from the registered handler', fu
             Action::make('archive')->requiresReadIdentifier()->action(ArchiveProject::class),
             Action::make('rename')->requiresConfirmation()->action(RenameProject::class),
         ]);
-    $panel = Panel::make('staff')->resources([$projects])->pages([
+    $panel = Panel::make('staff')->guestAccess()->resources([$projects])->pages([
         Page::make('overview')->content([$projects->getTable(), $projects->getAction('rename')]),
     ]);
     $panel->register();
@@ -286,6 +287,7 @@ it('reports a custom query and a schema built in a callback as unknown', functio
     };
     $projects->actions([Action::make('rename')->action(RenameProject::class)]);
     Panel::make('staff')
+        ->guestAccess()
         ->resources([$projects])
         ->pages([
             Page::make('overview')->content([Section::make()->schema(static fn (): array => [])]),
@@ -304,7 +306,7 @@ it('reports source list restrictions without evaluating them during inspection',
     $source = DataSource::make('countries')->records(static fn (): array => [])
         ->defaultList(static fn (RecordList $list, GenericUser $user): RecordList => $list->only($user->attributes));
     $countries = Resource::fromSource($source)->attributes([Attribute::make('name')])->api()->dataSource();
-    Panel::make('staff')->pages([])->resources([$countries])->register();
+    Panel::make('staff')->guestAccess()->pages([])->resources([$countries])->register();
 
     $reads = app('filament.panels.staff')->inspect()->toArray()['resources']['countries']['reads'];
     expect($reads['list']['api']['modifyList']['state'])->toBe('dynamic')

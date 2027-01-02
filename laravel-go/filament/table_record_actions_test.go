@@ -52,7 +52,7 @@ func TestTableRecordActionsRecheckTheRegisteredListPageAndPoliciesAgainstTheFres
 			return "inspect", nil
 		})).Lists(map[string]*filament.RecordList{"active": filament.NewRecordList().Where("active", true)})
 	const component = "projects:active"
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(
 		filament.NewPage("edit").Content(filament.NewSchema(projects.GetTableForList("active"))),
 	))
 	data, err := os.ReadFile("../../conformance/reads.json")
@@ -117,7 +117,7 @@ func TestTableRecordActionsCheckTheResourceBeforeFillingAQueryRowModal(t *testin
 		t.Fatal(err)
 	}
 	table := tables.NewTable().Query[project](model.Query[project]()).Columns(tables.NewTextColumn("id")).RecordActions(edit, view)
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(
 		filament.NewPage("edit").Content(filament.NewSchema(table)),
 	)).ActingAs(&projectUser{ID: 7})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Atlas", OrganizationID: 7}); err != nil {

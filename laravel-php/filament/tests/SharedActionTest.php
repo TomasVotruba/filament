@@ -213,7 +213,7 @@ it('runs the same project action over HTTP and rejects stale modal submissions',
                 ->resultSchema(JsonSchema::object(['name' => JsonSchema::string()->required()]))),
         ]);
     $button = $this->projects->getAction('rename')->subject(static fn (): Project => Project::findOrFail(42));
-    Panel::make('studio')->resources([$this->projects])->pages([Page::make('edit')->content([$button])])->openApi()->register();
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([Page::make('edit')->content([$button])])->openApi()->register();
     $url = '/api/studio/projects/42';
     $read = fn () => $this->get($url)->assertOk()->json('data.meta.readIdentifier');
     $original = $read();
@@ -292,7 +292,7 @@ it('exposes an action without publishing table columns in its HTTP receipt', fun
                 ->authorizeResultUsing(static fn (): bool => true)
                 ->resultDataUsing(static fn (Project $result): array => ['name' => $result->name]),
         ]);
-    Panel::make('studio')->resources([$this->projects])->register();
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->register();
 
     $this->get('/api/studio/projects/42')->assertNotFound();
     $this->postJson('/api/studio/projects/42/actions/rename', [
@@ -326,7 +326,7 @@ it('checks an HTTP receipt against current access without repeating a stale writ
                 ->resultDataUsing(static fn (Project $result): array => ['name' => $result->name, 'id' => $result->getKey()])
                 ->api(static fn (ActionApi $api): ActionApi => $api->input(['display_name' => 'name'])),
         ]);
-    Panel::make('studio')->resources([$this->projects])->register();
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->register();
     $url = '/api/studio/projects/42';
     $results = '/api/studio/projects/actions/rename/results/';
     $read = fn () => $this->get($url)->assertOk()->json('data.meta.readIdentifier');
@@ -424,7 +424,7 @@ it('keeps HTTP input and outcomes independent of UI hooks and never repeats an u
                 return ['title' => $result->name];
             }));
     $this->projects->actions([$action])->api();
-    Panel::make('studio')->resources([$this->projects])->pages([])->register();
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([])->register();
     $post = fn (string $title) => $this->postJson('/api/studio/projects/42/actions/rename', ['meta' => ['input' => ['title' => $title]]], [
         'Accept' => JsonApi::MEDIA_TYPE, 'Content-Type' => JsonApi::MEDIA_TYPE,
     ]);
@@ -456,7 +456,7 @@ it('reports a confirmed failure without exposing the native result', function ()
                 }
             })),
     ]);
-    Panel::make('studio')->resources([$this->projects])->pages([])->register();
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->pages([])->register();
     $this->postJson('/api/studio/projects/42/actions/archive', ['meta' => ['input' => (object) []]], [
         'Accept' => JsonApi::MEDIA_TYPE, 'Content-Type' => JsonApi::MEDIA_TYPE,
     ])->assertOk()->assertExactJson(['meta' => ['outcome' => 'failure', 'message' => 'The original project cannot be archived.']]);
@@ -480,7 +480,7 @@ it('binds read identifiers to the original record and caller even when optional'
 });
 
 it('runs against a fresh scoped record independently of reads and UI hooks', function (): void {
-    $panel = Panel::make('studio')->pages([])->resources([$this->projects]);
+    $panel = Panel::make('studio')->guestAccess()->pages([])->resources([$this->projects]);
     $panel->register();
     $this->get('/studio/projects/rename')->assertNotFound();
 
@@ -504,7 +504,7 @@ it('runs against a fresh scoped record independently of reads and UI hooks', fun
 
 it('resolves `getActions()` on resource classes and keeps the registration across lookups', function (): void {
     $this->actingAs($this->editor);
-    $panel = Panel::make('studio')->resources([ProjectResource::class]);
+    $panel = Panel::make('studio')->guestAccess()->resources([ProjectResource::class]);
     $projects = $panel->getResource('projects');
     $rename = $projects->getAction('rename');
     $projects->getAction('rename')->action(null);
@@ -528,7 +528,7 @@ it('does not expose a handler that only receives the `CurrentUser` as a record a
         Action::make('current')->api()->action(CurrentMember::class),
     ]);
 
-    expect(fn () => Panel::make('studio')->resources([$members])->pages([])->register())
+    expect(fn () => Panel::make('studio')->guestAccess()->resources([$members])->pages([])->register())
         ->toThrow(LogicException::class, 'accepts the resource record');
 });
 
@@ -568,7 +568,7 @@ it('uses the panel request user for both the handler and its query, including di
 it('rejects old copies after replacing or removing a registration', function (): void {
     $this->actingAs($this->editor);
     $sync = Action::make('sync')->action(SyncCatalogue::class);
-    $panel = Panel::make('studio')->actions([$sync]);
+    $panel = Panel::make('studio')->guestAccess()->actions([$sync]);
     $copy = $panel->getAction('sync')->key('quick');
     expect($copy->run())->toBe(7);
 
@@ -583,13 +583,13 @@ it('rejects old copies after replacing or removing a registration', function ():
 
 it('keeps a shared button bound to the panel that supplied it', function (): void {
     $this->actingAs($this->editor);
-    $panel = Panel::make('studio')->actions([Action::make('sync')->action(SyncCatalogue::class)]);
+    $panel = Panel::make('studio')->guestAccess()->actions([Action::make('sync')->action(SyncCatalogue::class)]);
     $calls = 0;
     $button = $panel->getAction('sync')->key('quick')->before(static function () use (&$calls): void {
         $calls++;
     });
     $panel->pages([Page::make('settings')->content([$button])])->register();
-    Panel::make('other')->pages([Page::make('settings')->content([$button])])->register();
+    Panel::make('other')->guestAccess()->pages([Page::make('settings')->content([$button])])->register();
 
     $request = ['component' => 'quick', 'method' => 'action'];
     $this->postJson('/studio/settings', $request)->assertOk();
@@ -602,7 +602,7 @@ it('keeps a shared button bound to the panel that supplied it', function (): voi
 
 it('isolates the registered surface from its original builder and other copies', function (): void {
     $preview = Modal::make()->key('original');
-    $panel = Panel::make('studio')->actions([Action::make('help')->surface('preview', $preview)]);
+    $panel = Panel::make('studio')->guestAccess()->actions([Action::make('help')->surface('preview', $preview)]);
     $preview->key('changed');
     $first = $panel->getAction('help');
     $second = $panel->getAction('help');
@@ -624,7 +624,7 @@ it('maps the same application error to a different form field', function (): voi
                 throw ValidationException::withMessages(['title' => $exception->errors()['name']]);
             }
         });
-    Panel::make('studio')->pages([Page::make('projects')->content([$form])])->register();
+    Panel::make('studio')->guestAccess()->pages([Page::make('projects')->content([$form])])->register();
     $submit = fn (string $title) => $this->postJson('/studio/projects', [
         'component' => 'edit', 'method' => 'submit', 'state' => ['title' => $title],
     ]);
@@ -688,7 +688,7 @@ it('validates two modal placements separately and keeps the saved model off the 
 
 it('evaluates visibility on each placement of the same action', function (): void {
     $this->actingAs($this->editor);
-    $panel = Panel::make('studio')->actions([
+    $panel = Panel::make('studio')->guestAccess()->actions([
         Action::make('sync')
             ->visible(static fn (Action $component): bool => $component->getKey() === 'quick')
             ->action(SyncCatalogue::class),
@@ -706,7 +706,7 @@ it('evaluates visibility on each placement of the same action', function (): voi
 
 it('lets the interface report an outcome without exposing the native result', function (): void {
     $this->actingAs($this->editor);
-    $panel = Panel::make('studio')->actions([Action::make('sync')->action(SyncCatalogue::class)]);
+    $panel = Panel::make('studio')->guestAccess()->actions([Action::make('sync')->action(SyncCatalogue::class)]);
     $sync = $panel->getAction('sync')
         ->before(static function (Action $action): void {
             $action->failure('Pending.');
@@ -723,7 +723,7 @@ it('lets the interface report an outcome without exposing the native result', fu
 
 it('keeps panel registration independent of resource actions and page methods', function (): void {
     $sync = Action::make('sync')->action(SyncCatalogue::class);
-    $panel = Panel::make('studio')->actions([$sync, $this->projects->getAction('rename')]);
+    $panel = Panel::make('studio')->guestAccess()->actions([$sync, $this->projects->getAction('rename')]);
     $this->projects->actions([$this->projects->getAction('rename'), $sync]);
     $sync->action(null);
     $registered = $panel->getAction('sync');
@@ -773,7 +773,7 @@ it('describes the fixed settings of each kind of field and checks the descriptio
             ->api(static fn (ActionApi $api): ActionApi => $api->resultUsing(static fn (array $result): array => $result))
             ->action(EchoInput::class),
     ]);
-    Panel::make('studio')->resources([$this->projects])->openApi()->register();
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->openApi()->register();
     $case = json_decode(file_get_contents(__DIR__ . '/../../../conformance/action-field-descriptions.json'), true, flags: JSON_THROW_ON_ERROR);
     $operation = $this->getJson('/api/studio/openapi.json')->assertOk()->getData()->paths->{'/api/studio/projects/{key}/actions/configure'}->post;
     $request = $operation->requestBody->content->{JsonApi::MEDIA_TYPE}->schema;
@@ -844,7 +844,7 @@ it('describes independent API input and results that differ from the form', func
                 ->api()
                 ->action(RenameProject::class),
         ]);
-    Panel::make('studio')->resources([$this->projects])->openApi()->register();
+    Panel::make('studio')->guestAccess()->resources([$this->projects])->openApi()->register();
     $paths = $this->getJson('/api/studio/openapi.json')->assertOk()->getData()->paths;
     $describe = static fn (object $operation, string $part): mixed => json_decode(json_encode(match ($part) {
         'input' => $operation->requestBody->content->{JsonApi::MEDIA_TYPE}->schema->properties->meta->properties->input,
@@ -912,7 +912,7 @@ it('describes independent API input and results that differ from the form', func
         Action::make('report')->retryable()->authorizeResultUsing(static fn (): bool => true)
             ->api(static fn (ActionApi $api): ActionApi => $api->resultUsing(static fn (): array => [])->resultSchema(JsonSchema::object())),
     ] as $index => $report) {
-        expect(static fn () => Panel::make("reports{$index}")->resources([Resource::make(Project::class)->slug('reports')->api()->actions([$report->action(EchoInput::class)])])->register())
+        expect(static fn () => Panel::make("reports{$index}")->guestAccess()->resources([Resource::make(Project::class)->slug('reports')->api()->actions([$report->action(EchoInput::class)])])->register())
             ->toThrow(LogicException::class, '`resultSchema()`');
     }
 });

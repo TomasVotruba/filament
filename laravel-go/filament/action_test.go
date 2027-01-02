@@ -111,7 +111,7 @@ func TestActionsRejectConflictingConfigurationBeforeCallingDynamicSchemas(t *tes
 		{actions.NewActionGroup("tools").Actions([]filament.Component{actions.NewAction("invite")}).Schema([]filament.Component{actions.NewAction("remove")}), "it sets its actions with Schema; use Actions"},
 		{actions.NewActionGroup("tools").Schema(dynamic), "it sets its actions with Schema; use Actions"},
 	} {
-		err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{test.component})))
+		err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{test.component})))
 		if err == nil || !strings.Contains(err.Error(), test.want) {
 			t.Errorf("got %v, want error containing %q", err, test.want)
 		}
@@ -1683,7 +1683,7 @@ func TestMountedSurfacesRejectDirectFormsAtStartupAndWhenResolvingDynamicSchemas
 		forms.NewForm("invitation").SubmitDirectly(true),
 	))}
 	open := actions.NewAction("open").Modal(schemas.NewModal().Schema(body))
-	panel := filament.NewPanel("admin").Pages(filament.NewPage("edit").Content(filament.NewSchema(open)))
+	panel := filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content(filament.NewSchema(open)))
 	if err := startupError(panel); err == nil || !strings.Contains(err.Error(), want) {
 		t.Fatalf("got %v, want error containing %q", err, want)
 	}

@@ -8,7 +8,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
 
 it('resolves preset colors, the loading placeholder and the format from callbacks during the request', function (): void {
-    Panel::make('admin')->pages([Page::make('brand')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('brand')->content([
         Form::make('form')->schema([
             ColorPicker::make('color')
                 ->format(static fn (): string => 'rgb')
@@ -31,7 +31,7 @@ it('resolves preset colors, the loading placeholder and the format from callback
 });
 
 it('rejects a format the picker does not write', function (): void {
-    Panel::make('admin')->pages([Page::make('brand')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('brand')->content([
         Form::make('form')->schema([ColorPicker::make('color')->format('oklch')]),
     ])])->register();
 

@@ -133,7 +133,7 @@ it('infers choices from the bound subject only for fields built with `fromAttrib
         public AttributeStatus $status;
     };
     $submitted = null;
-    Panel::make('admin')->pages([Page::make('orders')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('orders')->content([
         Form::make('create')->subject($order::class)->schema([$field::fromAttribute(OrderAttribute::Status)])
             ->submitUsing(static function (array $data) use (&$submitted): void {
                 $submitted = $data['status'];
@@ -164,7 +164,7 @@ it('uses the cast for display and filter choices while sorting and filtering by 
     };
     $order->newQuery()->insert([['status' => 'pending'], ['status' => 'paid']]);
 
-    Panel::make('admin')->pages([Page::make('orders')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('orders')->content([
         Table::make()->query($order->newQuery())
             ->columns([TextColumn::fromAttribute(OrderAttribute::Status)->sortable()->searchable()->badge()])
             ->filters([SelectFilter::fromAttribute(OrderAttribute::Status)])
@@ -203,7 +203,7 @@ it('shows enum icons and the check or cross for boolean casts in an icon column'
     };
     $order->newQuery()->insert([['status' => 'paid', 'paid' => true], ['status' => 'pending', 'paid' => false]]);
 
-    Panel::make('admin')->pages([Page::make('orders')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('orders')->content([
         Table::make()->query($order->newQuery())
             ->columns([
                 IconColumn::fromAttribute(OrderAttribute::Status),
@@ -235,7 +235,7 @@ it('only offers the enum choices permitted by a custom select filter', function 
             return ['pending' => 'Awaiting payment'];
         }
     };
-    Panel::make('admin')->pages([Page::make('orders')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('orders')->content([
         Table::make()->columns([TextColumn::make('status')])
             ->filters([$filter->options(AttributeStatus::class)])
             ->records(static fn (): array => []),
@@ -381,7 +381,7 @@ it('builds fields, columns, entries and filters from an attribute and overrides 
         'status' => Select::fromAttribute(InvoiceAttribute::Status),
         'notes' => Textarea::fromAttribute(InvoiceAttribute::Notes)->maxLength(12),
     ];
-    Panel::make('admin')->pages([Page::make('invoices')->content(array_map(
+    Panel::make('admin')->guestAccess()->pages([Page::make('invoices')->content(array_map(
         static fn (string $form, Field $field): Form => Form::make($form)->schema([$field])->submitUsing(static fn (): null => null),
         array_keys($fields),
         $fields,

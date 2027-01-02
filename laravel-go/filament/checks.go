@@ -46,6 +46,12 @@ func (p *Panel) check(filesystems config.Filesystems, screens []authScreen) (map
 	if p.auth != nil {
 		list(p.auth.checkAuth()...)
 	}
+	switch {
+	case p.guestAccess && p.auth != nil:
+		list(location{"panel", p.id}.problem("GuestAccess can't be combined with Login, SessionUser or CanAccessPanel"))
+	case !p.guestAccess && p.auth == nil && (len(p.pages) > 0 || len(p.orderedResources) > 0 || len(p.embeddableSchemas) > 0):
+		list(location{"panel", p.id}.problem("needs an access decision: call CanAccessPanel to choose which signed-in users may enter, or GuestAccess to open it to everyone"))
+	}
 	if (p.hasOpenAPI || len(p.apis) > 0) && !apiSegment.MatchString(p.id) {
 		list(location{"panel", p.id}.problem("invalid API panel ID"))
 	}

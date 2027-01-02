@@ -73,7 +73,7 @@ it('uses a select in a nested table without changing its subject or original que
     }
 
     $table = Table::make()->query($source)->columns([TextColumn::make('id')])->filters([TrashedFilter::make()]);
-    Panel::make('admin')->pages([Page::make('overview')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([
         Section::make('Details')->key('details')->schema(Schema::make()->subject(Organization::findOrFail(1))->components([$table])),
     ])])->register();
 
@@ -101,7 +101,7 @@ it('prevents cell saves after a visible record is soft deleted', function (): vo
         ->columns([
             CheckboxColumn::make('approved')->updateStateUsing(static fn (Project $record, bool $state) => DB::table('projects')->where('id', $record->getKey())->update(['approved' => $state])),
         ]);
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
     $arguments = ['filters' => ['trashed' => ['value' => '1']]];
     $read = ['component' => 'table', 'method' => 'getRecords', 'arguments' => $arguments];
     $this->postJson('/admin/overview', $read)->assertOk()->assertJsonPath('result.records.0.cells.0.props.disabled', false);
@@ -122,7 +122,7 @@ it('isolates model visibility for tables sharing a query', function (): void {
         }
     });
     $source = Project::query()->where('organization_id', 1);
-    Panel::make('admin')->pages([Page::make('overview')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([
         Table::make()->key('archive')->query($source)->columns([TextColumn::make('id'), TextColumn::make('sponsor_id')])
             ->filters([TrashedFilter::make()->default(false)]),
         Table::make()->key('active')->query($source)->columns([TextColumn::make('sponsor_id')]),
@@ -139,7 +139,7 @@ it('applies the configured default only on initial load and rechecks registratio
         ->falseLabel('Archived')->modifyFormFieldUsing(static fn (Select $field): Select => $field->native(false));
     $table = Table::make()->query(Project::query())->columns([TextColumn::make('id')])
         ->filters(static fn (Member $user): array => $user->manager ? [$filter] : []);
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
 
     $page = page($this, '/admin/overview')->assertCountTableRecords($default ? 3 : 2);
     $page->response->assertJsonPath('props.page.schema.0.props.appliedFilters.archive.value', $default ? '1' : '0')
@@ -188,7 +188,7 @@ it('keeps tenant, resource, list, tab and model scopes and selected expressions 
     $shared = Resource::make(Project::class)->slug('catalogue')->scopeToTenant(false)
         ->table(Table::make()->columns([TextColumn::make('id')])->filters([TrashedFilter::make()]));
     $table = $projects->getTable()->listTabs(['current' => ListTab::make()->modifyQueryUsing(static fn (Builder $query) => $query->where('id', '!=', 17))], 'current');
-    Panel::make('app')->tenant(Organization::class)->resources([$projects, $shared])
+    Panel::make('app')->canAccessPanel(true)->tenant(Organization::class)->resources([$projects, $shared])
         ->pages([Page::make('overview')->content([$table, $shared->getTable()])])->register();
 
     foreach ([1 => '11', 2 => '12'] as $tenant => $key) {
@@ -219,7 +219,7 @@ it('keeps the original soft delete scope inside joined projections and respects 
     $source = Project::query()->join('organizations', 'organizations.id', '=', 'projects.organization_id')
         ->where('projects.id', 11)->orWhere('projects.id', 13)
         ->selectRaw('first_value(projects.sponsor_id) over (partition by projects.organization_id order by projects.id) as first_sponsor');
-    Panel::make('admin')->pages([Page::make('overview')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([
         Table::make()->query($source)->columns([TextColumn::make('first_sponsor')]),
         Table::make()->key('archive')->query((new Project)->newQueryWithoutScopes()->whereNotNull('archived_at'))->columns([TextColumn::make('id')]),
     ])])->register();
@@ -246,7 +246,7 @@ it('uses only a registered `TrashedFilter` on list, API and selection reads', fu
         ->list(RecordList::make()->filters([TrashedFilter::make()->default()]))
         ->lists(['ordinary' => RecordList::make()->filters([Filter::make('trashed')->baseQuery(static fn (Builder $query) => $query->withoutGlobalScopes())])])
         ->api();
-    Panel::make('admin')->resources([$projects])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->register();
 
     $only = ['trashed' => ['value' => '0']];
     expect($projects->paginate()->pluck('key')->all())->toBe([13])

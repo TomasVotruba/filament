@@ -120,7 +120,7 @@ func checkboxMemberPages(t *testing.T, policy *filament.ModelPersistence[checkbo
 		return &member, err
 	})
 
-	return newClient(t, filament.NewPanel("admin").Pages(
+	return newClient(t, filament.NewPanel("admin").GuestAccess().Pages(
 		filament.NewPage("create").Content([]filament.Component{forms.NewForm("form").Subject(filament.NewSubject[checkboxMember]()).Persistence(policy).Schema(fields)}),
 		filament.NewPage("edit").Content([]filament.Component{forms.NewForm("form").Subject(edit).Persistence(policy).Schema(fields)}),
 	))

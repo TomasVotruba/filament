@@ -121,7 +121,7 @@ it('validates the role for every attachment and keeps it scoped to the team', fu
         ->authorizeOptionUsing(static fn (Member $record): bool => (bool) $record->allowed);
     $attach->schema([$attach->getRecordSelect(), Select::fromAttribute(MembershipAttribute::Role)])->api();
     $this->teams->actions([$attach])->api();
-    Panel::make('admin')->resources([$this->teams])->pages([])->register();
+    Panel::make('admin')->guestAccess()->resources([$this->teams])->pages([])->register();
     $action = $this->teams->getAction('attach');
 
     foreach ($pivot['invalid'] as $input) {
@@ -145,7 +145,7 @@ it('rejects a forged role in the modal and API without adding any links', functi
     $attach->schema([$attach->getRecordSelect(), Select::fromAttribute(MembershipAttribute::Role)])->api();
     $this->teams->actions([$attach])->api();
     $this->teams->pages(['view' => Page::route('/{record}')->headerActions([$this->teams->getAction('attach')])]);
-    Panel::make('admin')->resources([$this->teams])->register();
+    Panel::make('admin')->guestAccess()->resources([$this->teams])->register();
 
     $headers = ['Accept' => JsonApi::MEDIA_TYPE, 'Content-Type' => JsonApi::MEDIA_TYPE];
     $this->postJson('/api/admin/teams/1/actions/attach', ['meta' => ['input' => $this->case['pivot']['firstTeam']]], $headers)
@@ -209,7 +209,7 @@ it('preloads only permitted options and rechecks them when submitting the modal'
         ->modal(static fn (Modal $modal): Modal => $modal->heading('Add members'))
         ->color('success');
     $this->teams->pages(['view' => Page::route('/{record}')->headerActions([$attach])]);
-    Panel::make('admin')->resources([$this->teams])->register();
+    Panel::make('admin')->guestAccess()->resources([$this->teams])->register();
     $url = $this->get('/admin/teams/1', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
     $open = ['component' => 'headerActions.attach', 'method' => 'prepareSurface', 'arguments' => ['surface' => 'modal']];
     $this->postJson($url, $open)->assertOk()->assertSee('attachAnother')->assertJsonMissingPath('result.schema.1.schema.0.props.color');
@@ -239,7 +239,7 @@ it('uses the current locale for a registered picker and stale membership', funct
     $attach = $this->teams->getAction('attach');
     $detach = $this->teams->getAction('detach');
     $this->teams->pages(['view' => Page::route('/{record}')->headerActions([$attach, $detach])]);
-    Panel::make('admin')->resources([$this->teams])->register();
+    Panel::make('admin')->guestAccess()->resources([$this->teams])->register();
 
     app()->setLocale('ar');
     $page = $this->get('/admin/teams/1', ['X-Inertia' => 'true'])->assertOk()
@@ -285,7 +285,7 @@ it('returns the stale membership error if a link disappears after API validation
         DetachAction::make()->relationship('members', 'name')->authorizeOptionUsing($this->canLink)->api()
             ->before(static fn (Team $ownerRecord) => $ownerRecord->members()->detach(1)),
     ]);
-    Panel::make('admin')->resources([$this->teams])->pages([])->register();
+    Panel::make('admin')->guestAccess()->resources([$this->teams])->pages([])->register();
     $this->postJson('/api/admin/teams/1/actions/detach', ['meta' => ['input' => ['recordId' => '1']]], [
         'Accept' => JsonApi::MEDIA_TYPE, 'Content-Type' => JsonApi::MEDIA_TYPE,
     ])->assertUnprocessable()->assertJsonPath('errors.0.detail', $this->case['stale'])
@@ -312,7 +312,7 @@ it('checks the parent resource scope before opening a relationship picker on a q
     $this->teams->modifyQueryUsing(static fn (Builder $query) => $query->whereKey(2))->actions([
         DetachAction::make()->relationship('members', 'name')->authorizeOptionUsing($this->canLink),
     ]);
-    Panel::make('admin')->resources([$this->teams])->pages([
+    Panel::make('admin')->guestAccess()->resources([$this->teams])->pages([
         \Filament\Page::make('overview')->content([Table::make()->query(Team::query())->columns([TextColumn::make('id')])
             ->recordActions([$this->teams->getAction('detach')])]),
     ])->register();
@@ -416,7 +416,7 @@ it('keeps a restriction set through `recordSelect()` and reports the parent edit
             ->recordSelect(fn (Select $select): Select => $select->authorizeOptionUsing($this->canLink))->api(),
         DetachAction::make()->relationship('members', 'name')->api(),
     ])->authorizeEditUsing(static fn (Team $record): bool => $record->id === 1)->api();
-    $panel = Panel::make('admin')->resources([$this->teams]);
+    $panel = Panel::make('admin')->guestAccess()->resources([$this->teams]);
     $panel->register();
     $attach = $this->teams->getAction('attach');
 

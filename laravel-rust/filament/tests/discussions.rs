@@ -357,6 +357,7 @@ fn resource_audiences_reject_competing_registrations_across_calls() {
         .slug("archive")
         .authorize_named_participant_using("staff", |_, _: User| async { Ok(false) });
     let _ = Panel::new("admin")
+        .guest_access(true)
         .resources([projects])
         .resources([archive]);
 }

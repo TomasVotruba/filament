@@ -44,6 +44,7 @@ impl Case {
 #[laravel::test]
 async fn requests_follow_the_shared_localization_contract_without_leaking_locales() {
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .middleware(locale)
         .pages([Page::new("dashboard")])]);
     let cases: Vec<Case> =
@@ -84,6 +85,7 @@ async fn shared_schemas_resolve_default_text_in_each_request_and_keep_explicit_v
         Wizard::new([Step::new("Project"), Step::new("Owner")]),
     ))]);
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .middleware(locale)
         .pages([Page::new("settings").title("Dashboard").content(schema)])]);
     let arabic = app
@@ -137,6 +139,7 @@ async fn shared_editors_translate_defaults_per_request_without_relabeling_applic
         .loading_placeholder(when(state("body").is_blank(), "", "Writing"))
         .text_colors(colors)]);
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .middleware(locale)
         .pages([Page::new("settings").content([form])])]);
 
@@ -178,7 +181,7 @@ async fn shared_editors_translate_defaults_per_request_without_relabeling_applic
 
 #[laravel::test]
 async fn application_json_overrides_package_lines_and_keeps_named_browser_placeholders() {
-    let app = common::configure([Panel::new("admin").middleware(locale)])
+    let app = common::configure([Panel::new("admin").guest_access(true).middleware(locale)])
         .with_env(
             "APP_BASE_PATH",
             concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/localization"),
@@ -214,7 +217,7 @@ async fn application_json_overrides_package_lines_and_keeps_named_browser_placeh
 
 #[laravel::test]
 async fn plural_forms_use_the_fallback_language_without_changing_the_request_locale() {
-    let app = common::configure([Panel::new("admin").middleware(locale)])
+    let app = common::configure([Panel::new("admin").guest_access(true).middleware(locale)])
         .with_env("APP_FALLBACK_LOCALE", "ar")
         .create();
     let response = app
@@ -233,7 +236,7 @@ async fn plural_forms_use_the_fallback_language_without_changing_the_request_loc
 
 #[laravel::test]
 async fn unsupported_locales_and_fallbacks_never_expose_translation_ids() {
-    let app = common::configure([Panel::new("admin").middleware(locale)])
+    let app = common::configure([Panel::new("admin").guest_access(true).middleware(locale)])
         .with_env("APP_FALLBACK_LOCALE", "zz")
         .create();
     app.get("/admin/dashboard")
@@ -248,7 +251,7 @@ async fn unsupported_locales_and_fallbacks_never_expose_translation_ids() {
 
 #[laravel::test]
 async fn overlapping_requests_keep_their_own_locales() {
-    let app = common::app([Panel::new("admin").middleware(locale)]);
+    let app = common::app([Panel::new("admin").guest_access(true).middleware(locale)]);
     let (arabic, english) = tokio::join!(
         async {
             app.get("/admin/dashboard")
@@ -322,6 +325,7 @@ async fn validation_defaults_share_native_translations_without_rewording_explici
             .validation_messages([("alpha", "Use letters for :attribute.")]),
     ));
     let app = common::configure([Panel::new("admin")
+        .guest_access(true)
         .middleware(locale)
         .pages([Page::new("settings").content([form])])])
     .with_env(

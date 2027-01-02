@@ -119,6 +119,7 @@ function registerFixture(): void
             ->only(['name', 'status', 'budget', 'organization.name']));
 
     Panel::make('admin')
+        ->guestAccess()
         ->pages([])
         ->resources([
             $projects,
@@ -194,7 +195,7 @@ it('omits attributes hidden by a model scope when listing trashed records', func
         ->attributes(ProjectAttribute::class)
         ->list(RecordList::make()->filters([TrashedFilter::make()]))
         ->dataSource();
-    Panel::make('admin')->pages([])->resources([$projects])->register();
+    Panel::make('admin')->guestAccess()->pages([])->resources([$projects])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
 
     $this->postJson('/admin/_data/projects')->assertOk()->assertJsonStructure(['records' => [['attributes' => ['budget']]]]);
@@ -268,7 +269,7 @@ it('loads resource options and labels independently of the listing mode', functi
         ->recordTitleAttribute('name')
         ->list(RecordList::make()->paginationMode(static fn (): never => throw new LogicException('Only list reads resolve the mode.')))
         ->dataSource();
-    Panel::make('admin')->pages([])->resources([$projects])->register();
+    Panel::make('admin')->guestAccess()->pages([])->resources([$projects])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
 
     $this->postJson('/admin/_data/projects', ['options' => ['search' => 'Elm', 'page' => 1]])->assertOk()->assertJsonPath('options.0.label', 'Elm');
@@ -326,7 +327,7 @@ it('keeps `getAttributes()` restrictions when a panel supplies an enum', functio
     $projects->attributes(ProjectAttribute::class)
         ->relationships(['organization'])
         ->dataSource(static fn (DataSource $source): DataSource => $source->only(['name', 'organization.name']));
-    Panel::make('admin')->resources([$projects])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
 
     $this->postJson('/admin/_data/projects', ['key' => '1', 'attributes' => ['organization.name']])->assertUnprocessable();
@@ -334,6 +335,7 @@ it('keeps `getAttributes()` restrictions when a panel supplies an enum', functio
 
 it('requires a relationship the resource allows before a source can name its values', function (): void {
     Panel::make('admin')
+        ->guestAccess()
         ->pages([])
         ->resources([Resource::make(Project::class)->dataSource(static fn (DataSource $source): DataSource => $source->only(['organization.name']))])
         ->register();
@@ -382,7 +384,7 @@ it('checks grouping access on each custom table record', function (): void {
             'jp' => ['name' => 'Japan', 'region' => 'asia', 'active' => true],
             'fr' => ['name' => 'France', 'region' => 'europe', 'active' => true],
         ]);
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
     $this->actingAs(new GenericUser(['id' => 2]));
 
     $this->get('/admin/overview', ['X-Inertia' => 'true'])->assertOk()
@@ -440,7 +442,7 @@ it('cannot widen the search attributes of a standalone source through `defaultLi
 });
 
 it('keeps the API and table embedding separate from data requests', function (): void {
-    Panel::make('admin')->pages([])->resources([Resource::make(Project::class)->api()])->register();
+    Panel::make('admin')->guestAccess()->pages([])->resources([Resource::make(Project::class)->api()])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
 
     $this->postJson('/admin/_data/projects', [])->assertNotFound();

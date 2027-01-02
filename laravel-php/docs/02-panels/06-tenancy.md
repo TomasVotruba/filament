@@ -22,7 +22,7 @@ Panel::make('app')
     ->register();
 ```
 
-Use a unique slug for each organization. Omit `slugAttribute` to use the model's route key.
+A panel with tenancy needs `canAccessPanel()`. Use a unique slug for each organization. Omit `slugAttribute` to use the model's route key.
 
 Implement `HasTenants` on your user model. For example, if users belong to many organizations through an `organization_user` table:
 

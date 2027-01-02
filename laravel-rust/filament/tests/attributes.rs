@@ -178,7 +178,7 @@ async fn only_bound_timestamp_columns_get_a_default_date_format() {
         ),
         table("replaced", TextColumn::new(Order::paid_at).state("Due")),
     ];
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content(tables)])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content(tables)])]);
     app.get(PAGE)
         .await
         .assert_ok()
@@ -372,7 +372,7 @@ fn case(attribute: Option<&Attribute>) -> Value {
 
 /// An app with one page, `/admin/invoices`, holding `content`.
 fn invoices(content: Vec<Component>) -> Application {
-    common::app([Panel::new("admin").pages([Page::new("invoices").content(content)])])
+    common::app([Panel::new("admin").guest_access(true).pages([Page::new("invoices").content(content)])])
 }
 
 async fn rendered(app: &Application) -> Value {
@@ -1177,6 +1177,7 @@ mod access {
             orders.get_table().key("orders").into(),
         ];
         common::configure([Panel::new("admin")
+            .guest_access(true)
             .open_api(true)
             .pages([Page::new("orders").content(content)])
             .resources([orders])])
@@ -1195,7 +1196,7 @@ mod access {
                     .without_attribute_schema(Order::status),
             );
         let app =
-            common::configure([Panel::new("admin").open_api(true).resources([orders])]).create();
+            common::configure([Panel::new("admin").guest_access(true).open_api(true).resources([orders])]).create();
         let staff = Staff {
             id: 1,
             role: "finance".to_owned(),
@@ -1265,6 +1266,7 @@ mod access {
             )
             .api(Api::new().only((AccessOrder::note, AccessOrder::total)));
         let app = common::configure([Panel::new("admin")
+            .guest_access(true)
             .open_api(true)
             .pages([Page::new("orders").content([orders.get_table()])])
             .resources([orders])])
@@ -1647,7 +1649,7 @@ mod access {
             ))
             .subject(orders.get_record_subject(1)),
         )]);
-        let app = common::configure([Panel::new("admin").pages([page]).resources([orders])])
+        let app = common::configure([Panel::new("admin").guest_access(true).pages([page]).resources([orders])])
             .with_migrations(access_orders())
             .create();
         let seeded = json!([{"id": 1, "status": "paid", "total": 100, "note": "Rush"}]);

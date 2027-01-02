@@ -22,7 +22,7 @@ it('rechecks shared inbox work and actions on each page and write', function ():
             }),
         ])];
     };
-    Panel::make('admin')->pages([
+    Panel::make('admin')->guestAccess()->pages([
         Page::make('dashboard')->content([Inbox::make()->key('summary')->sources([$source])]),
         Page::make('inbox')->content([Inbox::make()->sources([$source])]),
     ])->register();
@@ -46,6 +46,6 @@ it('rechecks shared inbox work and actions on each page and write', function ():
 it('rejects ambiguous inbox action targets across sources', function (): void {
     $this->withoutExceptionHandling();
     $source = static fn (): array => [InboxItem::make('call')];
-    Panel::make('admin')->pages([Page::make('inbox')->content([Inbox::make()->sources([$source, $source])])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('inbox')->content([Inbox::make()->sources([$source, $source])])])->register();
     $this->get('/admin/inbox', ['X-Inertia' => 'true']);
 })->throws(LogicException::class, 'Inbox items need distinct');

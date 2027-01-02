@@ -258,7 +258,7 @@ func TestAcceptedActionReturnsAReceiptOnThePageAndInAModal(t *testing.T) {
 		}
 		buttons = append(buttons, button)
 	}
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(buttons)))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(buttons)))
 	ctx := client.Context()
 	editor := client.ActingAs(&projectUser{ID: 7, Editor: true})
 	response := editor.PostJSON(editPage, call("direct", "action", nil, nil)).AssertOK().AssertJSONPath("outcome", examples.Accepted.Outcome).AssertJSONPath("result", nil)
@@ -386,7 +386,7 @@ func TestAcceptedActionMarksOnlyUnsettledReceiptsUnknownOnAfterCommitFailure(t *
 				t.Fatal(err)
 			}
 			button.Subject(filament.NewSubject[project]().ResolveUsing(func(*filament.Context) (*project, error) { return &project{ID: 42}, nil }))
-			client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{button}))).ActingAs(&projectUser{ID: 7})
+			client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{button}))).ActingAs(&projectUser{ID: 7})
 			if err := model.Create(client.Context(), &project{ID: 42}); err != nil {
 				t.Fatal(err)
 			}

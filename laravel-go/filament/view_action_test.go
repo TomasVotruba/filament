@@ -92,7 +92,7 @@ func TestViewActionReloadsTheSubjectAndRejectsSubmissionsIncludingRelatedFields(
 	locale := web.MiddlewareFunc(func(request *web.Request, next web.Next) *web.Response {
 		return next(request.WithContext(lang.WithLocale(request.Context(), request.Header.Get("X-Locale"))))
 	})
-	panel := filament.NewPanel("admin").Middleware(locale).Resources(articles).Pages(filament.NewPage("details").Content(filament.NewSchema(view)))
+	panel := filament.NewPanel("admin").GuestAccess().Middleware(locale).Resources(articles).Pages(filament.NewPage("details").Content(filament.NewSchema(view)))
 	var detailQueries int
 	client := newAppWithQueryListener(t, false, func(_ context.Context, query db.ExecutedQuery) {
 		if strings.Contains(query.SQL, "persisted_details") {
@@ -185,7 +185,7 @@ func TestViewActionKeepsTheNativeSubjectForCallbacksAndRestrictsRelationshipOpti
 		t.Fatal(err)
 	}
 	posts.Pages(map[string]*filament.Page{"details": filament.NewResourcePage("/{record}").HeaderActions(view)})
-	client := newClient(t, filament.NewPanel("app").Resources(posts)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(posts)).ActingAs(&projectUser{ID: 7})
 	options.seed(t, client)
 	for _, id := range []int64{1, 3} {
 		if err := model.Create(client.Context(), &choicePost{ID: id, Title: "Draft", AuthorID: &id}); err != nil {
@@ -229,7 +229,7 @@ func TestViewActionShowsOnlyReadableRelatedRowsAndAuthorizedLinkedOptions(t *tes
 	}
 	view.Schema(filament.NewSchema(schemas.NewSection("Links").Schema(filament.NewSchema(replies, tags))))
 	posts.Pages(map[string]*filament.Page{"details": filament.NewResourcePage("/{record}").HeaderActions(view)})
-	client := newClient(t, filament.NewPanel("app").Resources(posts)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(posts)).ActingAs(&projectUser{ID: 7})
 	options.seed(t, client)
 	for _, post := range []choicePost{
 		{ID: 1, Title: "Draft"},
@@ -276,7 +276,7 @@ func TestViewActionResolvesFillExpressionsAgainstTheOpeningForm(t *testing.T) {
 	form := forms.NewForm("form").Subject(filament.NewSubject[project]().ResolveUsing(func(*filament.Context) (*project, error) {
 		return &project{ID: 1}, nil
 	})).Schema(filament.NewSchema(forms.NewTextInput("draft"), view))
-	client := newClient(t, filament.NewPanel("app").Resources(projects).Pages(filament.NewPage("details").Content(filament.NewSchema(form)))).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects).Pages(filament.NewPage("details").Content(filament.NewSchema(form)))).ActingAs(&projectUser{ID: 7})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Original"}); err != nil {
 		t.Fatal(err)
 	}
@@ -301,7 +301,7 @@ func TestViewActionRejectsAnOperationOnTheDefinitionOrPlacement(t *testing.T) {
 		if placement {
 			view.Action(write)
 		}
-		panel := filament.NewPanel("app").Resources(projects).Pages(filament.NewPage("details").Content(filament.NewSchema(view)))
+		panel := filament.NewPanel("app").GuestAccess().Resources(projects).Pages(filament.NewPage("details").Content(filament.NewSchema(view)))
 		if err := startupError(panel); err == nil || !strings.Contains(err.Error(), "a view action only displays a record") {
 			t.Fatalf("got %v, want an invalid view operation", err)
 		}
@@ -336,7 +336,7 @@ func TestViewActionPrefersEntriesAndOnlyMutatesReadableDataOnOpen(t *testing.T) 
 		t.Fatal(err)
 	}
 	projects.Pages(map[string]*filament.Page{"history": filament.NewResourcePage("/{record}/history").HeaderActions(button)})
-	client := newClient(t, filament.NewPanel("app").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Atlas", Status: "draft", OrganizationID: 23456, Active: true, Budget: 99999}); err != nil {
 		t.Fatal(err)
 	}
@@ -398,7 +398,7 @@ func TestViewActionRendersAnInfolistWithTheRecordAndNoForm(t *testing.T) {
 	}
 	filled.Key("filled").FillForm(map[string]any{"summary": "Replacement", "organization_id": "Restored"})
 	projects.Pages(map[string]*filament.Page{"details": filament.NewResourcePage("/{record}").HeaderActions(button, filled)})
-	client := newClient(t, filament.NewPanel("app").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Atlas", OrganizationID: 23456}); err != nil {
 		t.Fatal(err)
 	}
@@ -432,7 +432,7 @@ func TestViewActionFooterLinksToTheAuthorizedEditPageFromATableRow(t *testing.T)
 			"index": filament.NewListRecords("/"),
 			"edit":  filament.NewEditRecord("/{record}/change").AuthorizeAccess(func(*filament.Context) error { return auth.Allow(allowed) }),
 		})
-	client := newClient(t, filament.NewPanel("app").Resources(projects)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 1})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Atlas"}); err != nil {
 		t.Fatal(err)
 	}
@@ -472,7 +472,7 @@ func TestViewActionOpensTheRegisteredEditorOnlyWithResourceAndActionAccess(t *te
 		t.Fatal(err)
 	}
 	projects.Pages(map[string]*filament.Page{"details": filament.NewResourcePage("/{record}").HeaderActions(view.Key("details"), standalone)})
-	client := newClient(t, filament.NewPanel("app").Resources(projects))
+	client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects))
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Atlas", Active: true}); err != nil {
 		t.Fatal(err)
 	}
@@ -538,7 +538,7 @@ func TestViewActionDetectsFieldsInNestedCallbacksAndReadsEntriesFromTheRelatedSu
 		}),
 	))
 	articles.Pages(map[string]*filament.Page{"details": filament.NewResourcePage("/{record}").HeaderActions(view)})
-	client := newClient(t, filament.NewPanel("app").Resources(articles)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(articles)).ActingAs(&projectUser{ID: 7})
 	if err := model.Create(client.Context(), &persistedArticle{ID: 1, Title: "Root title"}); err != nil {
 		t.Fatal(err)
 	}
@@ -583,7 +583,7 @@ func TestViewActionResolvesSchemaOverridesAndRemovalsWithoutChangingOtherPlaceme
 	reset := lookup().Key("reset").WithoutSchema().WithoutMutateRecordDataUsing()
 	filled := lookup().Key("filled").WithoutSchema().FillForm(map[string]any{"title": "Replacement"})
 	articles.Pages(map[string]*filament.Page{"history": filament.NewResourcePage("/{record}").HeaderActions(lookup(), dynamic, reset, filled)})
-	client := newClient(t, filament.NewPanel("app").Resources(articles)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(articles)).ActingAs(&projectUser{ID: 7})
 	if err := model.Create(client.Context(), &persistedArticle{ID: 1, Title: "Original", Owner: "Private"}); err != nil {
 		t.Fatal(err)
 	}

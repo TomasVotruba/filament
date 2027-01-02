@@ -58,6 +58,7 @@ type Panel struct {
 	hasOpenAPI               bool
 	modifyOpenAPI            func(context.Context, map[string]any) (map[string]any, error)
 	auth                     panelAuthentication
+	guestAccess              bool
 	multiFactor              multiFactorSettings
 	tenancy                  panelTenancy
 	login                    bool

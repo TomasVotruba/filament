@@ -45,7 +45,7 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
 
 it('renders nested components through the public extension API with absolute keys', function (): void {
-    Panel::make('admin')->pages([
+    Panel::make('admin')->guestAccess()->pages([
         Page::make('dashboard')->content([
             Section::make('Welcome')->key('welcome')->description('Start here.')
                 ->schema(static fn (): never => throw new RuntimeException('The replaced schema callback ran'))
@@ -84,7 +84,7 @@ it('renders nested components through the public extension API with absolute key
 it('replaces image settings and sends browser expressions through the public component API', function (): void {
     $avatar = Expression::state('mode')->is('avatar');
 
-    Panel::make('admin')->pages([
+    Panel::make('admin')->guestAccess()->pages([
         Page::make('images')->content([
             Image::make('/old.png', 'Old')->url('/banner.png')->alt('Banner')
                 ->imageSize(72)->imageWidth(null)->imageHeight(null)
@@ -113,7 +113,7 @@ it('replaces image settings and sends browser expressions through the public com
 });
 
 it('honors conditions on image alignment shortcuts and replaces them with `alignment()`', function (string $shortcut, string $alignment): void {
-    Panel::make('admin')->pages([
+    Panel::make('admin')->guestAccess()->pages([
         Page::make('images')->content([
             Image::make('/office.png', 'Office')->alignRight()->{$shortcut}(false),
             Image::make('/office.png', 'Office')->{$shortcut}(static fn (Request $request): bool => $request->header('X-Align') === 'yes'),
@@ -140,7 +140,7 @@ it('rejects invalid image text from callbacks and inactive expression branches',
         ? Expression::when(Expression::value(true)->is(true), then: 'Valid text', otherwise: false)
         : static fn (): array => ['not text'];
 
-    Panel::make('admin')->pages([
+    Panel::make('admin')->guestAccess()->pages([
         Page::make('images')->content([Image::make('/office.png', 'Office')->{$setting}($value)]),
     ])->register();
 
@@ -149,7 +149,7 @@ it('rejects invalid image text from callbacks and inactive expression branches',
 })->with(['url', 'alt', 'tooltip'])->with([false, true]);
 
 it('resolves callbacks per request and sends no hidden content or children', function (): void {
-    Panel::make('admin')->pages([
+    Panel::make('admin')->guestAccess()->pages([
         Page::make('dashboard')->content([
             Section::make('Old')->heading(static fn (Request $http): string => $http->header('X-Heading', 'Welcome'))
                 ->description(static fn ($request): ?string => $request->header('X-Description'))
@@ -237,7 +237,7 @@ it('refreshes custom display rows from the visible collection after a structural
         Section::make()->statePath('preview')->schema([$directory->schema([TextEntry::make('name'), TextEntry::make('secret')])]),
         Repeater::make('members')->schema([TextInput::make('name'), TextInput::make('secret')->hidden()->default('Private')]),
     ]);
-    Panel::make('admin')->pages([Page::make('teams')->content([$form])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('teams')->content([$form])])->register();
 
     $this->postJson('/admin/teams', [
         'component' => 'edit.members', 'method' => 'delete', 'arguments' => ['item' => 'first'],
@@ -253,7 +253,7 @@ it('distinguishes literal strings from `HtmlString` in schemas, lists and conten
     $html = new HtmlString($label);
     $content = ['html' => $label, 'plain' => 'A & B'];
 
-    Panel::make('admin')->pages([
+    Panel::make('admin')->guestAccess()->pages([
         Page::make('dashboard')->content([
             $html,
             UnorderedList::make(static fn (): array => [$label, '0', $html]),
@@ -274,7 +274,7 @@ it('distinguishes literal strings from `HtmlString` in schemas, lists and conten
 });
 
 it('resolves `HtmlString` content with the current form state', function (): void {
-    Panel::make('admin')->pages([
+    Panel::make('admin')->guestAccess()->pages([
         Page::make('dashboard')->content([
             Form::make('billing')->schema([
                 TextInput::make('name')->default('A & B'),
@@ -289,7 +289,7 @@ it('resolves `HtmlString` content with the current form state', function (): voi
 
 it('rejects rich content in an inactive `Text` expression branch', function (): void {
     $expression = Expression::when(Expression::value(true)->is(true), then: 'Read', otherwise: ['html' => '<b>Paid</b>', 'plain' => 'Paid']);
-    Panel::make('admin')->pages([Page::make('dashboard')->content([Text::make($expression)])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([Text::make($expression)])])->register();
     $this->withoutExceptionHandling();
 
     expect(fn () => $this->get('/admin/dashboard', ['X-Inertia' => 'true']))
@@ -297,7 +297,7 @@ it('rejects rich content in an inactive `Text` expression branch', function (): 
 });
 
 it('clears `Text` content without evaluating a replaced callback', function (): void {
-    Panel::make('admin')->pages([
+    Panel::make('admin')->guestAccess()->pages([
         Page::make('dashboard')->content([
             Text::make(null)->content('Plain'),
             Text::make(static fn (): never => throw new RuntimeException('Replaced content evaluated'))->content(null),
@@ -311,7 +311,7 @@ it('clears `Text` content without evaluating a replaced callback', function (): 
 
 it('replaces `Text` styling callbacks and clears optional typography', function (): void {
     $replaced = static fn (): never => throw new RuntimeException('Replaced styling evaluated');
-    Panel::make('admin')->pages([
+    Panel::make('admin')->guestAccess()->pages([
         Page::make('dashboard')->content([
             Text::make('Reset')
                 ->color($replaced)->color('info')
@@ -338,7 +338,7 @@ it('rejects non-boolean expression branches for boolean settings', function (str
     $this->withoutExceptionHandling();
 
     expect(function () use ($componentClass, $setting, $expression): void {
-        Panel::make('admin')->pages([
+        Panel::make('admin')->guestAccess()->pages([
             Page::make('dashboard')->content([
                 match ($componentClass) {
                     Action::class => Action::make('help')->url('/help')->{$setting}($expression),
@@ -377,7 +377,7 @@ it('rejects non-boolean expression branches for boolean settings', function (str
 ]);
 
 it('rejects invalid inherited `disabled()` branches before sending field expressions', function (): void {
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('profile')->schema([
             Section::make('Locked')->disabled(Expression::all())->schema([
                 Section::make('Details')->disabled(Expression::when(Expression::all(), then: false, otherwise: 'false'))
@@ -393,7 +393,7 @@ it('rejects invalid inherited `disabled()` branches before sending field express
 
 it('keeps explicit boolean logic and replaced visibility declarations', function (): void {
     $text = Expression::when(Expression::all(), then: 'false', otherwise: 'true');
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Section::make('Logic')->aside($text->not())->collapsible(Expression::all($text))->collapsed(Expression::any($text))
             ->visible(Expression::switch(Expression::value('chosen'), cases: [['chosen', true]], otherwise: false)),
         Section::make('Replaced')->hidden($text)->visible(static fn (): string => 'yes')->hidden(false),
@@ -426,7 +426,7 @@ it('includes rejected `Text` styling values in errors', function (string $settin
         'callback' => static fn (): string => $value,
         'expression' => Expression::when(Expression::value(true)->is(true), then: $value, otherwise: 'unused'),
     };
-    Panel::make('admin')->pages([
+    Panel::make('admin')->guestAccess()->pages([
         Page::make('dashboard')->content([Text::make('Invalid')->{$setting}($configuration)]),
     ])->register();
     $this->withoutExceptionHandling();
@@ -436,7 +436,7 @@ it('includes rejected `Text` styling values in errors', function (string $settin
 })->with([['color', 'bad name'], ['size', 'huge'], ['weight', 'heavy']])->with(['fixed', 'callback', 'expression']);
 
 it('restores standalone icon defaults for callbacks and browser expressions', function (): void {
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Icon::make('brand-mark')->color('danger')->color(static fn () => null)->size(IconSize::Large)->size('')->tooltip('Old')->tooltip(null),
         Icon::make('brand-mark')->color(Expression::when(Expression::all(), then: 'success', otherwise: null))
             ->size(Expression::when(Expression::all(), then: 'xl', otherwise: '')),
@@ -449,7 +449,7 @@ it('restores standalone icon defaults for callbacks and browser expressions', fu
 });
 
 it('rejects unsupported standalone icon sizes even in inactive branches', function (): void {
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Icon::make('brand-mark')->size(Expression::when(Expression::all(), then: '2xl', otherwise: '3xl')),
     ])])->register();
     $this->withoutExceptionHandling();
@@ -459,7 +459,7 @@ it('rejects unsupported standalone icon sizes even in inactive branches', functi
 });
 
 it('rejects section icon sizes the icon cannot draw', function (): void {
-    Panel::make('admin')->pages([
+    Panel::make('admin')->guestAccess()->pages([
         Page::make('dashboard')->content([Section::make('Billing')->icon('heroicon-credit-card')->iconSize(Expression::when(Expression::value(true)->is(true), then: 'lg', otherwise: '2xl'))]),
     ])->register();
     $this->withoutExceptionHandling();
@@ -484,7 +484,7 @@ it('preserves relative tab keys when nested and resolves dynamic labels and badg
     expect(static fn () => Schema::validate([Tab::make(static fn (): string => 'Home')]))
         ->toThrow(LogicException::class, 'A tab needs a key() or a fixed label.');
 
-    Panel::make('admin')->pages([
+    Panel::make('admin')->guestAccess()->pages([
         Page::make('dashboard')->content([
             Section::make('Contact')->key('contact')->schema([
                 Tabs::make()->persistTabInQueryString()->persistTabInQueryString(null)->tabs(static fn (): array => [
@@ -508,7 +508,7 @@ it('preserves relative tab keys when nested and resolves dynamic labels and badg
 
 it('isolates tab configuration callbacks from eager and lazy badge reads', function (): void {
     $badge = static fn (Context $context): string => $context->getString('name');
-    Panel::make('admin')->pages([
+    Panel::make('admin')->guestAccess()->pages([
         Page::make('dashboard')->content([
             Form::make('edit')->schema([
                 TextInput::make('name')->default('Ada'),
@@ -556,7 +556,7 @@ it('infers a section key from a fixed heading only when the section needs one', 
 });
 
 it('addresses the content of a section by the key inferred from its heading', function (): void {
-    Panel::make('admin')->pages([
+    Panel::make('admin')->guestAccess()->pages([
         Page::make('dashboard')->content([
             Section::make('Rate limiting')->schema([Text::make('Plain')->key('plain')]),
             Section::make('Billing')->afterHeader([Text::make('Summary')->key('summary')])->schema([Text::make('Total')->key('total')]),
@@ -576,7 +576,7 @@ it('addresses the content of a section by the key inferred from its heading', fu
 });
 
 it('rejects duplicate static keys without running request callbacks', function (): void {
-    expect(fn () => Panel::make('admin')->pages([
+    expect(fn () => Panel::make('admin')->guestAccess()->pages([
         Page::make('dashboard')->content([
             Section::make(static fn (): never => throw new RuntimeException('Heading evaluated'))->key('settings')->schema([
                 Text::make('First')->key('name'),
@@ -585,7 +585,7 @@ it('rejects duplicate static keys without running request callbacks', function (
         ]),
     ])->register())->toThrow(LogicException::class, 'More than one component has the key [settings.name].');
 
-    expect(fn () => Panel::make('admin')->pages([DuplicateKeysPage::class])->register())
+    expect(fn () => Panel::make('admin')->guestAccess()->pages([DuplicateKeysPage::class])->register())
         ->toThrow(LogicException::class, 'More than one component has the key [settings.name].');
 
     expect(fn () => Schema::validate([
@@ -596,7 +596,7 @@ it('rejects duplicate static keys without running request callbacks', function (
 });
 
 it('rejects duplicate keys from request-dependent schemas', function (): void {
-    Panel::make('admin')->pages([
+    Panel::make('admin')->guestAccess()->pages([
         Page::make('dashboard')->content([
             Text::make('First')->key('same'),
             Section::make('Dynamic')->schema(static fn (): array => [Text::make('Second')->key('same')]),
@@ -616,7 +616,7 @@ it('snapshots schema configuration without changing component keys', function ()
     $schema->columns(3)->gap(false)->components([Text::make('Changed')]);
     $first->getSchema()->columns(4)->gap()->components([]);
 
-    Panel::make('admin')->pages([Page::make('layout')->content([$first, $second])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('layout')->content([$first, $second])])->register();
     $response = $this->get('/admin/layout', ['X-Inertia' => 'true'])->assertOk();
 
     foreach ([0 => 'first', 1 => 'second'] as $index => $key) {
@@ -627,7 +627,7 @@ it('snapshots schema configuration without changing component keys', function ()
 });
 
 it('replaces schema values and callbacks without running replaced callbacks', function (): void {
-    Panel::make('admin')->pages([Page::make('layout')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('layout')->content([
         Section::make('Fixed')->schema(static fn (): never => throw new RuntimeException('Replaced callback'))
             ->schema(Schema::make()->columns()->components([Text::make('Fixed')])),
         Section::make('Dynamic')->schema(Schema::make()->columns(4))
@@ -646,7 +646,7 @@ it('merges column and span breakpoints independently of gaps', function (): void
     $card = app(StatusCard::class)->columnSpanFull()->columnSpan($span)
         ->schema(Schema::make()->columns(['md' => 2])->dense()->columns(1));
 
-    Panel::make('admin')->pages([Page::make('layout')->content($schema->components([
+    Panel::make('admin')->guestAccess()->pages([Page::make('layout')->content($schema->components([
         $card,
         Form::make('settings')->columnSpan(2)->columnSpanFull(),
         Section::make('Reset')->columnSpanFull()->columnSpan(1)->schema(Schema::make()->gap(false)->gap()),
@@ -664,7 +664,7 @@ it('merges column and span breakpoints independently of gaps', function (): void
 it('overrides only the configured child layout settings regardless of `schema()` order', function (): void {
     $shared = Schema::make()->columns(3)->dense()->components([Text::make('Shared')]);
 
-    Panel::make('admin')->pages([Page::make('layout')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('layout')->content([
         Section::make('Contact')->columns()->columns(['md' => 2])->schema($shared),
         app(StatusCard::class)->schema(static fn (): Schema => $shared)->gap(false),
         Form::make('reset')->gap(false)->gap()->dense(false)->schema($shared)->columns(2)->columns(1),
@@ -762,7 +762,7 @@ it('resolves grid callbacks only on visible renders, in isolation and after fill
 
 it('updates the form grid once per full render and clears it when no settings remain', function (): void {
     $calls = [];
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('profile')->columns(static function (Get $get) use (&$calls): ?int {
             $calls[] = $get('mode');
 
@@ -793,7 +793,7 @@ it('updates the form grid once per full render and clears it when no settings re
 
 it('replaces the complete form grid placement from its own draft or refilled state only on full renders', function (): void {
     $calls = [];
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('profile')->columns(2)->columnOrder(0)
             ->columnSpan(static function (Get $get) use (&$calls): int {
                 $calls[] = $get('mode');
@@ -908,7 +908,7 @@ it('omits inherited headings but sends explicit `HeadingLevel::H2` and clamps on
 });
 
 it('isolates `grow()` callback writes from other presentation settings', function (): void {
-    Panel::make('admin')->pages([Page::make('profile')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('profile')->content([
         Form::make('edit')->schema([
             Section::make('Details')->statePath('details')->schema([
                 TextInput::make('name')->default('Ada'),
@@ -982,7 +982,7 @@ it('checks fixed slot keys without evaluating callbacks and injects the owning c
         ->afterHeader([Text::make('Summary')->key('summary')])
         ->footer(static fn (Section $component): array => [Text::make($component->getKey())]);
     Schema::validate([$section]);
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         $section,
         (clone $section)->key('shipping'),
     ])])->register();
@@ -1068,7 +1068,7 @@ it('isolates `Callout` footer alignment and action configuration callbacks from 
 
 it('renders action triggers and executes their own actions without a form', function (): void {
     $calls = 0;
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Action::make('refresh')->iconButton()->link()->button()->key('refresh')->modal(Modal::make()->slideOver(static fn (): never => throw new RuntimeException('Replaced callback ran'))->slideOver()->slideOver(false)->heading('Refresh data?'))
             ->url('/unused')->action(function () use (&$calls): string {
                 $calls++;
@@ -1102,7 +1102,7 @@ it('renders action triggers and executes their own actions without a form', func
 });
 
 it('resolves colors on the opening action and clears them with `color(null)`', function (): void {
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Action::make('rename')->color(Color::Indigo)->schema([TextInput::make('title')])->action(static fn (): null => null),
         Action::make('view')->link()->color(static fn (): string => 'navy'),
         Action::make('publish')->color(Expression::when(Expression::state('status')->is('draft'), then: Color::Success, otherwise: null)),
@@ -1118,7 +1118,7 @@ it('resolves colors on the opening action and clears them with `color(null)`', f
 });
 
 it('rejects invalid action color names', function (): void {
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Action::make('view')->color('bad name'),
     ])])->register();
     $this->withoutExceptionHandling();
@@ -1129,7 +1129,7 @@ it('rejects invalid action color names', function (): void {
 
 it('renders an action schema without an operation as modal content rather than inline children', function (): void {
     $unused = static fn (): never => throw new RuntimeException('Unused confirmation ran');
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Action::make('details')->columnSpanFull()->requiresConfirmation($unused)->modal(Modal::make()->lazy(false))
             ->schema(Schema::make()->columns(['md' => 2])->dense()->components([Text::make('Details')])),
         Action::make('help')->requiresConfirmation($unused)->modal(Modal::make()->heading('Help')),
@@ -1153,7 +1153,7 @@ it('renders an action schema without an operation as modal content rather than i
 });
 
 it('replaces confirmation and parent cancellation settings independently', function (): void {
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Action::make('archive')->modal(Modal::make()->heading('Archive?'))->requiresConfirmation()->action(static fn (): bool => true)
             ->cancelParentActions('edit')->cancelParentActions()->cancelParentActionsOnClose('edit'),
         Action::make('save')->requiresConfirmation()->requiresConfirmation(false)->submit()
@@ -1181,7 +1181,7 @@ it('replaces confirmation and parent cancellation settings independently', funct
 
 it('keeps confirmation conditions independent when replacing or sharing a modal', function (): void {
     $modal = Modal::make()->heading('Continue?');
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('settings')->schema([
             TextInput::make('status')->default('Draft'),
             Action::make('save')->submit()->modal($modal)
@@ -1218,7 +1218,7 @@ it('customizes the default confirmation and accepts a replacement from `modal()`
     $confirm = Action::make('save')->requiresConfirmation()->action(static fn (): bool => true)
         ->modal(static fn (Modal $modal): Modal => $modal->heading('Save?')->width('lg'));
 
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         $confirm,
         (clone $confirm)->key('replace')
             ->modal(static fn (Modal $modal): Modal => Modal::make()->heading('Replace?'))
@@ -1243,7 +1243,7 @@ it('customizes the default confirmation and accepts a replacement from `modal()`
 
 it('customizes default modal actions without changing their addresses', function (): void {
     $unused = static fn (): never => throw new RuntimeException('Unused customization ran');
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Action::make('archive')->submit()->modal(Modal::make()
             ->cancelAction(static function (Action $action): void {
                 $action->key('changed')->label('Keep');
@@ -1283,7 +1283,7 @@ it('uses confirmation content and custom footers in either call order', function
     } else {
         $action->action(static fn (): string => 'Archived')->modal($modal);
     }
-    Panel::make('admin')->pages([Page::make('dashboard')->content([$action])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([$action])])->register();
     $this->get('/admin/dashboard', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.schema.0.props.surface', 'modal')
         ->assertJsonPath('props.page.schema.0.props.action.method', 'action')
@@ -1314,7 +1314,7 @@ it('runs a named action only through its validated form in either call order', f
     if ($formFirst) {
         $action->action(static fn (): never => throw new RuntimeException('Replaced'))->action($handler);
     }
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('settings')->schema([TextInput::make('title'), TextInput::make('other')->required(), $action]),
         Action::make('help')->modal($modal),
     ])])->register();
@@ -1348,7 +1348,7 @@ it('runs a named action only through its validated form in either call order', f
 
 it('prepares a dynamic action schema and normal form fill in the opening owner context', function (): void {
     $subject = (object) ['prefix' => 'Project'];
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('settings')->subject($subject)->schema([
             TextInput::make('title'),
             Action::make('edit')->requiresConfirmation(static fn (): never => throw new RuntimeException('Unused confirmation ran'))
@@ -1413,7 +1413,7 @@ it('bubbles a disappearing action to the same instance in its own state containe
         ] : [])
         ->afterStateUpdated(static fn (Set $set) => $set('note', 'Finished'));
 
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('settings')->schema([
             TextInput::make('billing.status'), TextInput::make('billing.note'),
             TextInput::make('shipping.status'), TextInput::make('shipping.note'),
@@ -1429,7 +1429,7 @@ it('bubbles a disappearing action to the same instance in its own state containe
 });
 
 it('rejects an action submission when the owner rolls back a change beyond its item limit', function (bool $shared): void {
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('settings')->maxItemsForProcessing($shared ? 2 : 1)->schema([
             Repeater::make('members')->schema([TextInput::make('name')]),
             ...($shared ? [Repeater::make('members')->key('roles')->maxItemsForProcessing(1)->schema([TextInput::make('role')])] : []),
@@ -1475,7 +1475,7 @@ it('rejects internal isolated methods as action handlers', function (): void {
 });
 
 it('allows content-only surface writing actions to replace their own subject', function (): void {
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Action::make('open')->modal(Modal::make()->schema([
             Action::make('replace')->subject((object) ['title' => 'Initial'])
                 ->action(static function (Context $context): string {
@@ -1500,7 +1500,7 @@ it('validates an isolated surface draft before applying it to the parent draft',
     $submitted = 0;
     $applied = [];
     $events = [];
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('settings')->fillUsing(static fn (): array => ['title' => 'Original', 'unrelated' => 'Valid'])
             ->submitUsing(function () use (&$submitted): void {
                 $submitted++;
@@ -1578,7 +1578,7 @@ it('validates an isolated surface draft before applying it to the parent draft',
 });
 
 it('initializes explicit surface forms only from chosen owner values and mount arguments', function (): void {
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('settings')->fillUsing(static fn (): array => ['mode' => 'basic', 'title' => 'Ada', 'secret' => 'Private'])
             ->schema([
                 TextInput::make('mode'),
@@ -1636,7 +1636,7 @@ it('does not dispatch an action against an ancestor item replaced by its pending
             $set('name', 'Changed');
         }));
     }
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('settings')->schema([
             TextInput::make('mode')->afterStateUpdated(static fn (Set $set) => $set('members.same._record', 42)),
             Repeater::make('members')->recordIdentity()->schema([
@@ -1666,7 +1666,7 @@ it('does not dispatch an action against an ancestor item replaced by its pending
 
 it('accepts `false` as a successful surface result and rejects validation errors before the handoff', function (): void {
     $reject = false;
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Action::make('edit')
             ->modal(Modal::make()->schema([
                 Form::make('editor')->submitActionLabel(null)->schema([TextInput::make('title')->required()])
@@ -1707,7 +1707,7 @@ it('prepares surface content only on request and rejects malformed or unavailabl
                     return ['title' => $arguments['record'] ?? 'Default'];
                 }),
         ]));
-    Panel::make('admin')->pages([Page::make('dashboard')->content([$action])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([$action])])->register();
     $this->get('/admin/dashboard', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonMissingPath('props.page.schema.0.surfaces.modal.content');
     expect($prepared)->toBe(0);
@@ -1723,7 +1723,7 @@ it('prepares surface content only on request and rejects malformed or unavailabl
 });
 
 it('checks object shapes and byte limits inside nested surface requests', function (): void {
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Action::make('outer')->modal(Modal::make()->schema([
             Action::make('inner')->modal(Modal::make()->schema([Form::make('editor')])),
         ])),
@@ -1755,7 +1755,7 @@ it('applies nested surfaces only to their immediate parent drafts', function ():
 
             return $previous;
         }));
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('settings')->schema([
             TextInput::make('title')->afterStateUpdated(static function () use (&$parentHooks): void {
                 $parentHooks++;
@@ -1796,7 +1796,7 @@ it('keeps nested surface reads read-only without running pending parent or surfa
         ])->applyUsing(form: 'nested-editor', callback: static function () use (&$actions): void {
             $actions++;
         }));
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('settings')->schema([
             TextInput::make('parent')->afterStateUpdated($hook),
             Action::make('edit')->modal(Modal::make()->schema([
@@ -1833,7 +1833,7 @@ it('keeps nested surface reads read-only without running pending parent or surfa
 });
 
 it('mounts and applies a named surface on a generic custom component', function (): void {
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('settings')->schema([
             TextInput::make('title'),
             app(StatusCard::class)->key('card')->surface('details', Modal::make()->unsavedChangesAlert()
@@ -1888,7 +1888,7 @@ it('resolves a custom field’s default actions from current state unless explic
         }
     };
 
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('settings')->schema([
             TextInput::make('scale')->default('5'),
             $rating,
@@ -1910,7 +1910,7 @@ it('resolves a custom field’s default actions from current state unless explic
 });
 
 it('renders and applies surfaces owned directly by an initialized form', function (): void {
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('settings')->fillUsing(static fn (): array => ['title' => 'Initial'])
             ->schema([TextInput::make('title'), TextInput::make('internal')->hidden()->default('Private')])
             ->surface('help', Modal::make()->heading(static fn (Get $get): string => $get('title'))
@@ -1953,7 +1953,7 @@ it('renders and applies surfaces owned directly by an initialized form', functio
 it('isolates child writes and validation failures from pending owner hooks and draft state', function (): void {
     $parentHooks = 0;
     $childHooks = 0;
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('settings')->schema([
             TextInput::make('title')->afterStateUpdated(static function (Set $set) use (&$parentHooks): void {
                 $parentHooks++;
@@ -2008,7 +2008,7 @@ it('isolates child writes and validation failures from pending owner hooks and d
 
 it('retains the normalized browser draft when a surface stays open without refilling', function (): void {
     $fills = 0;
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Action::make('edit')->modal(Modal::make()->closeAfterSubmit(false)
             ->schema([
                 Form::make('editor')->submitActionLabel(null)
@@ -2075,7 +2075,7 @@ it('rejects unknown surfaces stale instance keys and invalid apply targets', fun
     ])->applyUsing(form: 'editor', callback: static function () use (&$calls): void {
         $calls++;
     });
-    Panel::make('admin')->pages([Page::make('dashboard')->content([Action::make('edit')->modal($modal)])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([Action::make('edit')->modal($modal)])])->register();
     $request = ['component' => 'edit', 'method' => 'applySurface', 'arguments' => [
         'surface' => 'modal', 'key' => 'modal', 'mount' => (object) [], 'request' => [
             'component' => 'editor', 'method' => 'submit', 'state' => ['title' => 'Draft'],
@@ -2107,7 +2107,7 @@ it('rejects unknown surfaces stale instance keys and invalid apply targets', fun
 
 it('protects hidden and disabled explicit surface forms from submission', function (bool $hidden): void {
     $calls = 0;
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Action::make('edit')->modal(Modal::make()->schema([
             Form::make('editor')->hidden($hidden)->disabled(! $hidden)->schema([TextInput::make('title')])
                 ->submitUsing(static function () use (&$calls): void {
@@ -2126,7 +2126,7 @@ it('protects hidden and disabled explicit surface forms from submission', functi
 })->with(['hidden' => true, 'disabled' => false]);
 
 it('serializes read-only surface content without an implicit form', function (): void {
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Action::make('help')->modal(Modal::make()->lazy(false)->heading('About drafts')->schema([
             Section::make('Drafts')->schema([Text::make('Apply edits to the draft before saving the page.')]),
         ])),
@@ -2140,7 +2140,7 @@ it('serializes read-only surface content without an implicit form', function ():
 
 it('serializes initialized surface forms and compiles scoped opening bindings without refilling', function (): void {
     $fills = 0;
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('settings')->schema([
             Section::make('Member')->statePath('member')->schema([
                 TextInput::make('name')->default('Owner'),
@@ -2169,7 +2169,7 @@ it('serializes initialized surface forms and compiles scoped opening bindings wi
 });
 
 it('renders only the lazy branches needed by modal opening bindings', function (): void {
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Action::make('edit')->modal(Modal::make()->lazy(false)
             ->fill(['details.editor' => ['name' => 'Owner']])
             ->schema([
@@ -2189,7 +2189,7 @@ it('renders only the lazy branches needed by modal opening bindings', function (
 
 it('rejects unavailable protected structural and identity opening targets', function (string $form, string $path): void {
     $this->withoutExceptionHandling();
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Action::make('edit')->modal(Modal::make()->lazy(false)
             ->fill([$form => [$path => 'replacement']])
             ->schema([
@@ -2218,7 +2218,7 @@ it('rejects unavailable protected structural and identity opening targets', func
 
 it('rejects fields outside explicit surface forms', function (bool $serialized): void {
     $this->withoutExceptionHandling();
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Action::make('edit')->modal(Modal::make()->lazy(! $serialized)->schema([
             TextInput::make('title'),
         ])),

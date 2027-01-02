@@ -24,7 +24,7 @@ func TestPageHeadersKeepActionsSeparateFromContentAndReplaceTheDefaultHeader(t *
 
 		return nil, nil
 	}
-	client := newClient(t, filament.NewPanel("admin").Pages(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(
 		filament.NewPage("reports").Header([]string{"Old"}).Header(filament.NewSchema()).
 			Heading("Old").Heading(filament.NewSchema(export("Heading"))).Subheading(filament.Center(filament.NewSchema(export("Subheading")))).
 			HeaderActions(export("Old")).HeaderActions(export("Reports"), tools).Content(filament.NewSchema(export("Content")).Dense(true)).
@@ -64,7 +64,7 @@ func TestPageBreadcrumbsResolveOnlyTheLastTrailForEachRequest(t *testing.T) {
 
 		return []filament.Breadcrumb{parent, {Label: ctx.Request().URL.Query().Get("year")}}, nil
 	}
-	client := newClient(t, filament.NewPanel("admin").Pages(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(
 		filament.NewPage("reports").Breadcrumb("Summary"),
 		filament.NewPage("year").Breadcrumbs([]filament.Breadcrumb{{Label: "Old"}}).Breadcrumbs(trail),
 		filament.NewPage("hidden").Breadcrumbs(trail).WithoutBreadcrumbs(),
@@ -91,7 +91,7 @@ func TestResourceBreadcrumbsOnlyLinkToAnAccessibleIndexAndDoNotInferRecordTitles
 		"index":   filament.NewCreateRecord("/").Content([]string{"Create"}).RegisterNavigation(false),
 		"summary": filament.NewResourcePage("/summary"),
 	})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects, archive, drafts))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects, archive, drafts))
 	client.Get("/admin/drafts/summary").AssertOK().AssertPropMissing("page.breadcrumbs.0.url")
 	const path = "/admin/projects/42/history"
 	client.Get(path).AssertOK().AssertPropCount("page.breadcrumbs", 2).AssertProp("page.breadcrumbs.0.label", "Work Items").
@@ -116,7 +116,7 @@ func TestPageHeaderAndFormFooterSubmitOnlyTheNamedForm(t *testing.T) {
 	save := actions.NewAction("save").SubmitForm("address")
 	checkout := filament.NewPage("checkout").HeaderActions(filament.End(filament.NewSchema(save))).
 		Content(filament.NewSchema(form("payment"), form("address").SubmitAction(false).Footer(filament.NewSchema(save))))
-	client := newClient(t, filament.NewPanel("admin").Pages(checkout))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(checkout))
 	page := filamenttest.Page(t, client, "/admin/checkout").AssertOK()
 	page.Form("payment").FillForm(map[string]any{"name": "Pending"}).
 		CallAction("headerActions.save", map[string]any{"name": "Oak"}).AssertSchemaComponentStateSet("name", "Pending").
@@ -130,7 +130,7 @@ func TestPageHeaderFormsSubmitDirectlyOnTheCurrentResourcePage(t *testing.T) {
 	resource := filament.NewResource[project]().Pages(map[string]*filament.Page{
 		"history": filament.NewResourcePage("/{record}/history").Header(filament.NewSchema(form)),
 	})
-	client := newClient(t, filament.NewPanel("admin").Resources(resource))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(resource))
 	const path = "/admin/projects/11/history?tab=work"
 	client.WithHeader("X-Filament-Form", "header.form").PostJSON(path, map[string]any{"year": "2026"}).AssertRedirect(path)
 	assertJSONEqual(t, submitted, map[string]any{"year": "2026"})
@@ -138,7 +138,7 @@ func TestPageHeaderFormsSubmitDirectlyOnTheCurrentResourcePage(t *testing.T) {
 
 func TestPageAreasRequireAKeyedComponentForLazyLoading(t *testing.T) {
 	page := filament.NewPage("reports").Footer(filament.NewSchema(schemas.NewText("Totals")).LazyLoaded(true))
-	err := startupError(filament.NewPanel("admin").Pages(page))
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(page))
 	if err == nil || !strings.Contains(err.Error(), "keyed component") {
 		t.Fatalf("got %v, want a keyed component error", err)
 	}
@@ -147,7 +147,7 @@ func TestPageAreasRequireAKeyedComponentForLazyLoading(t *testing.T) {
 func TestPageHeaderKeysAreValidatedWithTheContent(t *testing.T) {
 	page := filament.NewPage("reports").Header(filament.NewSchema(schemas.NewText("Title").Key("title"))).
 		Content(filament.NewSchema(schemas.NewText("Body").Key("header.title")))
-	err := startupError(filament.NewPanel("admin").Pages(page))
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(page))
 	if err == nil || !strings.Contains(err.Error(), `more than one component has the key "header.title"`) {
 		t.Fatalf("got %v, want duplicate header key error", err)
 	}

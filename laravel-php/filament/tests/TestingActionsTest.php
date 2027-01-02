@@ -23,7 +23,7 @@ use PHPUnit\Framework\AssertionFailedError;
 use function Filament\Testing\page;
 
 it('asserts fallback notifications in the language of the rendered page', function (): void {
-    Panel::make('admin')->pages([Page::make('projects')->headerActions([
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->headerActions([
         Action::make('archive')->action(static fn (Action $action) => $action->failure('')),
     ])])->register();
     app()->setLocale('ar');
@@ -35,7 +35,7 @@ it('asserts fallback notifications in the language of the rendered page', functi
 
 it('tests a dialog through the page as the current user, including validation and the reported outcome', function (array $case): void {
     $archived = [];
-    Panel::make('admin')->pages([Page::make('projects')->headerActions([
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->headerActions([
         Action::make('archive')->authorize(static fn (Request $request): bool => $request->user()->manager)
             ->arguments(['source' => 'default'])
             ->schema([TextInput::make('reason')->required()])
@@ -100,7 +100,7 @@ it('targets a section and its nested dialog without losing the parent draft', fu
         TextInput::make('name')->live()->afterStateUpdated(static fn (Set $set, string $state) => $set('copy', strtoupper($state))),
         TextInput::make('copy'),
     ])->action(static fn (Set $set, array $data, array $arguments) => $set('title', $arguments['prefix'] . $data['copy']));
-    Panel::make('admin')->pages([Page::make('projects')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([
         Action::make('edit')->url('/projects'),
         Form::make('project')->schema([
             TextInput::make('title')->required(),
@@ -125,7 +125,7 @@ it('targets a section and its nested dialog without losing the parent draft', fu
 });
 
 it('uses rendered button properties, sends real requests for refusals and ignores outcome-like return values', function (): void {
-    Panel::make('admin')->pages([Page::make('projects')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([
         ActionGroup::make('links')->actions([Action::make('project.open')->label('Open project')->icon('heroicon-eye')->color(Color::Primary)->url('/projects/7', true)]),
         Action::make('hidden')->hidden()->action(static fn (): never => throw new RuntimeException),
         Action::make('locked')->disabled()->action(static fn (): never => throw new RuntimeException),
@@ -147,7 +147,7 @@ it('uses rendered button properties, sends real requests for refusals and ignore
 });
 
 it('follows a replacement dialog and cancels only the named parent', function (): void {
-    Panel::make('admin')->pages([Page::make('projects')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([
         Action::make('edit')->schema([
             Action::make('invite')->requiresConfirmation()->action(static function (Action $action, array $arguments): void {
                 $action->replace('review', ['id' => $arguments['id']]);
@@ -177,7 +177,7 @@ it('submits only the form targeted by a header or dialog button', function (): v
             $submissions[] = [$key, $data['title'], $arguments['source']];
         });
 
-    Panel::make('admin')->pages([Page::make('projects')
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')
         ->headerActions([Action::make('publish')->submit('project')->arguments(['source' => 'header'])])
         ->content([
             $form('project')->failureNotificationTitle('Check the title'),
@@ -208,7 +208,7 @@ it('submits only the form targeted by a header or dialog button', function (): v
 });
 
 it('checks repeater errors by position in the form that owns the errors', function (): void {
-    Panel::make('admin')->pages([Page::make('projects')
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')
         ->headerActions([Action::make('publish')->submit('project')])
         ->content([
             Form::make('project')->schema([

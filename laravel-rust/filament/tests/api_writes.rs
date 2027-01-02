@@ -174,7 +174,7 @@ async fn runs_registered_actions_with_attribute_rules_and_record_access() {
             .delete(true)
             .record_only([Project::name]),
     );
-    let panel = Panel::new("staff").resources([resource]);
+    let panel = Panel::new("staff").guest_access(true).resources([resource]);
     let app = app(panel.clone());
     app.scope(async || {
         let inspection = panel.inspect().await?;
@@ -298,7 +298,7 @@ async fn runs_agent_tool_writes_through_the_same_registered_actions_without_api_
             .update_only((Project::name, "budget"))
             .record_only([Project::name]),
     );
-    let app = common::configure([Panel::new("staff").resources([resource])])
+    let app = common::configure([Panel::new("staff").guest_access(true).resources([resource])])
         .with_auth(|auth, _| {
             auth.session::<Users<User>>();
         })
@@ -377,7 +377,7 @@ async fn retryable_create_tools_require_a_request_id_and_replay_the_same_change(
             async { Ok(()) }
         });
     let resource = projects().actions([&create]).api(Api::new().create(true));
-    let app = common::without_test_transaction([Panel::new("staff").resources([resource])])
+    let app = common::without_test_transaction([Panel::new("staff").guest_access(true).resources([resource])])
         .with_env("DATABASE_URL", "sqlite::memory:")
         .with_auth(|auth, _| {
             auth.session::<Users<User>>();
@@ -455,7 +455,7 @@ async fn only_publishes_selected_routes_and_rejects_malformed_documents() {
                 .delete(true)
                 .delete(false),
         );
-    let panel = Panel::new("staff").resources([resource]);
+    let panel = Panel::new("staff").guest_access(true).resources([resource]);
     let app = app(panel.clone());
     app.scope(async || {
         let inspection = panel.inspect().await?;
@@ -527,7 +527,7 @@ async fn plain_columns_accept_partial_updates_and_delete_errors_are_general() {
         ])
         .actions([&EditAction::new(), &delete])
         .api(Api::new().update(true).update_only(["status"]).delete(true));
-    let app = app(Panel::new("staff").resources([resource]));
+    let app = app(Panel::new("staff").guest_access(true).resources([resource]));
     app.scope(async || {
         db::table("projects")
             .insert(values! {
@@ -570,7 +570,7 @@ async fn the_edit_actions_own_authorization_restricts_updates() {
         .attributes([ResourceAttribute::new(Project::status)])
         .actions([&EditAction::new().authorize(false)])
         .api(Api::new().update(true));
-    let app = app(Panel::new("staff").resources([resource]));
+    let app = app(Panel::new("staff").guest_access(true).resources([resource]));
     app.scope(async || {
         db::table("projects")
             .insert(values! {
@@ -598,7 +598,7 @@ async fn stale_identifiers_do_not_reveal_hidden_updates_or_denied_deletions() {
         .authorize_record_using(|_: &User, _: &Project| false)
         .authorize_delete_using(|user: &User, _: &Project| user.editor)
         .api(Api::new().update(true).delete(true));
-    let app = app(Panel::new("staff").resources([resource]));
+    let app = app(Panel::new("staff").guest_access(true).resources([resource]));
     app.scope(async || {
         db::table("projects")
             .insert(values! {
@@ -762,7 +762,7 @@ async fn retryable_creates_replay_results_instead_of_repeating_the_write() {
         .authorize_create_using(|_: &User| async { Ok(db::table("projects").count().await? == 0) })
         .actions([&create])
         .api(Api::new().create(true));
-    let panel = Panel::new("staff").resources([resource]);
+    let panel = Panel::new("staff").guest_access(true).resources([resource]);
     let app = receipt_app(panel.clone());
     app.scope(async || {
         db::migrate().await?;
@@ -827,7 +827,7 @@ async fn unique_constraints_confirm_failure_only_for_builtin_saves() {
         .slug("custom")
         .actions([&create.using(|_, builder| builder.into_future())])
         .api(Api::new().create(true));
-    let app = receipt_app(Panel::new("staff").resources([builtin, custom]));
+    let app = receipt_app(Panel::new("staff").guest_access(true).resources([builtin, custom]));
     app.scope(async || {
         db::migrate().await?;
         let connection = db::default_connection()?;
@@ -893,7 +893,7 @@ async fn only_a_database_refusal_confirms_a_failed_builtin_delete() {
         .authorize_result_using(|user: &User, _: ResultContext<'_, Project>| user.editor)
         .after(|_: &User, _: Project| async { Err(laravel::Error::msg("delivery interrupted")) });
     let resource = projects().actions([&delete]).api(Api::new().delete(true));
-    let app = receipt_app(Panel::new("staff").resources([resource]));
+    let app = receipt_app(Panel::new("staff").guest_access(true).resources([resource]));
     app.scope(async || {
         db::migrate().await?;
         let connection = db::default_connection()?;

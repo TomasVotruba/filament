@@ -52,7 +52,7 @@ function render(Table $table, array $arguments = []): array
 {
     static $panels = 0;
     $panel = 'admin' . ++$panels;
-    Panel::make($panel)->pages([Page::make('orders')->content([$table->key('orders')])])->register();
+    Panel::make($panel)->guestAccess()->pages([Page::make('orders')->content([$table->key('orders')])])->register();
 
     return test()->postJson("/{$panel}/orders", ['component' => 'orders', 'method' => 'getRecords', 'arguments' => (object) $arguments])->assertOk()->json('result');
 }
@@ -195,7 +195,7 @@ it('shows only group summaries in pages of groups', function (): void {
 });
 
 it('opens a linked record from a groups-only table', function (): void {
-    Panel::make('linked')->pages([Page::make('orders')->content([orders()->paginated([1])->groupsOnly()->recordActions([Action::make('inspect')->url('/inspect')])->list(RecordList::make()->groups(['status'])->defaultGroup('status')->summarize('amount', Sum::make()))->key('orders')])])->register();
+    Panel::make('linked')->guestAccess()->pages([Page::make('orders')->content([orders()->paginated([1])->groupsOnly()->recordActions([Action::make('inspect')->url('/inspect')])->list(RecordList::make()->groups(['status'])->defaultGroup('status')->summarize('amount', Sum::make()))->key('orders')])])->register();
 
     expect($this->postJson('/linked/orders', ['component' => 'orders', 'method' => 'getRecord', 'arguments' => ['key' => '5', 'linked' => true]])->assertOk()->json('result.record.key'))->toBe('5');
 });
@@ -284,7 +284,7 @@ it('summarizes every record a resource list matches for other callers', function
 });
 
 it('returns raw summaries the API requests alongside the page', function (): void {
-    Panel::make('staff')->openApi()->resources([resource()])->pages([Page::make('overview')])->register();
+    Panel::make('staff')->guestAccess()->openApi()->resources([resource()])->pages([Page::make('overview')])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
 
     $this->get('/api/staff/orders?groupBy=status&summaries[all]=amount_sum&summaries[page]=amount_sum,amount_count&summaries[groups]=amount_sum')

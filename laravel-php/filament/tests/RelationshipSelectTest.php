@@ -170,7 +170,7 @@ beforeEach(function (): void {
  */
 function registerPostForm(array $fields, ?ModelPersistence $persistence = null, array $resources = []): void
 {
-    Panel::make('admin')->resources($resources)->pages([Page::make('post')->content([
+    Panel::make('admin')->guestAccess()->resources($resources)->pages([Page::make('post')->content([
         Form::make('form')->subject(static fn (): Post | string => Post::first() ?? Post::class)
             ->persistence($persistence ?? ModelPersistence::make()->authorizeUsing(static fn (): bool => true))
             ->schema($fields),
@@ -433,7 +433,7 @@ it('passes the final action schema to both option write overrides', function ():
 it('does not insert on the default connection when the relationship inherits another one', function (): void {
     config(['database.connections.other' => ['driver' => 'sqlite', 'database' => ':memory:']]);
     DB::connection('other')->statement('create table users (id integer primary key, name text)');
-    Panel::make('admin')->pages([Page::make('post')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('post')->content([
         Form::make('form')->subject(static fn () => (new Post)->setConnection('other'))
             ->schema([$this->author->createOptionForm([TextInput::make('name')])]),
     ])])->register();
@@ -514,7 +514,7 @@ it('keeps selections scoped to their owned repeater item', function (): void {
 it('detects concurrent changes to pivot links even when the parent attributes are unchanged', function (): void {
     DB::table('posts')->insert(['author_id' => 1]);
     Post::sole()->tags()->attach(1);
-    Panel::make('admin')->pages([Page::make('post')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('post')->content([
         Form::make('form')->subject(static fn (): Post => Post::sole())
             ->persistence(ModelPersistence::make()->authorizeUsing(static fn (): bool => true))
             ->protectAgainstConflicts()->schema([$this->tags]),
@@ -597,7 +597,7 @@ it('replaces relationship settings and lets an explicit starting list override p
 });
 
 it('loads all selected labels in one query without exposing denied names', function (): void {
-    Panel::make('admin')->pages([Page::make('post')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('post')->content([
         Form::make('form')->subject(Post::class)->schema([$this->tags->preload(false)->default(['1', '2', '3', '4', '5'])]),
     ])])->register();
 

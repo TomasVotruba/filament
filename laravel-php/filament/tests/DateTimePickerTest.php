@@ -14,7 +14,7 @@ it('keeps the app calendar day for model timestamps and partial dates, even with
     config(['app.timezone' => 'Pacific/Honolulu']);
     $this->travelTo(Carbon::parse('2025-01-01 00:30:47', 'UTC'));
     $saved = [];
-    Panel::make('admin')->pages([Page::make('events')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('events')->content([
         Form::make('form')->submitUsing(static function (array $data) use (&$saved): void {
             $saved = $data;
         })->schema([
@@ -34,7 +34,7 @@ it('keeps the app calendar day for model timestamps and partial dates, even with
 
 it('keeps the stored instant through a refresh and uses the earlier occurrence for a new ambiguous time', function (): void {
     $saved = [];
-    Panel::make('admin')->pages([Page::make('events')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('events')->content([
         Form::make('form')->submitUsing(static function (array $data) use (&$saved): void {
             $saved[] = $data;
         })->schema([
@@ -66,7 +66,7 @@ it('keeps the stored instant through a refresh and uses the earlier occurrence f
 it('converts zoned limits to the field timezone and submits model timestamps at the configured precision', function (): void {
     $this->travelTo(Carbon::parse('2026-03-06 01:00:00', 'UTC'));
     $saved = [];
-    Panel::make('admin')->pages([Page::make('events')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('events')->content([
         Form::make('form')->submitUsing(static function (array $data) use (&$saved): void {
             $saved = $data;
         })->schema([
@@ -91,7 +91,7 @@ it('converts zoned limits to the field timezone and submits model timestamps at 
 });
 
 it('only resolves suggestions when the browser can enable the picker', function (): void {
-    Panel::make('admin')->pages([Page::make('events')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('events')->content([
         Form::make('form')->schema([
             TimePicker::make('alarm')->readOnly(Expression::all())->datalist(['08:00', '09:00']),
             Section::make('Locked')->disabled()->schema([
@@ -113,7 +113,7 @@ it('only resolves suggestions when the browser can enable the picker', function 
 
 it('rejects missing clock times, invalid dates and forged limits before submitting', function (): void {
     $saved = [];
-    Panel::make('admin')->pages([Page::make('events')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('events')->content([
         Form::make('form')->submitUsing(static function (array $data) use (&$saved): void {
             $saved[] = $data;
         })->schema([

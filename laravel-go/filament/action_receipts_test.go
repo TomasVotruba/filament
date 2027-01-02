@@ -214,7 +214,7 @@ func TestActionReceiptsSkipModalAndDirectHooksOnRetries(t *testing.T) {
 		return nil
 	})
 	modal.Subject(filament.NewSubject[project]().ResolveUsing(func(*filament.Context) (*project, error) { return &project{ID: 42}, nil }))
-	panel := filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{modal, direct}))
+	panel := filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{modal, direct}))
 	client := newClient(t, panel).ActingAs(&projectUser{ID: 7, Editor: true})
 	if err := model.Create(client.Context(), &project{ID: 42}); err != nil {
 		t.Fatal(err)
@@ -339,7 +339,7 @@ func TestActionReceiptsRemainReadableWithoutOptInAndKeepPanelAndDirectClaimsSepa
 	if err != nil {
 		t.Fatal(err)
 	}
-	panel := filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{button, previous.Key("previous")}))
+	panel := filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{button, previous.Key("previous")}))
 	user := &projectUser{ID: 7, Editor: true}
 	client := newClient(t, panel).ActingAs(user)
 	ctx := auth.WithUser(client.Context(), user)
@@ -422,7 +422,7 @@ func TestActionReceiptsOnlyReturnCorrectableErrorsBeforeTheClaim(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	panel := filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{button}))
+	panel := filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{button}))
 	client := newClient(t, panel).ActingAs(&projectUser{ID: 7})
 	for index, stage := range []string{"handler", "hook", "settlement"} {
 		failure = stage
@@ -476,7 +476,7 @@ func TestActionReceiptsOnlyReplayPageInterruptionsFromBeforeTheHandler(t *testin
 			if err != nil {
 				t.Fatal(err)
 			}
-			panel := filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{button}))
+			panel := filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{button}))
 			client := newClient(t, panel).ActingAs(&projectUser{ID: 7})
 			for _, test := range []struct {
 				stage, want string

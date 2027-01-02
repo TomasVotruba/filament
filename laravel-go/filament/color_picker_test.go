@@ -66,7 +66,7 @@ func TestColorPickerRejectsAFormatThePickerDoesNotWrite(t *testing.T) {
 	page := filament.NewPage("edit").Content([]filament.Component{forms.NewForm("form").Schema([]filament.Component{
 		forms.NewColorPicker("color").Format(forms.ColorFormat("oklch")),
 	})})
-	if err := startupError(filament.NewPanel("admin").Pages(page)); err == nil || !strings.Contains(err.Error(), want) {
+	if err := startupError(filament.NewPanel("admin").GuestAccess().Pages(page)); err == nil || !strings.Contains(err.Error(), want) {
 		t.Fatalf("got %v, want an error containing %s", err, want)
 	}
 

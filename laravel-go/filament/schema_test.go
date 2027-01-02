@@ -416,7 +416,7 @@ func TestSectionsNeedAKeyOrAFixedHeadingToPersistWhetherTheyAreCollapsed(t *test
 		schemas.NewSection(func(*filament.Context) (string, error) { return "Billing", nil }).Collapsible(true).PersistCollapsed(true),
 		schemas.NewSection("").PersistCollapsed(func(*filament.Context) (bool, error) { panic("persistence ran at startup") }),
 	} {
-		err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{persist})))
+		err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{persist})))
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("got %v, want error containing %q", err, want)
 		}
@@ -427,7 +427,7 @@ func TestSectionsNeedAKeyOrAFixedHeadingToPersistWhetherTheyAreCollapsed(t *test
 		schemas.NewSection(func(*filament.Context) (string, error) { return "Billing", nil }).Key("billing").PersistCollapsed(true),
 		schemas.NewSection("Billing").PersistCollapsed(true).PersistCollapsed(false),
 	} {
-		if err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{section}))); err != nil {
+		if err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{section}))); err != nil {
 			t.Errorf("got %v, want no startup error", err)
 		}
 	}

@@ -69,7 +69,7 @@ impl TimelineSource for Notices {
 }
 
 fn app(timeline: Timeline) -> Application {
-    common::app([Panel::new("admin").pages([Page::new("settings").content([timeline])])])
+    common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([timeline])])])
 }
 
 #[laravel::test]

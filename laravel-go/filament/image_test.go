@@ -84,7 +84,7 @@ func TestImageRejectsChildSchemas(t *testing.T) {
 		}
 	}()
 	image := schemas.NewImage("team.png", "Team").Schema([]filament.Component{schemas.NewText("Child")})
-	if err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{image}))); err != nil {
+	if err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{image}))); err != nil {
 		t.Fatalf("got startup error %v, want leaf schema rejection", err)
 	}
 }

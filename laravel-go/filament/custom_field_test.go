@@ -237,7 +237,7 @@ func TestACustomFieldRunsItsHookAndItsMethods(t *testing.T) {
 }
 
 func TestACustomFieldsProblemsStopTheApp(t *testing.T) {
-	err := startupError(filament.NewPanel("admin").Pages(
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(
 		filament.NewPage("settings").Content([]filament.Component{forms.NewForm("settings").Schema([]filament.Component{newRating("score").Stars(0)})}),
 	))
 
@@ -283,7 +283,7 @@ func TestACustomFieldStartsWithItsDefaultUnlessTheFormFillsIt(t *testing.T) {
 func TestACustomFieldWithItemsCannotHaveADefaultYet(t *testing.T) {
 	field := &tasks{}
 	field.FieldBase = filament.NewFieldBase(field, "tasks", "tasks")
-	err := startupError(filament.NewPanel("admin").Pages(
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(
 		filament.NewPage("settings").Content([]filament.Component{forms.NewForm("settings").Schema([]filament.Component{field.Default([]any{})})}),
 	))
 

@@ -61,7 +61,7 @@ struct Task {
     title: String,
 }
 
-fn staff() -> laravel::Result<Panel> {
+fn staff() -> laravel::Result<Panel<User>> {
     let projects = Resource::<_, User>::new(Project::query);
     let tasks = Resource::<_, User>::new(Task::query)
         .parent_resource(projects.as_parent().relationship(Project::tasks))
@@ -74,6 +74,7 @@ fn staff() -> laravel::Result<Panel> {
         .header_actions([tasks.action("create")?]);
 
     Ok(Panel::new("staff")
+        .can_access_panel::<User>(true)
         .resources([projects.pages([("view", view)])])
         .resources([tasks]))
 }

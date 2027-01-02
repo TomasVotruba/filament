@@ -10,7 +10,7 @@ use filament::actions::Action;
 use filament::forms::{Checkbox, FileUpload, Form, Repeater, TextInput};
 use filament::persistence::ModelPersistence;
 use filament::schemas::{Section, Text};
-use filament::{Context, Heroicon, Page, Panel, Subject};
+use filament::{Context, Heroicon, Page, Panel, Schema, Subject};
 use laravel::auth::{Auth, ResetPasswordEmail, TwoFactorCredentials, VerificationEmail};
 use laravel::foundation::ApplicationBuilder;
 use laravel::hash::{self, Password};
@@ -540,7 +540,7 @@ async fn direct_forms_reject_uploads_and_collections_at_boot() {
         Section::new("Files").schema([Repeater::new("documents").schema([TextInput::new("name")])]),
     ] {
         let form = Form::new("project").submit_directly(true).schema([section]);
-        let panel = Panel::new("staff").pages([Page::new("create").content([form])]);
+        let panel = Panel::new("staff").guest_access(true).pages([Page::new("create").content([form])]);
         let error = common::configure([panel])
             .create()
             .boot()
@@ -578,7 +578,7 @@ async fn direct_forms_reject_conflicting_handlers_and_resolve_only_the_submitted
 
     let app = configure()
         .with_providers(|providers| {
-            providers.add(Panel::new("public").pages([
+            providers.add(Panel::new("public").guest_access(true).pages([
                 Page::new("profile").content([
                     persistent(Form::new("profile")).submit_directly(true),
                     Form::new("preferences").submit_directly(true),
@@ -746,6 +746,54 @@ async fn optional_verification_still_sends_links_and_each_panel_checks_its_own_r
         .assert_redirect_to("/team");
     post(staff).await.assert_redirect_to("/staff/dashboard");
     get("/staff/dashboard").await.assert_ok();
+}
+
+#[laravel::test]
+async fn a_panel_with_pages_resources_or_embedded_schemas_needs_an_access_decision() {
+    let missing = user::configure([Panel::new("admin")])
+        .create()
+        .boot()
+        .await
+        .expect_err("booting fails")
+        .to_string();
+    assert!(
+        missing.ends_with("panel \"admin\": needs an access decision; call can_access_panel() to choose which signed-in users may enter, or guest_access(true) to open it to everyone"),
+        "{missing}"
+    );
+    let embeds = user::configure([Panel::new("embeds")
+        .pages([])
+        .embeddable_schemas([Schema::new([Text::new("Directory")]).name("directory")])])
+    .create()
+    .boot()
+    .await
+    .expect_err("booting fails")
+    .to_string();
+    assert!(embeds.contains("panel \"embeds\": needs an access decision"), "{embeds}");
+    let conflict = configure()
+        .with_providers(|providers| {
+            providers.add(
+                Panel::new("shop")
+                    .guest_access(true)
+                    .can_access_panel::<User>(true),
+            );
+        })
+        .create()
+        .boot()
+        .await
+        .expect_err("booting fails")
+        .to_string();
+    assert!(
+        conflict.ends_with("panel \"shop\": guest_access() can't be combined with login() or can_access_panel()"),
+        "{conflict}"
+    );
+
+    let app = user::configure([Panel::new("news").guest_access(true), Panel::new("empty").pages([])])
+        .with_providers(|providers| {
+            providers.add(Panel::new("admin").can_access_panel::<User>(true));
+        })
+        .create();
+    app.get("/news/dashboard").await.assert_ok();
+    app.get("/admin/dashboard").await.assert_unauthorized();
 }
 
 #[laravel::test]

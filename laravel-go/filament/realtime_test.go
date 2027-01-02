@@ -111,7 +111,7 @@ func TestRealtimeResourceListsShareCommittedSignalsAndRecheckAccess(t *testing.T
 	page := filament.NewPage("edit").Content(filament.NewSchema(
 		projects.GetTableForList("open").Key("open"), projects.GetTableForList("closed").Key("closed"),
 	))
-	client := newClient(t, realtime.New().Observe[project](), filament.NewPanel("admin").Resources(projects).Pages(page))
+	client := newClient(t, realtime.New().Observe[project](), filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(page))
 	ctx := client.Context()
 	oak := project{Name: "Oak", Status: "open"}
 	for _, record := range []*project{&oak, {Name: "Ash", Status: "open"}} {
@@ -307,7 +307,7 @@ func TestRealtimeRefreshesAnAPIResponseUntilItsSubjectKeyChanges(t *testing.T) {
 	}).Realtime(true)
 	page := filament.NewPage("edit").Content([]filament.Component{status})
 	client := laraveltest.New(t, laravel.Options{
-		Packages: []laravel.Package{realtime.New(), filament.NewPanel("admin").Middleware(inertia.Middleware{}).Pages(page)},
+		Packages: []laravel.Package{realtime.New(), filament.NewPanel("admin").GuestAccess().Middleware(inertia.Middleware{}).Pages(page)},
 		Views:    fstest.MapFS{"app.html": {Data: []byte(rootView)}},
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": ""}))
 	reader := client.ActingAs(&subjectUser{ID: "one"})
@@ -368,7 +368,7 @@ func TestRealtimeRequiresAResolvedSubjectOrANonblankSubjectKey(t *testing.T) {
 	page := filament.NewPage("edit").Content([]filament.Component{
 		schemas.NewText("Missing").Key("status").Subject(filament.NewSubject[persistedArticle]()).Realtime(true),
 	})
-	client := newClient(t, realtime.New(), filament.NewPanel("admin").Pages(page))
+	client := newClient(t, realtime.New(), filament.NewPanel("admin").GuestAccess().Pages(page))
 	client.ActingAs(&subjectUser{ID: "one"}).Get(editPage).AssertInternalServerError().AssertErrorWhere(func(err error) bool {
 		return strings.Contains(err.Error(), "an existing model or an explicit subject key")
 	})
@@ -392,7 +392,7 @@ func TestRecordChannelsMatchGeneratedUUIDsForReadsAndWrites(t *testing.T) {
 		schemas.NewText("Summary").Key("summary").Subject(subject).SubjectKey("documents").WithoutSubjectKey().Realtime(true),
 		schemas.NewText("All").Key("all").SubjectKey("documents").Subject(subject).Realtime(true),
 	})
-	client := newClient(t, realtime.New().Observe[document](), filament.NewPanel("admin").Pages(page))
+	client := newClient(t, realtime.New().Observe[document](), filament.NewPanel("admin").GuestAccess().Pages(page))
 	ctx := client.Context()
 	if _, err := db.Exec(ctx, "create temporary table documents (id varchar(36) primary key, title text)"); err != nil {
 		t.Fatal(err)
@@ -565,7 +565,7 @@ func TestFormJoinsAndRefreshesRecheckTheProtectedRecordAndScope(t *testing.T) {
 		return enabled, nil
 	}).Schema(filament.NewSchema(forms.NewTextInput("title")))
 	page := filament.NewPage("edit").Content(filament.NewSchema(editor))
-	client := newClient(t, realtime.New().Observe[persistedArticle](), filament.NewPanel("admin").Pages(page))
+	client := newClient(t, realtime.New().Observe[persistedArticle](), filament.NewPanel("admin").GuestAccess().Pages(page))
 	broadcasts := broadcasttest.New(client)
 	if err := model.Create(client.Context(), &article); err != nil {
 		t.Fatal(err)
@@ -628,7 +628,7 @@ func TestRecordJoinsAndRefreshesRecheckAccessAndTheOriginalScope(t *testing.T) {
 			return nil, nil
 		}),
 	})
-	client := newClient(t, updates, filament.NewPanel("admin").Pages(page))
+	client := newClient(t, updates, filament.NewPanel("admin").GuestAccess().Pages(page))
 	broadcasts := broadcasttest.New(client)
 	article, other := persistedArticle{Title: "Original"}, persistedArticle{Title: "Other"}
 	for _, record := range []*persistedArticle{&article, &other} {
@@ -700,7 +700,7 @@ func TestRealtimeWithoutAScopeRequiresAnAuthenticatedViewer(t *testing.T) {
 		}))
 	updates := realtime.New().Observe[persistedArticle]().ScopeUsing(func(*filament.Context) (string, error) { return "guest", nil }).WithoutScope()
 	client := newClient(t, updates,
-		filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{component})))
+		filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{component})))
 	client.Get(editPage).AssertForbidden()
 	reader := client.ActingAs(&subjectUser{ID: "one"})
 	scope := reader.Get(editPage).AssertOK().Prop[string]("page.schema.0.realtime.scope")
@@ -740,7 +740,7 @@ func TestRealtimeRequiresAKeyedReadOnlyPageComponent(t *testing.T) {
 		schemas.NewSection("Editor").Key("editor").Realtime(true).Schema([]filament.Component{forms.NewForm("draft")}),
 		schemas.NewSection("Actions").Key("actions").Realtime(true).Schema([]filament.Component{actions.NewAction("publish")}),
 	} {
-		err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{component})))
+		err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{component})))
 		if err == nil || !strings.Contains(err.Error(), "keyed, read-only page component") {
 			t.Errorf("expected invalid real-time update target %T, got %v", component, err)
 		}
@@ -757,7 +757,7 @@ func TestRealtimeNavigationBadgesRefreshEachViewersNavigationAfterACommittedList
 
 		return count * multipliers[auth.ID(ctx)], err
 	})
-	client := newClient(t, realtime.New().Observe[project](), filament.NewPanel("admin").Resources(projects).RealtimeNavigationBadges("projects").Pages(orders))
+	client := newClient(t, realtime.New().Observe[project](), filament.NewPanel("admin").GuestAccess().Resources(projects).RealtimeNavigationBadges("projects").Pages(orders))
 	ctx := client.Context()
 	owner := client.ActingAs(&subjectUser{ID: "one"})
 	response := owner.Get("/admin/orders").AssertOK().AssertProp("panel.navigation.0.items.0.label", "Orders").
@@ -803,7 +803,7 @@ func TestRealtimeNavigationBadgesRefreshEachViewersNavigationAfterACommittedList
 }
 
 func TestNavigationStaysStaticWithoutRealtimeNavigationBadges(t *testing.T) {
-	client := newClient(t, realtime.New().Observe[project](), filament.NewPanel("admin").Resources(filament.NewResource[project]()).
+	client := newClient(t, realtime.New().Observe[project](), filament.NewPanel("admin").GuestAccess().Resources(filament.NewResource[project]()).
 		Pages(filament.NewPage("orders").NavigationBadge(1))).ActingAs(&subjectUser{ID: "one"})
 	endpoint := client.Get("/admin/orders").AssertOK().AssertPropMissing("panel.realtimeNavigationBadges").Prop[string]("page.methodsUrl")
 	client.PostJSON(endpoint, call("filament:navigation", "getNavigation", nil, nil)).AssertNotFound()
@@ -819,7 +819,7 @@ func TestRealtimeListRefreshesAReadOnlyComponentForEachViewerAfterACommittedList
 
 		return strconv.Itoa(count * multipliers[auth.ID(ctx)]), err
 	}).Key("open").RealtimeList("projects")
-	client := newClient(t, realtime.New().Observe[project](), filament.NewPanel("admin").Resources(projects).
+	client := newClient(t, realtime.New().Observe[project](), filament.NewPanel("admin").GuestAccess().Resources(projects).
 		Pages(filament.NewPage("edit").Content([]filament.Component{open})))
 	ctx := client.Context()
 	owner := client.ActingAs(&subjectUser{ID: "one"})
@@ -883,7 +883,7 @@ func TestRealtimeListRequiresAReadOnlyComponentFollowingAModelBackedResource(t *
 			Records(func(*filament.Context, filament.DataSourceOptions) ([]filament.Record, error) { return nil, nil })).
 			Slug("countries").Attributes([]filament.ResourceAttribute{filament.NewAttribute("name")})
 		component := test.component(projects)
-		panel := filament.NewPanel("admin").Resources(projects, countries).
+		panel := filament.NewPanel("admin").GuestAccess().Resources(projects, countries).
 			Pages(filament.NewPage("edit").Content([]filament.Component{component}))
 		if err := startupError(panel); err == nil || !strings.Contains(err.Error(), test.problem) {
 			t.Errorf("expected %q for %T, got %v", test.problem, component, err)

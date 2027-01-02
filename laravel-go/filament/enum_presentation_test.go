@@ -88,7 +88,7 @@ func TestEnumPresentationUsesTheCurrentLocaleForFixedAndDynamicChoices(t *testin
 			forms.NewRadio("method").Options(filament.Switch(filament.State("status"), forms.SelectOptions("ready_for_pickup"), filament.Case("sent", options))),
 		}),
 	))
-	client := newClient(t, filament.NewPanel("admin").Pages(page).Middleware(web.MiddlewareFunc(func(request *web.Request, next web.Next) *web.Response {
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(page).Middleware(web.MiddlewareFunc(func(request *web.Request, next web.Next) *web.Response {
 		return next(request.WithContext(lang.WithLocale(request, request.Header.Get("X-Locale"))))
 	})))
 	for _, locale := range []string{"en", "fr", "en"} {

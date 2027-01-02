@@ -4,19 +4,21 @@ title: Quickstart
 
 ## Introduction
 
-This guide builds a settings page with a form that loads the site's name and support email, validates changes and saves them. It assumes you've [installed Filament](installation) and that your application already lets users sign in.
+This guide builds a settings page with a form that loads the site's name and support email, validates changes and saves them. It assumes you've [installed Filament](installation).
 
 ## Building the settings page
 
-Replace the panel in your `src/filament.rs` with one that has a settings page:
+Add a settings page to the panel in your `src/filament.rs`:
 
 ```rust
 use filament::Panel;
-use laravel::auth::Authenticate;
 
-pub fn panel() -> Panel {
+use crate::models::User;
+
+pub fn panel() -> Panel<User> {
     Panel::new("admin")
-        .middleware(Authenticate)
+        .login::<User>()
+        .can_access_panel(|user: &User| user.email.ends_with("@example.com"))
         .pages([crate::filament::pages::settings::page()])
 }
 ```
@@ -71,10 +73,10 @@ pub fn page() -> Page {
 
 Declare `mod settings;` in `src/lib.rs`, `pub mod pages;` in `src/filament.rs` and `pub mod settings;` in `src/filament/pages.rs`.
 
-The `Authenticate` middleware requires users to sign in. The panel's pages replace its default dashboard. The form's `fill_using()` loads the saved settings, and `submit_using()` saves the validated values. Each field's name matches a field in `Settings`, and an empty text input submits `null`, so `support_email` is an `Option`.
+The panel's pages replace its default dashboard. The form's `fill_using()` loads the saved settings, and `submit_using()` saves the validated values. Each field's name matches a field in `Settings`, and an empty text input submits `null`, so `support_email` is an `Option`.
 
 > [!WARNING]
-> Every signed-in user can change these settings. To limit them to administrators, [check the user's permissions](../security/authorizing-users).
+> Every user the panel admits can change these settings. To limit them further, [check the user's permissions](../security/authorizing-users).
 
 The cache keeps this example short, but it can lose entries. Use durable storage for settings you can't afford to lose.
 

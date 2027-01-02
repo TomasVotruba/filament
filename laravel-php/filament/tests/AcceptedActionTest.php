@@ -96,7 +96,7 @@ beforeEach(function (): void {
 });
 
 it('runs the native queued job only after the API responds', function (bool $revoke): void {
-    Panel::make('staff')->resources([$this->projects])->register();
+    Panel::make('staff')->guestAccess()->resources([$this->projects])->register();
     $response = $this->postJson('/api/staff/projects/42/actions/sync', ['meta' => ['input' => (object) []]], ['Content-Type' => 'application/vnd.api+json', 'Accept' => 'application/vnd.api+json'])
         ->assertStatus($this->cases['accepted']['status'])->assertJsonPath('meta.outcome', $this->cases['accepted']['outcome']);
     $url = '/api/staff/projects/actions/sync/results/' . $response->json('meta.requestId');
@@ -124,7 +124,7 @@ it('does not dispatch background work from a synchronous bulk record handler', f
 });
 
 it('keeps the receipt ID when middleware owns the transaction', function (): void {
-    Panel::make('staff')->pages([Page::make('projects')->content([$this->sync->subject(Project::findOrFail(42))])])->register();
+    Panel::make('staff')->guestAccess()->pages([Page::make('projects')->content([$this->sync->subject(Project::findOrFail(42))])])->register();
     DB::beginTransaction();
     $this->postJson('/staff/projects', ['component' => 'sync', 'method' => 'action'])
         ->assertOk()->assertJsonPath('outcome', 'unknown')->assertJsonStructure(['requestId']);
@@ -132,7 +132,7 @@ it('keeps the receipt ID when middleware owns the transaction', function (): voi
 });
 
 it('checks the page receipt without resubmitting', function (): void {
-    Panel::make('staff')->pages([Page::make('projects')->content([$this->sync->subject(Project::findOrFail(42))])])->register();
+    Panel::make('staff')->guestAccess()->pages([Page::make('projects')->content([$this->sync->subject(Project::findOrFail(42))])])->register();
     $response = $this->postJson('/staff/projects', ['component' => 'sync', 'method' => 'action'])->assertOk()->assertJsonPath('outcome', 'accepted');
     $id = $response->json('requestId');
     $read = fn () => $this->postJson('/staff/projects', ['component' => 'sync', 'method' => 'actionResult', 'arguments' => ['requestId' => $id]]);
@@ -149,7 +149,7 @@ it('checks the page receipt without resubmitting', function (): void {
 it('accepts work from a modal under the request ID the caller chose', function (): void {
     $this->projects->actions([$this->projects->getActions()[0]->retryable()]);
     $action = $this->projects->getAction('sync')->subject(Project::findOrFail(42))->schema([TextInput::make('reason')->required()]);
-    Panel::make('staff')->pages([Page::make('projects')->content([$action])])->register();
+    Panel::make('staff')->guestAccess()->pages([Page::make('projects')->content([$action])])->register();
     $submit = fn () => $this->postJson('/staff/projects', [
         'component' => 'sync', 'method' => 'applySurface',
         'arguments' => ['surface' => 'modal', 'key' => 'modal', 'mount' => ['requestId' => 'modal-1'], 'request' => [
@@ -171,7 +171,7 @@ it('marks accepted work unknown when the handler does not return its receipt', f
 });
 
 it('leaves the outcome unknown when the queue fails after commit', function (): void {
-    Panel::make('staff')->resources([$this->projects])->register();
+    Panel::make('staff')->guestAccess()->resources([$this->projects])->register();
     DB::statement('drop table jobs');
     $this->postJson('/api/staff/projects/42/actions/sync', ['meta' => ['input' => (object) []]], ['Content-Type' => 'application/vnd.api+json', 'Accept' => 'application/vnd.api+json'])
         ->assertStatus(500)->assertJsonPath('meta.outcome', 'unknown');

@@ -138,7 +138,7 @@ async fn server_only_settings_reject_expressions_at_startup_before_running_callb
         (entry.separator(expression), "separator"),
     ] {
         let page = Page::new("settings").content([entry]);
-        let error = common::app([Panel::new("admin").pages([page])])
+        let error = common::app([Panel::new("admin").guest_access(true).pages([page])])
             .boot()
             .await
             .expect_err("booting fails");

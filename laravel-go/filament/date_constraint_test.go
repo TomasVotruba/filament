@@ -41,7 +41,7 @@ func newDateConstraintOrders(t *testing.T, builder *filters.QueryBuilder) (*lara
 	orders := filament.NewResource[dateConstraintOrder]().Attributes([]filament.ResourceAttribute{
 		filament.NewAttribute("reference"), filament.NewAttribute("placed_on"), filament.NewAttribute("placed_at"),
 	}).List(filament.NewRecordList().Filters([]filament.ListFilter{builder}))
-	client := newClient(t, filament.NewPanel("admin").Resources(orders))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(orders))
 	client.TravelTo(time.Date(2026, 3, 31, 10, 30, 45, 0, time.UTC))
 	if err := db.Table("date_constraint_orders").Insert(client.Context(),
 		db.Values{"id": 1, "placed_on": "2026-02-27", "placed_at": time.Date(2026, 2, 28, 21, 59, 59, 0, time.UTC)},

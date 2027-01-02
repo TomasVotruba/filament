@@ -287,7 +287,7 @@ async fn the_popup_cache_is_private_to_each_recipient_and_expires_after_one_minu
 
 #[laravel::test]
 async fn joining_and_fetching_recheck_the_recipient_page_and_panel_condition() {
-    let app = common::configure([Panel::new("public")])
+    let app = common::configure([Panel::new("public").guest_access(true)])
         .with_config(|config, _| {
             config.broadcasting.default = "reverb".to_owned();
             config

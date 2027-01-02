@@ -145,7 +145,7 @@ beforeEach(function (): void {
     $this->action = ImportAction::make()->importer(ProductImporter::class)->chunkSize($this->cases['chunkSize'])->maxRows($this->cases['maxRows']);
     $this->url = '/staff/inventory';
     $this->register = function (bool $standalone = true, ?Panel $panel = null): void {
-        $panel ??= Panel::make('staff')->databaseNotifications();
+        $panel ??= Panel::make('staff')->guestAccess()->databaseNotifications();
         $action = $this->action;
 
         if (! $standalone) {
@@ -211,7 +211,7 @@ it('inherits resource permissions without registration and binds the import resu
         'inventory' => ResourcePage::route('/inventory')->content([$this->action]),
         'other' => ResourcePage::route('/other')->content([$this->action]),
     ]);
-    Panel::make('staff')->databaseNotifications()->resources([$products])->register();
+    Panel::make('staff')->guestAccess()->databaseNotifications()->resources([$products])->register();
     Route::getRoutes()->refreshNameLookups();
     $this->url = '/staff/products/inventory';
     $file = ($this->upload)("sku,stock\nA,9\n");
@@ -342,7 +342,7 @@ it('restores tenant ownership and refuses a revoked tenant before writing', func
     DB::statement('create table organizations (id integer primary key, name text)');
     DB::statement("insert into organizations values (1, 'North'), (2, 'South')");
     DB::table('products')->update(['organization_id' => 2]);
-    ($this->register)(panel: Panel::make('staff')->tenant(Organization::class)->scopeModelToTenant(Product::class)->databaseNotifications());
+    ($this->register)(panel: Panel::make('staff')->canAccessPanel(true)->tenant(Organization::class)->scopeModelToTenant(Product::class)->databaseNotifications());
     $this->url = $this->get('/staff/1/inventory', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
     $file = ($this->upload)("sku,stock\nA,9\nB,8\n");
     ($this->submit)(['file' => $file, 'columnMap.sku' => 'sku', 'columnMap.stock' => 'stock', 'warehouse' => 'North'])->assertOk()->assertJsonPath('result.outcome', 'accepted');
@@ -365,7 +365,7 @@ it('imports new rows into the shelf of a nested list page and refuses a row that
     $shelves = Resource::make(Shelf::class)->table(Table::make()->columns([TextColumn::make('id')]))->pages(['index' => ListRecords::route('/')]);
     $products = Resource::make(Product::class)->parentResource($shelves)->actions([ImportAction::make()->importer(ShelfProductImporter::class)]);
     $products->pages(['index' => ListRecords::route('/')->content([$products->getAction('import')])]);
-    Panel::make('staff')->databaseNotifications()->resources([$shelves, $products])->register();
+    Panel::make('staff')->guestAccess()->databaseNotifications()->resources([$shelves, $products])->register();
     Route::getRoutes()->refreshNameLookups();
     $this->url = $this->get('/staff/shelves/1/products', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
 

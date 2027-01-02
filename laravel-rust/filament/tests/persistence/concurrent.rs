@@ -43,7 +43,7 @@ fn application(form: Form) -> Application {
         Subject::of::<Article>()
             .resolve_using(|_| async { Article::query().first_or_fail().await }),
     );
-    common::configure([Panel::new("admin").pages([Page::new("settings").content([form])])])
+    common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
         .with_migrations(migrations())
         .create()
 }
@@ -81,7 +81,7 @@ async fn a_section_save_resolves_the_form_of_a_bound_modal_footer() {
             .parent_form("editor")
             .save_form_component_only("title")]);
     let page = Page::new("settings").content([Action::new("edit").modal(modal)]);
-    common::app([Panel::new("admin").pages([page])])
+    common::app([Panel::new("admin").guest_access(true).pages([page])])
         .boot()
         .await
         .expect("valid footer target");
@@ -1187,7 +1187,7 @@ async fn a_shared_repeater_checks_changed_json_only_when_the_attribute_submits()
             )
             .schema((TextInput::new("mode").live(true).submitted(false), editor));
         let app = common::without_test_transaction([
-            Panel::new("admin").pages([Page::new("settings").content([form])])
+            Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])
         ])
         .with_env("DATABASE_URL", "sqlite::memory:")
         .create();

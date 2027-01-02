@@ -63,7 +63,7 @@ func TestResourcePagesAuthorizeNavigationAndRequestsAndScopeTheirTables(t *testi
 		PluralModelLabel("catalogue").NavigationSort(2).
 		Table(tables.NewTable().Columns(tables.NewTextColumn("sponsor_id"))).
 		Pages(map[string]*filament.Page{"index": filament.NewListRecords("/")})
-	staff := filament.NewPanel("staff").Pages().Resources(catalogue, projects)
+	staff := filament.NewPanel("staff").GuestAccess().Pages().Resources(catalogue, projects)
 	app := filament.NewPanel("app").CanAccessPanel[tenantMember](true).Tenant[organization]().TenantSlugAttribute("slug").Pages().Resources(projects, catalogue)
 	client := newClient(t, staff, app)
 	tenants := seedTenants(t, client)
@@ -290,7 +290,7 @@ func TestResourceListTabsNarrowNamedListsAndCountBeforeTableFilters(t *testing.T
 	).DefaultActiveTab("1").WithoutDefaultActiveTab()
 	page.Content(filament.NewSchema(page.GetTable(projects).Paginated(25)))
 	projects.Pages(map[string]*filament.Page{"index": page})
-	client := newClient(t, filament.NewPanel("staff").Resources(projects))
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(projects))
 	if err := db.Table("tenant_projects").Insert(client.Context(), db.Values{"id": 11, "sponsor_id": 2}, db.Values{"id": 12, "sponsor_id": 2},
 		db.Values{"id": 13, "sponsor_id": 3}, db.Values{"id": 14, "sponsor_id": 2}); err != nil {
 		t.Fatal(err)
@@ -316,7 +316,7 @@ func TestResourceListTabsRejectTheWrongQueryModelAtStartup(t *testing.T) {
 	projects := filament.NewResource[tenantProject]().Slug("projects").
 		Table(tables.NewTable().Columns(tables.NewTextColumn("sponsor_id"))).
 		Pages(map[string]*filament.Page{"index": page})
-	err := startupError(filament.NewPanel("staff").Resources(projects))
+	err := startupError(filament.NewPanel("staff").GuestAccess().Resources(projects))
 	if err == nil || !strings.Contains(err.Error(), `tab "active" must use the resource model`) {
 		t.Fatalf("got %v, want a query model error for the inactive tab", err)
 	}
@@ -394,7 +394,7 @@ func TestResourceDefaultsPreserveSharedFormsAndExplicitOverrides(t *testing.T) {
 		"edit": filament.NewResourcePage("/{record}/edit").ErrorNotifications(true).DisabledErrorNotification(403).
 			RegisterErrorNotificationFor(404, "Entry missing", "").Content(content),
 	})
-	client := newClient(t, filament.NewPanel("staff").ErrorNotifications(false).DisabledErrorNotification(503).Resources(projects, catalogue))
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().ErrorNotifications(false).DisabledErrorNotification(503).Resources(projects, catalogue))
 	config.From(client.Context()).App.Debug = false
 	tenants := seedTenants(t, client)
 	if err := db.Table("tenant_projects").Insert(client.Context(), tenants.Projects...); err != nil {
@@ -441,7 +441,7 @@ func TestResourceDefaultsPreserveSharedFormsAndExplicitOverrides(t *testing.T) {
 
 func TestResourceURLsRequireARegisteredPagePanelAndTenant(t *testing.T) {
 	projects := filament.NewResource[tenantProject]().Slug("projects").Pages(map[string]*filament.Page{"history": filament.NewResourcePage("/{record}/history")})
-	staff := filament.NewPanel("staff").Tenant[organization]().TenantDomain("{tenant:slug}.example.com").WithoutTenant().Resources(projects)
+	staff := filament.NewPanel("staff").GuestAccess().Tenant[organization]().TenantDomain("{tenant:slug}.example.com").WithoutTenant().Resources(projects)
 	app := filament.NewPanel("app").CanAccessPanel[tenantMember](true).Tenant[organization]().TenantDomain("{tenant:slug}.example.com").Resources(projects)
 	client := newClient(t, staff, app)
 	got, err := projects.URL().Panel("staff").Page("history").Record(12).Absolute(false).Build(client.Context())
@@ -471,7 +471,7 @@ func TestResourcePagesCanOverrideAndRestoreTheResourceNavigationSort(t *testing.
 	archive := filament.NewResource[project]().Slug("archive").NavigationSort(10).Pages(map[string]*filament.Page{
 		"index": filament.NewListRecords("/").WithoutNavigationSort().NavigationSort(0).Content(filament.NewSchema()),
 	})
-	client := newClient(t, filament.NewPanel("staff").Pages(filament.NewPage("reports").NavigationSort(5)).Resources(projects, archive))
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Pages(filament.NewPage("reports").NavigationSort(5)).Resources(projects, archive))
 	client.Get("/staff/projects").AssertOK().AssertPropCount("page.schema", 0).
 		AssertProp("panel.navigation.0.items.0.url", "/staff/archive").
 		AssertProp("panel.navigation.0.items.1.url", "/staff/reports").
@@ -480,7 +480,7 @@ func TestResourcePagesCanOverrideAndRestoreTheResourceNavigationSort(t *testing.
 
 func TestResourcePagesRejectDuplicatePanelRoutes(t *testing.T) {
 	resource := filament.NewResource[tenantProject]().Slug("projects").Pages(map[string]*filament.Page{"index": filament.NewListRecords("/")})
-	err := startupError(filament.NewPanel("staff").Pages(filament.NewPage("projects")).Resources(resource))
+	err := startupError(filament.NewPanel("staff").GuestAccess().Pages(filament.NewPage("projects")).Resources(resource))
 	if err == nil || !strings.Contains(err.Error(), "same slug") {
 		t.Fatalf("got %v, want duplicate slug error", err)
 	}
@@ -492,7 +492,7 @@ func TestResourcePagesPreferStaticRoutesAndRejectAmbiguousRecordRoutes(t *testin
 			test.static:  filament.NewResourcePage("/create").Title("New project"),
 			test.dynamic: filament.NewResourcePage("/{record}").Title("Project"),
 		})
-		client := newClient(t, filament.NewPanel("staff").Resources(projects))
+		client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(projects))
 		client.Get("/staff/projects/create").AssertOK().AssertProp("page.title", "New project")
 		client.Get("/staff/projects/11").AssertOK().AssertProp("page.title", "Project")
 
@@ -500,7 +500,7 @@ func TestResourcePagesPreferStaticRoutesAndRejectAmbiguousRecordRoutes(t *testin
 			test.static:  filament.NewResourcePage("/archived/{record}"),
 			test.dynamic: filament.NewResourcePage("/{record}/history"),
 		})
-		err := startupError(filament.NewPanel("staff").Resources(ambiguous))
+		err := startupError(filament.NewPanel("staff").GuestAccess().Resources(ambiguous))
 		if err == nil || !strings.Contains(err.Error(), "conflicts") {
 			t.Fatalf("got %v, want conflicting route error", err)
 		}
@@ -553,7 +553,7 @@ func TestOneSchemaFunctionVariesTheCreateEditAndViewPagesAndDialogs(t *testing.T
 				pages["edit"] = filament.NewEditRecord("/{record}/edit")
 				pages["view"] = filament.NewViewRecord("/{record}")
 			}
-			client := newClient(t, filament.NewPanel("admin").Resources(projects.Table(table).Pages(pages))).ActingAs(&projectUser{ID: 7})
+			client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects.Table(table).Pages(pages))).ActingAs(&projectUser{ID: 7})
 			if err := model.Create(client.Context(), &example.Project); err != nil {
 				t.Fatal(err)
 			}

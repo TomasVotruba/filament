@@ -124,6 +124,7 @@ async fn forms_keep_their_own_validation_messages_and_state() {
     };
     let app =
         common::app([Panel::new("admin")
+            .guest_access(true)
             .pages([Page::new("settings").content([form("project"), form("team")])])]);
     page(&app, PAGE)
         .await

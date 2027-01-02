@@ -25,7 +25,7 @@ use serde_json::{Map, Value};
 use crate::common::{METHODS, PAGE, Submission, Submitted};
 
 fn app(schema: impl Into<Schema>) -> Application {
-    common::app([Panel::new("admin").pages([Page::new("home").content(schema)])])
+    common::app([Panel::new("admin").guest_access(true).pages([Page::new("home").content(schema)])])
 }
 
 #[laravel::test]
@@ -543,7 +543,7 @@ async fn custom_display_items_reject_duplicate_keys_and_interactive_children() {
         .key("action")
         .method("ping", |_: Context, _: IgnoredAny| async { Ok("pong") });
     let page = Page::new("home").content([directory.clone().schema([method])]);
-    let error = common::configure([Panel::new("admin").pages([page])])
+    let error = common::configure([Panel::new("admin").guest_access(true).pages([page])])
         .create()
         .boot()
         .await
@@ -616,7 +616,7 @@ impl From<Callout> for Component {
 #[laravel::test]
 async fn a_component_built_outside_the_crate_reports_its_problems_at_startup_or_on_the_request_that_resolves_it()
  {
-    let error = common::configure([Panel::new("admin").pages([Page::new("home").content((
+    let error = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("home").content((
         Callout::new().tone(""),
         Callout::new().key("keyed").tone(""),
         Callout::new().tone("info"),
@@ -1295,7 +1295,7 @@ async fn a_section_hides_or_disables_everything_inside_it() {
     let company = |context: Context| async move {
         Ok(context.get_string("type").as_deref() == Some("company"))
     };
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content((
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content((
         submitted
             .form()
             .fill_using(|_| async { Ok(json!({ "plan": "free" })) })
@@ -1370,7 +1370,7 @@ async fn a_section_hides_or_disables_everything_inside_it() {
 #[laravel::test]
 async fn a_form_inside_a_disabled_component_is_disabled() {
     let submitted = Submitted::default();
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
         Section::new("Locked").disabled(true).schema([submitted
             .form()
             .fill_using(|_| async { Ok(json!({ "plan": "free" })) })

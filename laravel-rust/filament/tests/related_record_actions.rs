@@ -192,7 +192,7 @@ async fn standalone_actions_authorize_the_resolved_parent_and_not_the_ambient_su
     }));
     let page = Page::new("direct").content([run
         .subject(Subject::of::<Team>().resolve_using(|_| async { Team::find_or_fail(12).await }))]);
-    let app = app(Panel::new("admin").pages([page]));
+    let app = app(Panel::new("admin").guest_access(true).pages([page]));
     app.scope(async || {
         seed().await?;
         app.post("/admin/direct")
@@ -232,7 +232,7 @@ async fn standalone_page_forms_create_and_edit_only_current_children() {
         .schema([TextInput::new(Member::name)])
         .get_standalone_form()
         .unwrap();
-    let panel = Panel::new("admin").pages([
+    let panel = Panel::new("admin").guest_access(true).pages([
         Page::new("new").content([create]),
         Page::new("change").content([edit]),
     ]);
@@ -311,6 +311,7 @@ async fn related_edits_enforce_child_attributes_and_authorize_with_the_owner() {
         Subject::of::<Member>().resolve_using(|_| async { Member::query().first_or_fail().await });
     let view = Page::route("/{record}").content([members.action("edit").unwrap().subject(child)]);
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([teams.pages([("view", view)])])
         .resources([members]));
     app.scope(async || {
@@ -353,6 +354,7 @@ async fn a_view_action_reads_a_nested_member_under_its_route_parent() {
         .actions([&ViewAction::new()]);
     let page = Page::route("/{record}").content([members.action("view").unwrap()]);
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([teams])
         .resources([members.pages([("details", page)])]));
     app.scope(async || {
@@ -380,7 +382,7 @@ async fn an_inline_action_cannot_replace_its_hosts_registered_parent() {
     let members = members()
         .parent_resource(teams.as_parent().relationship(Team::members))
         .pages([("custom", Page::route("/custom").content([create]))]);
-    let app = app(Panel::new("admin").resources([teams]).resources([members]));
+    let app = app(Panel::new("admin").guest_access(true).resources([teams]).resources([members]));
     app.scope(async || {
         seed().await?;
         app.post("/admin/teams/7/members/custom")
@@ -404,7 +406,7 @@ async fn a_self_related_action_requires_a_child_even_when_the_page_owner_is_a_me
         .key("selected")
         .record(|_| async { Member::find_or_fail(7).await });
     let page = EditRecord::route("/{record}/edit").content([edit, explicit]);
-    let app = app(Panel::new("admin").resources([members().pages([("edit", page)])]));
+    let app = app(Panel::new("admin").guest_access(true).resources([members().pages([("edit", page)])]));
     app.scope(async || {
         seed().await?;
         db::table("members")
@@ -452,6 +454,7 @@ async fn the_parent_page_targets_only_current_members_and_deletes_the_child_itse
             delete.for_subject(&members).unwrap().subject(child),
         ]);
         let app = app(Panel::new("admin")
+            .guest_access(true)
             .resources([teams.pages([("view", view)])])
             .resources([members]));
         app.scope(async || {
@@ -536,6 +539,7 @@ async fn an_edit_rechecks_permission_when_the_before_hook_changes_the_child() {
         Subject::of::<Member>().resolve_using(|_| async { Member::query().first_or_fail().await });
     let view = Page::route("/{record}").content([members.action("edit").unwrap().subject(child)]);
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([teams.pages([("view", view)])])
         .resources([members]));
     app.scope(async || {
@@ -657,6 +661,7 @@ async fn direct_calls_keep_the_registered_parent_and_roll_back_a_custom_move() {
         }
     }));
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([teams])
         .resources([members])
         .pages([Page::new("direct").content([run])]));
@@ -704,6 +709,7 @@ async fn a_failed_hook_rolls_back_the_child_and_its_link_and_a_custom_create_can
         .actions([&create]);
     let view = Page::route("/{record}").content([members.action("create").unwrap()]);
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([teams.pages([("view", view)])])
         .resources([members]));
     app.scope(async || {
@@ -758,6 +764,7 @@ async fn page_retries_follow_the_child_and_parent_and_inverse_sync_preserves_the
         };
         let view = Page::route("/{record}").content([members.get_create_form_content_component()]);
         let panel = Panel::new("admin")
+            .guest_access(true)
             .resources([teams.pages([("view", view)])])
             .resources([members.slug("staff")]);
         let app = common::without_test_transaction([panel])
@@ -827,6 +834,7 @@ async fn an_approved_deletion_cannot_be_replayed_through_another_parent_of_the_s
             .actions([&delete]),
     );
     let panel = Panel::new("admin")
+        .guest_access(true)
         .resources([teams])
         .resources([Arc::clone(&members)]);
     let app = common::without_test_transaction([panel])
@@ -1094,6 +1102,7 @@ async fn a_members_role_stays_separate_on_each_team_when_creating_and_editing() 
         run,
     ]);
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([teams.pages([("view", view)])])
         .resources([members]));
     app.scope(async || {
@@ -1179,6 +1188,7 @@ async fn a_checkbox_list_creates_and_edits_a_list_of_languages_on_each_link() {
         members.action("edit").unwrap().subject(child),
     ]);
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([teams.pages([("view", view)])])
         .resources([members]));
     app.scope(async || {
@@ -1268,6 +1278,7 @@ async fn a_role_changed_since_the_edit_opened_merges_and_conflicts_like_the_memb
         Subject::of::<Member>().resolve_using(|_| async { Member::query().first_or_fail().await });
     let view = Page::route("/{record}").content([members.action("edit").unwrap().subject(child)]);
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([teams.pages([("view", view)])])
         .resources([members]));
     app.scope(async || {
@@ -1384,6 +1395,7 @@ async fn an_invalid_role_saves_neither_the_member_nor_its_link() {
         }
     }));
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([teams])
         .resources([members])
         .pages([Page::new("direct").content([run])]));
@@ -1456,6 +1468,7 @@ async fn a_direct_role_stays_out_when_its_field_is_hidden_or_disabled() {
             }
         }));
         let app = app(Panel::new("admin")
+            .guest_access(true)
             .resources([teams])
             .resources([members])
             .pages([Page::new("direct").content([run])]));
@@ -1518,6 +1531,7 @@ async fn a_role_is_hidden_or_locked_for_a_caller_who_may_not_see_or_change_it() 
             }
         }));
         let app = app(Panel::new("admin")
+            .guest_access(true)
             .resources([teams.pages([("view", view)])])
             .resources([members])
             .pages([Page::new("direct").content([run])]));
@@ -1639,6 +1653,7 @@ async fn a_role_field_needs_a_related_action_that_allows_the_role_on_a_many_to_m
         }
     }));
     let app = app(Panel::new("admin")
+        .guest_access(true)
         .resources([Arc::clone(&teams)])
         .resources([members])
         .pages([Page::new("direct").content([run])]));

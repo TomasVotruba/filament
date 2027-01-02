@@ -505,7 +505,7 @@ func TestWizardCreateActionSharesDynamicStepsAndAuthorizationWithItsPage(t *test
 	if err != nil {
 		t.Fatal(err)
 	}
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(
 		filament.NewPage("projects").Content(filament.NewSchema(button)),
 		filament.NewPage("new").Content(filament.NewSchema(button.GetForm())),
 	)).ActingAs(&projectUser{ID: 7})
@@ -554,7 +554,7 @@ func TestWizardEditActionUsesItsConfiguredStepsForFillingAndSavingPagesAndDialog
 		t.Fatal(err)
 	}
 	button.Subject(filament.NewSubject[project]().ResolveUsing(func(*filament.Context) (*project, error) { return &project{ID: 1}, nil }))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(
 		filament.NewPage("projects").Content(filament.NewSchema(button)),
 		filament.NewPage("editor").Content(filament.NewSchema(button.GetForm())),
 	)).ActingAs(&projectUser{ID: 7})

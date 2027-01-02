@@ -69,7 +69,7 @@ fn filtered_sales() -> Page {
 }
 
 fn app(page: Page) -> laravel::Application {
-    common::configure([Panel::new("admin").pages([page])])
+    common::configure([Panel::new("admin").guest_access(true).pages([page])])
         .with_auth(|auth, _| {
             auth.session::<Users<Viewer>>();
         })

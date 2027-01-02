@@ -80,7 +80,7 @@ beforeEach(function (): void {
 
 function registerTable(Table $table): void
 {
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
 }
 
 function selectAll(array $except = [], array $filters = []): string
@@ -150,7 +150,7 @@ it('runs a registered delete with its hooks unless the bulk action writes on its
     }
 
     $projects->table(Table::make()->columns([TextColumn::make('status')])->toolbarActions([$bulk]));
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
     $token = test()->postJson('/admin/overview', ['component' => 'projects', 'method' => 'getRecords', 'arguments' => ['select' => ['1', '2', '3']]])
         ->assertOk()->json('result.recordSelection.token');
 
@@ -348,7 +348,7 @@ it('skips a record restored and deleted again since it was selected', function (
     $projects = Resource::make(Project::class)
         ->generationUsing(static fn (Project $record): string => (string) $record->deleted_at)
         ->table(Table::make()->columns([TextColumn::make('status')])->filters([TrashedFilter::make()])->toolbarActions([ForceDeleteBulkAction::make()]));
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
     $filters = ['trashed' => ['value' => '0']];
     $token = test()->postJson('/admin/overview', ['component' => 'projects', 'method' => 'getRecords', 'arguments' => ['selectAll' => true, 'filters' => $filters]])
         ->assertOk()->json('result.recordSelection.token');
@@ -367,7 +367,7 @@ it('reports writing the selection with one query in panel inspection', function 
     $projects = Resource::make(Project::class)->actions([DeleteAction::make()])->table(Table::make()->columns([TextColumn::make('status')])->toolbarActions([
         DeleteBulkAction::make()->fetchSelectedRecords(false, reason: 'Projects have no observers.'),
     ]));
-    $panel = Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])]);
+    $panel = Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])]);
     $panel->register();
 
     expect($panel->inspect()->toArray()['resources']['projects']['actions']['delete']['ui']['handler'])

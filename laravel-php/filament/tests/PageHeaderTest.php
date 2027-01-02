@@ -44,7 +44,7 @@ it('only resolves heading text when rendering the page', function (): void {
         }
     };
 
-    Panel::make('admin')->pages([$page
+    Panel::make('admin')->guestAccess()->pages([$page
         ->heading([Action::make('unused')->action(static fn (): string => 'Unused')])
         ->subheading(['Unused'])
         ->content([
@@ -74,7 +74,7 @@ it('resolves breadcrumb callbacks on the current request and restores page defau
     expect($page->breadcrumbs([])->getBreadcrumbs())->toBe([])
         ->and($page->breadcrumbs(null)->getBreadcrumbs())->toBe(['Reports']);
 
-    Panel::make('admin')->pages([$page->breadcrumbs(static fn (Page $page, Request $request): array => [
+    Panel::make('admin')->guestAccess()->pages([$page->breadcrumbs(static fn (Page $page, Request $request): array => [
         '/admin/reports' => new HtmlString('<strong>' . $page->getTitle() . '</strong>'),
         $request->query('year'),
     ])])->register();
@@ -96,7 +96,7 @@ it('resolves `getHeaderActions()` and keeps content keys independent', function 
     };
 
     $actions = Schema::end([Action::make('export')->action(static fn (): string => 'Header')]);
-    Panel::make('admin')->pages([$page
+    Panel::make('admin')->guestAccess()->pages([$page
         ->headerActions([Action::make('archive')])
         ->headerActions($actions)
         ->content([Action::make('export')->action(static fn (): string => 'Content')]),
@@ -128,7 +128,7 @@ it('isolates `configureHeader()` changes and replaces the default actions on bot
         }
     };
     $summary = Text::make('Quarterly reports');
-    Panel::make('admin')->pages([$page
+    Panel::make('admin')->guestAccess()->pages([$page
         ->heading('Reports')
         ->breadcrumbs(['Reports'])
         ->header([$summary, Action::make('export')->action(static fn (): string => 'Ready')])
@@ -155,7 +155,7 @@ it('isolates `configureHeader()` changes and replaces the default actions on bot
 
 it('submits a direct form from a replacement header', function (): void {
     $submitted = null;
-    Panel::make('admin')->pages([Page::make('reports')->header([
+    Panel::make('admin')->guestAccess()->pages([Page::make('reports')->header([
         Form::make('filter')->submitDirectly()->schema([TextInput::make('year')])
             ->submitUsing(static function (array $data) use (&$submitted): void {
                 $submitted = $data;
@@ -175,7 +175,7 @@ it('requires a keyed component for lazy loading inside a page area', function ()
 })->throws(LogicException::class, 'A lazy child schema requires a keyed owner');
 
 it('does not expose a panel header on simple pages', function (): void {
-    Panel::make('admin')->pages([SimplePage::make('join')->header([Action::make('send')->action(static fn (): string => 'Sent')])])->register();
+    Panel::make('admin')->guestAccess()->pages([SimplePage::make('join')->header([Action::make('send')->action(static fn (): string => 'Sent')])])->register();
 
     $this->get('/admin/join', ['X-Inertia' => 'true'])->assertOk()->assertJsonMissingPath('props.page.header');
     $this->postJson('/admin/join', ['component' => 'header.send', 'method' => 'action'])->assertNotFound();

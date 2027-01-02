@@ -22,6 +22,7 @@ use Filament\Navigation\NavigationItem;
 use Filament\Notifications\Notification;
 use Filament\Page;
 use Filament\Panel;
+use Filament\Resources\Resource;
 use Filament\Schema;
 use Filament\Schemas\Components\Center;
 use Filament\Schemas\Components\EmptyState;
@@ -35,6 +36,7 @@ use Illuminate\Auth\Access\Response;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Foundation\Auth\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -42,6 +44,7 @@ use Inertia\Middleware;
 
 it('carries popups from a controller across redirects without replaying them on reload', function (): void {
     Panel::make('admin')
+        ->guestAccess()
         ->notificationDuration(8500)
         ->notificationsAlignment(Alignment::Start)
         ->notificationsVerticalAlignment(VerticalAlignment::End)
@@ -65,7 +68,7 @@ it('carries popups from a controller across redirects without replaying them on 
 });
 
 it('has a method call from older assets reload the page without losing flashed data', function (): void {
-    Panel::make('admin')->register();
+    Panel::make('admin')->guestAccess()->register();
     Inertia::version('new');
 
     Route::middleware('web')->get('/publish', static function () {
@@ -84,7 +87,7 @@ it('has a method call from older assets reload the page without losing flashed d
 });
 
 it('registers the default dashboard and panel redirect', function (): void {
-    Panel::make('admin')->register();
+    Panel::make('admin')->guestAccess()->register();
 
     $this->get('/admin')->assertRedirect('/admin/dashboard')->assertHeader('Location', '/admin/dashboard');
     $this->get('/admin/dashboard', ['X-Inertia' => 'true'])
@@ -113,8 +116,29 @@ it('registers the default dashboard and panel redirect', function (): void {
     expect(route('filament.admin.pages.dashboard.methods', absolute: false))->toBe('/admin/dashboard');
 });
 
+it('needs an access decision before registering a panel with pages, resources or embedded schemas', function (): void {
+    expect(fn () => Panel::make('admin')->register())
+        ->toThrow(LogicException::class, 'Panel [admin] needs an access decision. Call `canAccessPanel()` to choose which signed-in users may enter, or `guestAccess()` to open it to everyone.');
+    expect(fn () => Panel::make('users')->pages([])->resources([Resource::make(User::class)])->register())
+        ->toThrow(LogicException::class, 'Panel [users] needs an access decision.');
+    expect(fn () => Panel::make('embeds')->pages([])->embeddableSchemas([Schema::make('directory')])->register())
+        ->toThrow(LogicException::class, 'Panel [embeds] needs an access decision.');
+    expect(fn () => Panel::make('shop')->guestAccess()->canAccessPanel(true)->register())
+        ->toThrow(LogicException::class, 'Panel [shop] can\'t use both `guestAccess()` and `canAccessPanel()`.');
+    expect(fn () => Panel::make('teams')->guestAccess()->tenant(User::class)->register())
+        ->toThrow(LogicException::class, 'Panel [teams] needs `canAccessPanel()` to use tenancy.');
+
+    Panel::make('admin')->canAccessPanel(true)->register();
+    Panel::make('news')->guestAccess()->register();
+    Panel::make('empty')->pages([])->register();
+
+    $this->get('/admin/dashboard', ['X-Inertia' => 'true'])->assertUnauthorized();
+    $this->get('/news/dashboard', ['X-Inertia' => 'true'])->assertOk();
+    $this->actingAs(new GenericUser(['id' => 1]))->get('/admin/dashboard', ['X-Inertia' => 'true'])->assertOk();
+});
+
 it('resolves links and counts for each user and checks page access again on every request', function (): void {
-    Panel::make('shop')->pages([
+    Panel::make('shop')->guestAccess()->pages([
         Page::make('staff')->authorizeAccess(static fn (GenericUser $user): Response => $user->staff ? Response::allow() : Response::denyAsNotFound())
             ->navigationGroup('Staff')->navigationBadge(static fn (GenericUser $user): int => $user->staff ? 1 : throw new LogicException)
             ->content([Form::make('details')->schema([TextInput::make('name')])]),
@@ -146,7 +170,7 @@ it('resolves links and counts for each user and checks page access again on ever
 it('marks only the current child and resolves custom activity afresh for each menu', function (): void {
     $orders = Page::make('orders')->navigationParentItem('Sales');
     $export = NavigationItem::make('Export')->url('/export')->activeWhen(static fn (GenericUser $user): bool => $user->exporting);
-    $panel = Panel::make('shop')->pages([$orders])->navigationItems([
+    $panel = Panel::make('shop')->guestAccess()->pages([$orders])->navigationItems([
         NavigationItem::make('Sales')->childItems(collect([$export])),
     ]);
 
@@ -166,8 +190,8 @@ it('marks only the current child and resolves custom activity afresh for each me
 it('never redirects home to a custom link or denied page', function (): void {
     $denied = Page::make('billing')->authorizeAccess(Response::deny());
     $help = NavigationItem::make('Help')->url('/admin');
-    Panel::make('admin')->pages([$denied, Page::make('reports')->registerNavigation(false)])->navigationItems([$help])->register();
-    Panel::make('staff')->pages([$denied])->navigationItems([$help])->register();
+    Panel::make('admin')->guestAccess()->pages([$denied, Page::make('reports')->registerNavigation(false)])->navigationItems([$help])->register();
+    Panel::make('staff')->guestAccess()->pages([$denied])->navigationItems([$help])->register();
     Panel::make('links')->pages([])->navigationItems([$help])->register();
 
     $this->get('/admin')->assertRedirect('/admin/reports');
@@ -176,7 +200,7 @@ it('never redirects home to a custom link or denied page', function (): void {
 });
 
 it('skips unlisted page policies when a public destination is available', function (): void {
-    Panel::make('news')->pages([
+    Panel::make('news')->guestAccess()->pages([
         Page::make('reports')->registerNavigation(false)->authorizeAccess(static fn (GenericUser $user): Response => Response::allow()),
         Page::make('latest')->navigationParentItem('0'),
     ])->navigationItems([
@@ -191,7 +215,7 @@ it('skips unlisted page policies when a public destination is available', functi
 });
 
 it('registers simple page classes and instances alongside ordinary pages', function (): void {
-    Panel::make('admin')->pages([
+    Panel::make('admin')->guestAccess()->pages([
         Onboarding::class,
         Page::make('dashboard'),
         SimplePage::make('welcome')->registerNavigation(),
@@ -222,7 +246,7 @@ it('rejects uploads and collections on forms that `submitDirectly()`', function 
 
 it('can `submitDirectly()` without syncing or flashing the input', function (): void {
     $submissions = [];
-    Panel::make('admin')->pages([
+    Panel::make('admin')->guestAccess()->pages([
         Page::make('join')->content([
             Form::make('invitation')->submitDirectly()
                 ->schema([TextInput::make('code')->required()->minLength(5)])
@@ -256,7 +280,7 @@ it('can `submitDirectly()` without syncing or flashing the input', function (): 
 it('applies only the last width setting to a centered schema', function (): void {
     $width = Expression::when(Expression::state('layout')->is('wide'), Width::Large, Width::Small);
 
-    Panel::make('admin')->pages([Page::make('projects')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([
         Form::make('project')->schema([
             TextInput::make('layout')->default('wide'),
             Center::make()->maxWidth(Width::Medium)->maxWidth(static fn (Get $get): Width => $get('layout') === 'wide' ? Width::Large : Width::Small),
@@ -276,7 +300,7 @@ it('applies only the last width setting to a centered schema', function (): void
 });
 
 it('only registers account pages through the panel authentication features', function (): void {
-    $panel = Panel::make('staff');
+    $panel = Panel::make('staff')->guestAccess();
 
     expect(static fn (): Panel => $panel->pages([Login::class]))->toThrow(LogicException::class, 'pages()');
 
@@ -288,7 +312,7 @@ it('only registers account pages through the panel authentication features', fun
 
     app()->bind(Page::class, static fn (): Login => $login);
 
-    expect(static fn () => Panel::make('admin')->register())->toThrow(LogicException::class, 'pages()');
+    expect(static fn () => Panel::make('admin')->guestAccess()->register())->toThrow(LogicException::class, 'pages()');
 });
 
 it('configures fresh login fields and subheadings for each panel and request', function (): void {
@@ -361,7 +385,7 @@ it('requires an access decision for built-in login and rejects conflicting page 
         ->toThrow(LogicException::class, 'login');
 
     foreach (['_files/download', '/_files/download'] as $slug) {
-        expect(static fn () => Panel::make('staff')->pages([Page::make($slug)])->register())
+        expect(static fn () => Panel::make('staff')->guestAccess()->pages([Page::make($slug)])->register())
             ->toThrow(LogicException::class, '_files/');
     }
 
@@ -488,7 +512,7 @@ it('limits repeated login submissions across panels and returns the error to the
 });
 
 it('keeps page query inputs in the advertised method URL for record resolution through cached routes', function (): void {
-    Panel::make('admin')->path('staff')->pages([Page::make('edit')->content([
+    Panel::make('admin')->guestAccess()->path('staff')->pages([Page::make('edit')->content([
         Form::make('form')
             ->subject(static fn (Request $request): RoutedRecord => new RoutedRecord($request->query('record')))
             ->schema([
@@ -520,7 +544,7 @@ it('keeps page query inputs in the advertised method URL for record resolution t
 });
 
 it('rejects Inertia method visits and non-JSON bodies without changing the GET route', function (): void {
-    Panel::make('admin')->register();
+    Panel::make('admin')->guestAccess()->register();
 
     $this->get('/admin/dashboard', ['X-Inertia' => 'true'])->assertOk()->assertHeader('X-Inertia', 'true');
     $this->postJson('/admin/dashboard', [], ['X-Inertia' => 'true'])->assertBadRequest()
@@ -530,7 +554,7 @@ it('rejects Inertia method visits and non-JSON bodies without changing the GET r
 });
 
 it('returns JSON authentication failures for method requests through native auth middleware', function (): void {
-    Panel::make('app')->middleware(['auth'])->register();
+    Panel::make('app')->canAccessPanel(true)->middleware(['auth'])->register();
 
     $this->postJson('/app/dashboard', ['component' => 'form', 'method' => 'submit'])
         ->assertUnauthorized()->assertJsonPath('message', 'Unauthenticated.');
@@ -538,12 +562,13 @@ it('returns JSON authentication failures for method requests through native auth
 
 it('keeps panel paths, branding and ordered page navigation independent', function (): void {
     Panel::make('admin')
+        ->guestAccess()
         ->path('staff/')
         ->brandName('Acme Admin')
         ->pages([Page::make('reports')->title('Reports'), Page::make('settings')->title('Settings')])
         ->register();
 
-    Panel::make('app')->path('/')->register();
+    Panel::make('app')->guestAccess()->path('/')->register();
     Panel::make('empty')->pages([])->register();
 
     $this->get('/staff')->assertRedirect('/staff/reports');
@@ -562,7 +587,7 @@ it('keeps panel paths, branding and ordered page navigation independent', functi
 it('sorts, groups and hides navigation items and sends page headings', function (): void {
     config(['app.name' => 'Acme']);
 
-    Panel::make('admin')->pages([
+    Panel::make('admin')->guestAccess()->pages([
         Page::make('site-settings')->navigationGroup('Settings')->navigationIcon('heroicon-o-cog')->activeNavigationIcon('heroicon-s-cog'),
         Page::make('billing')->navigationGroup('Settings')->navigationSort(-2),
         Page::make('reports')->navigationLabel('All reports')->navigationIcon(Heroicon::ChartBar)->navigationSort(2),
@@ -597,19 +622,20 @@ it('sorts, groups and hides navigation items and sends page headings', function 
     $this->get('/admin/audit', ['X-Inertia' => 'true'])->assertOk()->assertJsonPath('props.page.title', 'Audit');
     $this->get('/admin')->assertRedirect('/admin/help');
 
-    Panel::make('staff')->pages([Page::make('audit')->registerNavigation(false), Page::make('reports')])->register();
+    Panel::make('staff')->guestAccess()->pages([Page::make('audit')->registerNavigation(false), Page::make('reports')])->register();
     $this->get('/staff')->assertRedirect('/staff/reports');
-    Panel::make('hidden')->pages([Page::make('audit')->registerNavigation(false)])->register();
+    Panel::make('hidden')->guestAccess()->pages([Page::make('audit')->registerNavigation(false)])->register();
     $this->get('/hidden')->assertRedirect('/hidden/audit');
 
     // A numeric group label stays a label after the ungrouped pages are placed first.
-    Panel::make('archive')->pages([Page::make('report')->navigationGroup('2024'), Page::make('help')])->register();
+    Panel::make('archive')->guestAccess()->pages([Page::make('report')->navigationGroup('2024'), Page::make('help')])->register();
     $this->get('/archive/help', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.panel.navigation.1.label', '2024');
 });
 
 it('orders navigation groups and takes their labels and icons from `navigationGroups()` and enums', function (): void {
     Panel::make('admin')
+        ->guestAccess()
         ->navigationGroups(['team' => NavigationGroup::make('Your team')->icon(Heroicon::OutlinedUsers), 'Reports'])
         ->pages([
             Page::make('help')->navigationGroup('Support'),
@@ -627,7 +653,7 @@ it('orders navigation groups and takes their labels and icons from `navigationGr
         ]);
 
     // Enum groups take their label and icon from the case, and follow the order of the cases.
-    Panel::make('staff')->pages([
+    Panel::make('staff')->guestAccess()->pages([
         Page::make('preferences')->navigationGroup(PanelTestNavigationGroup::Settings),
         Page::make('posts')->navigationGroup(PanelTestNavigationGroup::Content),
     ])->register();
@@ -640,7 +666,7 @@ it('orders navigation groups and takes their labels and icons from `navigationGr
         ->assertJsonPath('props.panel.navigation.1.label', 'Site settings')
         ->assertJsonPath('props.panel.navigation.1.icon', 'heroicon-o-cog-6-tooth');
 
-    Panel::make('store')->pages([
+    Panel::make('store')->guestAccess()->pages([
         Page::make('preferences')->navigationGroup(PanelTestNavigationGroup::Settings),
         Page::make('billing')->navigationGroup(PanelTestStoreGroup::Settings),
         Page::make('team')->navigationGroup('Settings'),
@@ -651,7 +677,7 @@ it('orders navigation groups and takes their labels and icons from `navigationGr
     expect(array_unique($keys))->toHaveCount(3);
 
     // Registering the enum class lets a group set as a string match a case by its name.
-    Panel::make('editor')->navigationGroups(PanelTestNavigationGroup::class)->pages([
+    Panel::make('editor')->guestAccess()->navigationGroups(PanelTestNavigationGroup::class)->pages([
         Page::make('preferences')->navigationGroup('Settings'),
         Page::make('posts')->navigationGroup('Drafts'),
     ])->register();
@@ -660,14 +686,14 @@ it('orders navigation groups and takes their labels and icons from `navigationGr
         ->assertJsonPath('props.panel.navigation.0.label', 'Site settings')
         ->assertJsonPath('props.panel.navigation.1.label', 'Drafts');
 
-    expect(fn (): Panel => Panel::make('broken')->navigationGroups('MissingNavigationGroup'))
+    expect(fn (): Panel => Panel::make('broken')->guestAccess()->navigationGroups('MissingNavigationGroup'))
         ->toThrow(LogicException::class, 'Enum class [MissingNavigationGroup] does not exist for navigation groups.');
 });
 
 it('runs application middleware on panel pages and the redirect', function (): void {
     Route::aliasMiddleware('panel-access', PanelAccessMiddleware::class);
 
-    Panel::make('admin')->middleware(['panel-access'])->register();
+    Panel::make('admin')->guestAccess()->middleware(['panel-access'])->register();
 
     $this->get('/admin')->assertForbidden();
     $this->get('/admin/dashboard', ['X-Inertia' => 'true'])->assertForbidden();
@@ -676,7 +702,7 @@ it('runs application middleware on panel pages and the redirect', function (): v
 
 it('uses runtime configuration and middleware for methods after route caching', function (): void {
     Route::aliasMiddleware('panel-access', PanelAccessMiddleware::class);
-    Panel::make('admin')->middleware(['panel-access'])->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->middleware(['panel-access'])->pages([Page::make('settings')->content([
         Form::make('profile')->schema([TextInput::make('name')->required()]),
     ])])->register();
     $routes = Route::getRoutes();
@@ -703,9 +729,10 @@ it('replaces only the selected panel middleware group while retaining additions 
     Route::pushMiddlewareToGroup('web', 'auth');
     Route::middlewareGroup('empty', []);
 
-    Panel::make('admin')->register();
-    Panel::make('bare')->middlewareGroup('empty')->middleware([PanelMiddlewareTrace::class . ':bare'])->register();
+    Panel::make('admin')->guestAccess()->register();
+    Panel::make('bare')->guestAccess()->middlewareGroup('empty')->middleware([PanelMiddlewareTrace::class . ':bare'])->register();
     Panel::make('staff')
+        ->guestAccess()
         ->middleware([PanelMiddlewareTrace::class . ':first', PanelAccessMiddleware::class])
         ->middlewareGroup('unused')
         ->middlewareGroup('staff-web')
@@ -753,8 +780,8 @@ it('replaces only the selected panel middleware group while retaining additions 
 })->with(['uncached' => false, 'cached' => true]);
 
 it('accepts page classes and instances and uses their overridden getters', function (): void {
-    Panel::make('admin')->pages([Settings::class, Page::make('help')->title('Help')])->register();
-    Panel::make('app')->pages([
+    Panel::make('admin')->guestAccess()->pages([Settings::class, Page::make('help')->title('Help')])->register();
+    Panel::make('app')->guestAccess()->pages([
         Settings::make()->title('Ignored title')->content([Text::make('Ignored schema')]),
     ])->register();
 
@@ -775,16 +802,16 @@ it('accepts page classes and instances and uses their overridden getters', funct
 });
 
 it('rejects duplicate page slugs before registering routes', function (): void {
-    expect(fn () => Panel::make('admin')->pages([Settings::class, Page::make('settings')])->register())
+    expect(fn () => Panel::make('admin')->guestAccess()->pages([Settings::class, Page::make('settings')])->register())
         ->toThrow(LogicException::class, 'Panel [admin] has more than one page with the slug [settings].');
 
     $this->get('/admin/settings', ['X-Inertia' => 'true'])->assertNotFound();
 });
 
 it('rejects duplicate panel IDs without replacing the registered panel', function (): void {
-    Panel::make('admin')->brandName('Original')->register();
+    Panel::make('admin')->guestAccess()->brandName('Original')->register();
 
-    expect(fn () => Panel::make('admin')->path('other')->brandName('Replacement')->register())
+    expect(fn () => Panel::make('admin')->guestAccess()->path('other')->brandName('Replacement')->register())
         ->toThrow(LogicException::class, 'More than one panel has the ID [admin].');
 
     $this->get('/admin/dashboard', ['X-Inertia' => 'true'])->assertOk()
@@ -816,8 +843,8 @@ it('isolates fixed components when configuring a page for one panel', function (
         ]);
     $emptyState = EmptyState::make('No reports')->key('allReports')
         ->footer(static fn (EmptyState $component): ?string => $component->getKey());
-    Panel::make('app')->pages([Page::make('reports')->content([$section, $form, $emptyState])])->register();
-    Panel::make('staff')->pages([$page->content([$section, $form, $emptyState])])->register();
+    Panel::make('app')->guestAccess()->pages([Page::make('reports')->content([$section, $form, $emptyState])])->register();
+    Panel::make('staff')->guestAccess()->pages([$page->content([$section, $form, $emptyState])])->register();
 
     $this->get('/staff/reports', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonCount(2, 'props.page.schema.0.schema')
@@ -857,7 +884,7 @@ it('evaluates visibility and upload settings on the configured field', function 
 });
 
 it('serves panel pages and request callbacks through Laravel cached routes', function (): void {
-    Panel::make('admin')->pages([Reports::class])->register();
+    Panel::make('admin')->guestAccess()->pages([Reports::class])->register();
 
     $routes = Route::getRoutes();
 
@@ -1024,6 +1051,7 @@ it('sends the page its error notifications by HTTP status code outside debug mod
     };
 
     Panel::make('admin')
+        ->guestAccess()
         ->registerErrorNotification(
             title: 'An error occurred',
             body: static fn (): string => 'Please try again.',
@@ -1058,7 +1086,7 @@ it('sends the page its error notifications by HTTP status code outside debug mod
 });
 
 it('leaves out error notifications when the panel turns them off', function (): void {
-    Panel::make('admin')->errorNotifications(static fn (): bool => false)->register();
+    Panel::make('admin')->guestAccess()->errorNotifications(static fn (): bool => false)->register();
 
     $this->get('/admin/dashboard', ['X-Inertia' => 'true'])->assertJsonMissingPath('props.page.errorNotifications');
 });

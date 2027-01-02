@@ -95,7 +95,7 @@ it('rejects rules without numbers, with decimals for integers and with a range t
     $table = Table::make()->key('orders')->query(NumberConstraintOrder::query())
         ->columns([TextColumn::make('total'), TextColumn::make('items')])
         ->filters([QueryBuilder::make()->constraints([NumberConstraint::make('total'), NumberConstraint::make('items')->integer()])]);
-    Panel::make('admin')->pages([Page::make('orders')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('orders')->content([$table])])->register();
 
     $this->postJson('/admin/orders', ['component' => 'orders', 'method' => 'getRecords', 'arguments' => ['filters' => ($this->rule)($constraint, $operator, $settings)]])
         ->assertJsonValidationErrors("arguments.filters.queryBuilder.rules.0.settings.{$field}");
@@ -118,7 +118,7 @@ it('compares related values, aggregates and counts of readable related records a
             ]),
             NumberConstraint::make('lines_count')->label('Lines')->integer(),
         ])]);
-    Panel::make('admin')->pages([Page::make('orders')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('orders')->content([$table])])->register();
     $matching = fn (string $constraint, string $operator, array $settings): array => $this->postJson('/admin/orders', ['component' => 'orders', 'method' => 'getRecords', 'arguments' => ['filters' => ($this->rule)($constraint, $operator, $settings)]])
         ->assertOk()->json('result.records.*.key');
 
@@ -153,7 +153,7 @@ it('infers number constraints for numeric attributes and counts except the key, 
         ->attributes([Attribute::make('id'), Attribute::make('total'), Attribute::make('items'), Attribute::make('lines_count'), Attribute::make('lines.amount')->readable(false)]);
     $table = $orders->getTable()->columns([TextColumn::make('id'), TextColumn::make('total'), TextColumn::make('items'), TextColumn::make('lines_count')->counts('lines'), TextColumn::make('lines.amount')])
         ->filters([QueryBuilder::make()]);
-    Panel::make('admin')->resources([$orders])->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->resources([$orders])->pages([Page::make('overview')->content([$table])])->register();
     $read = fn (string $constraint, string $operator, array $settings = []) => $this->postJson('/admin/overview', ['component' => 'number-constraint-orders', 'method' => 'getRecords', 'arguments' => ['filters' => ($this->rule)($constraint, $operator, $settings)]]);
 
     expect($read('total', 'isMin', ['number' => 500])->assertOk()->json('result.records.*.key'))->toBe(['4', '5'])
@@ -174,7 +174,7 @@ it('describes number rules to `records()` and summarizes them in the request loc
 
             return [];
         });
-    Panel::make('admin')->pages([Page::make('orders')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('orders')->content([$table])])->register();
     $rules = [
         ['constraint' => 'total', 'operator' => 'isBetween', 'settings' => ['from' => 1000, 'to' => 2500.125]],
         ['constraint' => 'total', 'operator' => 'isMax.inverse', 'settings' => ['number' => 0.1]],

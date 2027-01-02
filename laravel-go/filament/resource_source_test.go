@@ -37,7 +37,7 @@ func TestSourceResourceRestrictsNamedListsBeforePagination(t *testing.T) {
 		AuthorizeRecordUsing(func(_ context.Context, row *filament.Record) error { return auth.Allow(row.Key != "hidden") }).
 		Lists(map[string]*filament.RecordList{"compact": filament.NewRecordList().Paginated(1).Only("name")}).
 		DataSource(filament.NewDataSource().Lists("compact")).API(filament.NewAPI().Lists("compact"))
-	client := newClient(t, filament.NewPanel("staff").Pages().Resources(countries).OpenAPI(true)).ActingAs(&apiCaller{ID: 2})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Pages().Resources(countries).OpenAPI(true)).ActingAs(&apiCaller{ID: 2})
 	client.Get("/api/staff/openapi.json").AssertOK()
 	client.PostJSON("/staff/_data/countries", map[string]any{"list": "compact", "perPage": 2}).AssertStatus(422)
 	client.PostJSON("/staff/_data/countries", map[string]any{"sort": "region"}).AssertStatus(422)
@@ -72,7 +72,7 @@ func TestSourceDefaultListLimitsEveryResourceListBeforeTheProviderRuns(t *testin
 	resource := filament.NewResourceFromSource(source).
 		Lists(map[string]*filament.RecordList{"compact": filament.NewRecordList()}).
 		DataSource(filament.NewDataSource().Lists("compact")).API(true)
-	client := newClient(t, filament.NewPanel("staff").Pages().Resources(resource)).ActingAs(&apiCaller{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Pages().Resources(resource)).ActingAs(&apiCaller{ID: 1})
 	const path = "/staff/_data/countries"
 	client.PostJSON(path, map[string]any{"perPage": 2}).AssertStatus(422)
 	client.PostJSON(path, map[string]any{"list": "compact", "attributes": []string{"population"}}).AssertStatus(422)
@@ -95,7 +95,7 @@ func TestSourceResourceAttributeSelectionRetainsTheCasesAndRejectsUnknownNames(t
 	resource := filament.NewResourceFromSource(source).Attributes([]filament.ResourceAttribute{
 		filament.NewAttribute("name"), filament.NewAttribute("population"),
 	}).DataSource(true).API(true)
-	client := newClient(t, filament.NewPanel("staff").Pages().Resources(resource)).ActingAs(&apiCaller{ID: 2})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Pages().Resources(resource)).ActingAs(&apiCaller{ID: 2})
 	invalid := filament.NewResourceFromSource(source).Attributes([]filament.ResourceAttribute{filament.NewAttribute("private")})
 	if _, err := invalid.Paginate(client.Context()); err == nil || loads != 0 {
 		t.Fatalf("unknown attribute: got %d reads, %v", loads, err)
@@ -116,7 +116,7 @@ func TestSourceResourceAttributesCanRestrictButNotAddSortingAndSearch(t *testing
 		filament.NewAttribute("status").Searchable(false),
 		filament.NewAttribute("country").Sortable(true).Searchable(true),
 	}).DataSource(true)
-	client := newClient(t, filament.NewPanel("staff").Pages().Resources(resource)).ActingAs(&apiCaller{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Pages().Resources(resource)).ActingAs(&apiCaller{ID: 1})
 	for _, input := range []map[string]any{{"sort": "total"}, {"sort": "country"}, {"search": "Japan"}} {
 		client.PostJSON("/staff/_data/orders", input).AssertStatus(422)
 	}
@@ -133,7 +133,7 @@ func TestSourceSortsRestrictedForOneCallerDoNotDisableListingOrDiscovery(t *test
 	resource := filament.NewResourceFromSource(source).Attributes([]filament.ResourceAttribute{
 		filament.NewAttribute("name").Sortable(func(ctx context.Context) (bool, error) { return !isAuditor(ctx), nil }),
 	}).API(true).DataSource(true)
-	client := newClient(t, filament.NewPanel("staff").Pages().Resources(resource).OpenAPI(true)).ActingAs(&apiCaller{ID: 2})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Pages().Resources(resource).OpenAPI(true)).ActingAs(&apiCaller{ID: 2})
 	client.Get("/api/staff/openapi.json").AssertOK().AssertDontSee("-name")
 	client.Get("/api/staff/countries").AssertOK().AssertJSONPath("data.0.attributes.name", "Japan")
 	client.Get("/api/staff/countries?sort=name").AssertStatus(400)
@@ -170,7 +170,7 @@ func TestSourceListChoicesAreLimitedToTheCasesSelectedByTheResource(t *testing.T
 			return []filament.Record{{Key: 1, Attributes: map[string]any{"number": "A1", "notes": "private"}}}, nil
 		})
 	resource := filament.NewResourceFromSource(source).Attributes([]filament.ResourceAttribute{filament.NewAttribute("number")}).API(true).DataSource(true)
-	client := newClient(t, filament.NewPanel("staff").Pages().Resources(resource).OpenAPI(true)).ActingAs(&apiCaller{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Pages().Resources(resource).OpenAPI(true)).ActingAs(&apiCaller{ID: 1})
 	client.Get("/api/staff/openapi.json").AssertOK().AssertDontSee("notes")
 	client.Get("/api/staff/invoices").AssertOK().AssertJSONPath("data.0.attributes", map[string]any{"number": "A1"})
 	client.PostJSON("/staff/_data/invoices", map[string]any{"sort": "number", "search": "A1"}).AssertOK().AssertDontSee("private")
@@ -196,7 +196,7 @@ func TestSourceNamedSortCannotRestoreAnOmittedCase(t *testing.T) {
 			return nil, nil
 		})
 	resource := filament.NewResourceFromSource(source).Attributes([]filament.ResourceAttribute{filament.NewAttribute("number")}).API(true)
-	client := newClient(t, filament.NewPanel("staff").Pages().Resources(resource).OpenAPI(true)).ActingAs(&apiCaller{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Pages().Resources(resource).OpenAPI(true)).ActingAs(&apiCaller{ID: 1})
 	client.Get("/api/staff/openapi.json").AssertOK().AssertSee("priority").AssertDontSee("notes")
 	client.Get("/api/staff/invoices?sort=notes").AssertStatus(400)
 	client.Get("/api/staff/invoices?sort=priority").AssertOK()
@@ -215,7 +215,7 @@ func TestSourceInspectionRespectsProviderListLimitsWithoutRunningCallbacks(t *te
 		return filament.NewResourceFromSource(source).Lists(map[string]*filament.RecordList{"compact": filament.NewRecordList()}).
 			DataSource(filament.NewDataSource().Lists("compact")).API(filament.NewAPI().Lists("compact"))
 	}
-	panel := filament.NewPanel("staff").Pages().Resources(
+	panel := filament.NewPanel("staff").GuestAccess().Pages().Resources(
 		resource(provider("fixed").DefaultList(filament.NewRecordList().Only("name"))),
 		resource(provider("dynamic").DefaultList(func(context.Context, *filament.RecordList) (*filament.RecordList, error) {
 			panic("ran provider modifier")
@@ -252,7 +252,7 @@ func TestSourceResourceWithManualAttributesCannotReenableDisabledLists(t *testin
 	resource := filament.NewResourceFromSource(source).Attributes([]filament.ResourceAttribute{filament.NewAttribute("name")}).
 		List(filament.NewRecordList()).Lists(map[string]*filament.RecordList{"compact": filament.NewRecordList()}).
 		DataSource(filament.NewDataSource().Lists("compact")).API(filament.NewAPI().Lists("compact"))
-	panel := filament.NewPanel("staff").Pages().Resources(resource).OpenAPI(true)
+	panel := filament.NewPanel("staff").GuestAccess().Pages().Resources(resource).OpenAPI(true)
 	client := newClient(t, panel).ActingAs(&apiCaller{ID: 1})
 	for _, name := range []string{"", "compact"} {
 		if _, err := resource.Paginate(client.Context(), filament.ListOptions{List: name}); err == nil {
@@ -442,7 +442,7 @@ func TestSourceTableEditInheritsTheProviderFormAndCurrentPolicyWithoutRegistrati
 		Form(filament.NewSchema(forms.NewTextInput("title").Attribute("name"))).
 		Pages(map[string]*filament.Page{"edit": filament.NewResourcePage("/{record}/edit")}).
 		Table(tables.NewTable().Columns(tables.NewTextColumn("name")).RecordActions(actions.NewEditAction()))
-	client := newClient(t, filament.NewPanel("admin").Resources(countries).Pages(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(countries).Pages(
 		filament.NewPage("edit").Content(filament.NewSchema(countries.GetTable())),
 	)).ActingAs(&projectUser{ID: 7})
 	const key = "countries.recordActions-303037.edit"
@@ -505,7 +505,7 @@ func TestSourceResourceAPIReusesActionsAndChecksCurrentIdentifiers(t *testing.T)
 			return auth.Allow(auth.User[projectUser](ctx).Editor)
 		}).
 		Actions(edit).API(filament.NewAPI().Update(true).RecordOnly("name"))
-	client := newClient(t, filament.NewPanel("staff").Pages().Resources(resource)).ActingAs(&projectUser{ID: 1, Editor: true})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Pages().Resources(resource)).ActingAs(&projectUser{ID: 1, Editor: true})
 	const path = "/api/staff/countries/007"
 	rowRead, err := resource.Find(client.Context(), "007")
 	if err != nil || rowRead == nil || rowRead.ReadIdentifier == "" {
@@ -551,7 +551,7 @@ func TestSourceWritesDistinguishRefusalsFromFailedAfterHooks(t *testing.T) {
 		return nil
 	}).After(func(*filament.Context) error { return filament.ErrActionFailed })
 	resource := filament.NewResourceFromSource(source).Actions(action).API(filament.NewAPI().Create(true))
-	client := newClient(t, filament.NewPanel("staff").Pages().Resources(resource)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Pages().Resources(resource)).ActingAs(&projectUser{ID: 1})
 	const path = "/api/staff/countries"
 	client.Do(writeRequest("POST", path, `{"data":{"type":"countries","attributes":{"name":"Refused"}}}`)).
 		AssertStatus(422).AssertJSONPath("meta.outcome", "rejected")
@@ -639,7 +639,7 @@ func TestSourceAgentToolsOfferOnlyTheReadsAndWritesTheSourceSupports(t *testing.
 			return filament.Record{Key: current.Key, Attributes: attributes}, nil
 		})
 	resource := filament.NewResourceFromSource(source).Actions(actions.NewEditAction()).API(true)
-	client := newClient(t, filament.NewPanel("staff").Pages().Resources(resource)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Pages().Resources(resource)).ActingAs(&projectUser{ID: 1})
 	ctx := auth.WithUser(client.Context(), &projectUser{ID: 1})
 	tools, err := agents.NewResourceTools().Resource("invoices", "read", "list", "update").Tools(ctx, "staff")
 	if err != nil {

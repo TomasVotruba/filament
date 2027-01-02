@@ -88,7 +88,7 @@ beforeEach(function (): void {
 function register(array $columns, string $model = Ticket::class): void
 {
     $table = Table::make()->key('tickets')->query($model::query())->columns([TextColumn::make('subject'), ...$columns]);
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
 }
 
 it('saves a permitted option and rejects other values', function (): void {

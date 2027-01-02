@@ -29,6 +29,7 @@ use Filament\Panel;
 Panel::make('staff')
     ->pages([])
     ->apiMiddleware(['auth:api'])
+    ->canAccessPanel(true)
     ->resources([ProjectResource::make()->api()])
     ->register();
 ```
@@ -478,6 +479,7 @@ use Filament\Panel;
 Panel::make('staff')
     ->pages([])
     ->apiMiddleware(['auth:api'])
+    ->canAccessPanel(true)
     ->resources([ProjectResource::make()->api()])
     ->openApi()
     ->register();

@@ -46,7 +46,7 @@ func TestLocalizationResolvesSharedSchemasAndBrowserMessagesForEachHTTPRequest(t
 		schemas.NewWizard([]*schemas.Step{schemas.NewStep("الطلب"), schemas.NewStep("التوصيل")}).Label("الشراء"),
 	))).Name("settings")
 	client := laraveltest.New(t, laravel.Options{
-		Packages:   []laravel.Package{filament.NewPanel("admin").Middleware(locale).Pages(filament.NewPage("dashboard").Content(schema)).EmbeddableSchemas(schema)},
+		Packages:   []laravel.Package{filament.NewPanel("admin").GuestAccess().Middleware(locale).Pages(filament.NewPage("dashboard").Content(schema)).EmbeddableSchemas(schema)},
 		Middleware: func(stack *laravel.Middleware, _ *config.Config) { stack.Web.Append(inertia.Middleware{}) },
 		Views:      fstest.MapFS{"app.html": {Data: []byte(localizationRootView)}},
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": ""}))
@@ -104,7 +104,7 @@ func TestLocalizationUsesNativeApplicationOverridesAndUnsupportedFallbackKeepsEn
 		forms.NewTextInput("custom").Required(true).ValidationMessages(map[string]string{"required": "Keep :attribute as written."}),
 	))
 	client := laraveltest.New(t, laravel.Options{
-		Packages: []laravel.Package{filament.NewPanel("admin").Middleware(locale).Pages(filament.NewPage("dashboard").Content(filament.NewSchema(form)))},
+		Packages: []laravel.Package{filament.NewPanel("admin").GuestAccess().Middleware(locale).Pages(filament.NewPage("dashboard").Content(filament.NewSchema(form)))},
 		Translations: fstest.MapFS{"ar.json": {Data: []byte(`{
 			"filament-panels::pages/dashboard.title":"لوحتي",
 			"filament-tables::table.actions.filter.label":"مرشحاتي",
@@ -136,7 +136,7 @@ func TestLocalizationUsesNativeApplicationOverridesAndUnsupportedFallbackKeepsEn
 
 func TestLocalizationUsesTheFallbackLanguageForPluralForms(t *testing.T) {
 	client := laraveltest.New(t, laravel.Options{
-		Packages:   []laravel.Package{filament.NewPanel("admin")},
+		Packages:   []laravel.Package{filament.NewPanel("admin").GuestAccess()},
 		Middleware: func(stack *laravel.Middleware, _ *config.Config) { stack.Web.Append(inertia.Middleware{}) },
 		Views:      fstest.MapFS{"app.html": {Data: []byte(localizationRootView)}},
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": "", "APP_LOCALE": "fr", "APP_FALLBACK_LOCALE": "ar"}))
@@ -156,7 +156,7 @@ func TestLocalizationKeepsNativeValidationOverridesAndEveryJoinedFailure(t *test
 		forms.NewTextInput("custom").Rule(rule.Message(rule.Alpha, "Keep this rule message.")),
 	))
 	client := laraveltest.New(t, laravel.Options{
-		Packages: []laravel.Package{filament.NewPanel("admin").Middleware(locale).Pages(filament.NewPage("dashboard").Content(filament.NewSchema(form)))},
+		Packages: []laravel.Package{filament.NewPanel("admin").GuestAccess().Middleware(locale).Pages(filament.NewPage("dashboard").Content(filament.NewSchema(form)))},
 		Translations: fstest.MapFS{"ar.json": {Data: []byte(`{
 			"The :attribute field must be at least :min characters.":"At least :min :attribute",
 			"The :attribute field must contain at least one uppercase and one lowercase letter.":"Mixed :attribute",
@@ -193,7 +193,7 @@ func TestLocalizationKeepsLocalRepeaterTemplatesInTheCurrentRequestLocale(t *tes
 		)),
 	))
 	client := laraveltest.New(t, laravel.Options{
-		Packages: []laravel.Package{filament.NewPanel("admin").Middleware(locale).Pages(filament.NewPage("dashboard").Content(filament.NewSchema(form)))},
+		Packages: []laravel.Package{filament.NewPanel("admin").GuestAccess().Middleware(locale).Pages(filament.NewPage("dashboard").Content(filament.NewSchema(form)))},
 		Translations: fstest.MapFS{"ar.json": {Data: []byte(`{
 			"filament-forms::components.select.placeholder":"اختر طلبك",
 			"filament-forms::components.text_input.actions.copy.message":"نُسخ الطلب"

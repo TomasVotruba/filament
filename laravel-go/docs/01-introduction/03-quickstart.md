@@ -4,25 +4,28 @@ title: Quickstart
 
 ## Introduction
 
-This guide builds a settings page with a form that loads the site's name and support email, validates changes and saves them. It assumes you've [installed Filament](installation) and that your application already lets users sign in.
+This guide builds a settings page with a form that loads the site's name and support email, validates changes and saves them. It assumes you've [installed Filament](installation).
 
 ## Building the settings page
 
-Replace the panel in `filament/panel.go` with one that has a settings page:
+Add a settings page to the panel in `filament/panel.go`:
 
 ```go
 package filament
 
 import (
+	"strings"
+
 	"github.com/filamentphp/filament-laravel-go"
-	"go.laravel.com/auth"
 
 	"app/filament/pages"
+	"app/models"
 )
 
 func Panel() *filament.Panel {
 	return filament.NewPanel("admin").
-		Middleware(auth.Authenticate{}).
+		Login[models.User]().
+		CanAccessPanel(func(user *models.User) bool { return strings.HasSuffix(user.Email, "@example.com") }).
 		Pages(pages.Settings())
 }
 ```
@@ -91,10 +94,10 @@ func Settings() *filament.Page {
 }
 ```
 
-The `auth.Authenticate` middleware requires users to sign in. The panel's pages replace its default dashboard. The form's `FillUsing()` loads the saved settings, and `SubmitUsing()` saves the validated values. Each field's name matches the `json` name of a field in `Settings`, and the optional support email is a pointer because an empty text input submits `null`.
+The panel's pages replace its default dashboard. The form's `FillUsing()` loads the saved settings, and `SubmitUsing()` saves the validated values. Each field's name matches the `json` name of a field in `Settings`, and the optional support email is a pointer because an empty text input submits `null`.
 
 > [!WARNING]
-> Every signed-in user can change these settings. To limit them to administrators, [check the user's permissions](../security/authorizing-users).
+> Every user the panel admits can change these settings. To limit them further, [check the user's permissions](../security/authorizing-users).
 
 The cache keeps this example short, but it can lose entries. Use durable storage for settings you can't afford to lose.
 

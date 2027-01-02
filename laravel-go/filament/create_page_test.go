@@ -72,7 +72,7 @@ func TestCreatePageRedirectsOnlyToTheNewRecordsAccessibleEditPage(t *testing.T) 
 						return auth.Allow(key != "neither" && (key != "private" || ctx.Request().URL.Query().Get("mode") == "manage"))
 					}),
 				})
-			client := newClient(t, filament.NewPanel("app").Resources(projects)).ActingAs(&projectUser{ID: 7})
+			client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 			page := client.Get("/app/projects/new?mode=manage").AssertOK()
 			arguments := map[string]any{"another": test.name == "another"}
 			response := client.PostJSON(page.Prop[string]("page.methodsUrl"), call("create", "submit", arguments, map[string]any{"name": test.name})).
@@ -99,7 +99,7 @@ func TestCreateAndEditPagesAskBeforeLeavingWithUnsavedChangesWhenThePanelEnables
 			"edit":   filament.NewEditRecord("/{record}/edit"),
 			"rename": filament.NewEditRecord("/{record}/rename").UnsavedDataChangesAlert(false),
 		})
-	panel := filament.NewPanel("studio").
+	panel := filament.NewPanel("studio").GuestAccess().
 		UnsavedChangesAlerts(func(ctx *filament.Context) (bool, error) {
 			return ctx.Request().Header.Get("X-Alerts") != "", nil
 		}).
@@ -332,7 +332,7 @@ func TestRetryableCreatePageClaimsBeforeStoringUploadsAndRefillsOnlyTheNewDraft(
 	})
 	projects := filament.NewResource[project]().Form(filament.NewSchema(name, file)).Actions(create).
 		Pages(map[string]*filament.Page{"create": filament.NewCreateRecord("/create")})
-	client := newClient(t, filament.NewPanel("app").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	methods := client.Get("/app/projects/create").AssertOK().AssertProp("page.schema.0.props.state.name", "Draft!").Prop[string]("page.methodsUrl")
 	upload := uploadFile(client, methods, "create.status", webtest.FakeImage("file", "cover.png", 8, 8)).AssertCreated().JSON[filament.UploadFile]()
 	arguments := map[string]any{"requestId": "upload", "another": true}
@@ -372,7 +372,7 @@ func TestCreatePageKeepsMovedFilesAfterCommit(t *testing.T) {
 			}
 			projects := filament.NewResource[project]().Form(filament.NewSchema(forms.NewFileUpload("name").Upload(policy).MoveFiles(true))).Actions(create).
 				Pages(map[string]*filament.Page{"create": filament.NewCreateRecord("/create")})
-			client := newClient(t, filament.NewPanel("app").Resources(projects)).ActingAs(&projectUser{ID: 7})
+			client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 			const path = "/app/projects/create"
 			photo := webtest.FakeImage("file", "cover.png", 8, 8)
 			upload := uploadFile(client, path, "create.name", photo).AssertCreated().JSON[filament.UploadFile]()
@@ -408,7 +408,7 @@ func TestRetryableCreatePageRunsTheRegisteredInsertOnceForConcurrentSubmissions(
 		"index":  filament.NewListRecords("/").Content(filament.NewSchema(schemas.NewText("Projects"))),
 		"create": filament.NewCreateRecord("/create").Content(filament.NewSchema(schemas.NewText("Projects"), form)),
 	})
-	client := newClient(t, filament.NewPanel("app").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	methods := client.Get("/app/projects/create").AssertOK().AssertPropCount("page.schema.1.schema.1.schema", 1).
 		AssertProp("page.schema.1.schema.1.schema.0.props.label", "Cancel").Prop[string]("page.methodsUrl")
 	request := call("create", "submit", map[string]any{"requestId": "one"}, map[string]any{"name": "Atlas"})
@@ -438,7 +438,7 @@ func TestRetryableCreatePageRejectsDirectSubmission(t *testing.T) {
 		t.Fatal(err)
 	}
 	projects.Pages(map[string]*filament.Page{"create": filament.NewCreateRecord("/create").Content(filament.NewSchema(form.SubmitDirectly(true)))})
-	if err := startupError(filament.NewPanel("app").Resources(projects)); err == nil || !strings.Contains(err.Error(), "SubmitDirectly") {
+	if err := startupError(filament.NewPanel("app").GuestAccess().Resources(projects)); err == nil || !strings.Contains(err.Error(), "SubmitDirectly") {
 		t.Fatalf("expected SubmitDirectly to be rejected, got %v", err)
 	}
 }
@@ -457,7 +457,7 @@ func TestCreatePageChecksBothPoliciesWithCustomContent(t *testing.T) {
 		AuthorizeResourceUsing(func(ctx context.Context) error { return auth.Allow(auth.ID(ctx) != "8") }).
 		AuthorizeCreateUsing(func(ctx context.Context) error { return auth.Allow(auth.ID(ctx) != "9") }).
 		Pages(map[string]*filament.Page{"create": filament.NewCreateRecord("/new").Content(filament.NewSchema(help))})
-	client := newClient(t, filament.NewPanel("app").Resources(projects))
+	client := newClient(t, filament.NewPanel("app").GuestAccess().Resources(projects))
 	const path = "/app/projects/new"
 	request := call("help", "action", nil, nil)
 	client.GetJSON(path).AssertUnauthorized()

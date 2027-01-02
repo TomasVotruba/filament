@@ -36,7 +36,7 @@ async fn fields_without_a_filled_value_use_their_defaults() {
 
 #[laravel::test]
 async fn a_null_fill_uses_the_defaults_and_a_null_value_stays_null_except_for_a_multiple_select() {
-    let app = common::app([Panel::new("admin").pages([
+    let app = common::app([Panel::new("admin").guest_access(true).pages([
         Page::new("settings").content([Form::new("settings")
             .fill_using(|_| async { Ok(json!(null)) })
             .schema([TextInput::new("site").default("Acme")])]),

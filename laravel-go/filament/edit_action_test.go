@@ -55,7 +55,7 @@ func TestSavingAFormComponentRetriesConflictsThroughTheEditActionWithOnlySelecte
 		t.Fatal(err)
 	}
 	projects.Pages(map[string]*filament.Page{"view": filament.NewResourcePage("/{record}").HeaderActions(button)})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	record := project{ID: 1, Name: "Atlas", Status: "Private"}
 	if err := model.Create(client.Context(), &record); err != nil {
 		t.Fatal(err)
@@ -162,7 +162,7 @@ func testEditActionCases(t *testing.T, taken bool) {
 	stale := brokenProject{ID: 1, Name: "Stale"}
 	button.Subject(filament.NewSubject[brokenProject]().ResolveUsing(func(*filament.Context) (*brokenProject, error) { return &stale, nil }))
 	page := filament.NewPage("edit").Content(filament.NewSchema(button))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 7})
 	stored := example.Initial
 	if err := model.Create(client.Context(), &brokenProject{ID: 1, Name: stored, Status: "Private"}); err != nil {
 		t.Fatal(err)
@@ -304,7 +304,7 @@ func TestEditActionUsesMappedDataAndCustomizesTheWriteAndFeedback(t *testing.T) 
 		t.Fatal(err)
 	}
 	projects.Pages(map[string]*filament.Page{"view": filament.NewResourcePage("/{record}").HeaderActions(button)})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Atlas", Status: "North"}); err != nil {
 		t.Fatal(err)
 	}
@@ -427,7 +427,7 @@ func TestEditActionRestrictsReadsAndWritesAndMergesDisjointEdits(t *testing.T) {
 		t.Fatal(err)
 	}
 	projects.Pages(map[string]*filament.Page{"view": filament.NewResourcePage("/{record}").HeaderActions(button)})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	for _, id := range []int64{1, 2} {
 		if err := model.Create(client.Context(), &project{ID: id, Name: "Atlas", Status: "Private", OrganizationID: 8, Budget: 123}); err != nil {
 			t.Fatal(err)

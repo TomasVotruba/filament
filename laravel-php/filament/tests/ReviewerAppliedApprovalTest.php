@@ -125,7 +125,7 @@ beforeEach(function (): void {
         ]),
     ]);
     $this->products = $products;
-    Panel::make('staff')->resources([$products])->pages([($this->productPage)(), Page::make('inbox')->content([Inbox::make()->sources([Approvals::inbox($products)])])])->register();
+    Panel::make('staff')->guestAccess()->resources([$products])->pages([($this->productPage)(), Page::make('inbox')->content([Inbox::make()->sources([Approvals::inbox($products)])])])->register();
     $this->path = '/staff/product';
 
     // A tenant panel signs the URL that runs component methods.
@@ -317,7 +317,7 @@ it('lets a manager submit a retryable correction on a generation-protected resou
     $action = $this->products->getActions()[0]->retryable()->authorizeResultUsing(static fn (): bool => true);
     $this->products->generationUsing(static fn (Product $record): int => $record->generation)->actions([$action]);
     $this->actingAs($this->manager);
-    Panel::make('direct')->resources([$this->products])->pages([($this->productPage)()])->register();
+    Panel::make('direct')->guestAccess()->resources([$this->products])->pages([($this->productPage)()])->register();
     $this->path = '/direct/product';
     ($this->correct)($this->case['suggestion'], mount: ['requestId' => fake()->uuid()])->assertOk();
     expect(Product::sole()->price)->toBe(79)
@@ -468,7 +468,7 @@ it('keeps edits saved while the request form is open', function (): void {
 });
 
 it('keeps omitted edit fields private even when the reviewing panel lists them as action inputs', function (): void {
-    Panel::make('teams')->resources([$this->products])->pages([($this->productPage)()])->register();
+    Panel::make('teams')->guestAccess()->resources([$this->products])->pages([($this->productPage)()])->register();
     $products = Resource::make(Product::class)->attributes([Attribute::make('price')])->actions([
         Action::make('correct')
             ->schema([TextInput::make('price')])
@@ -476,7 +476,7 @@ it('keeps omitted edit fields private even when the reviewing panel lists them a
                 ->authorizeDecisionUsing(static fn (): bool => true)->reviewableInputs(['stock']))
             ->action(CorrectProduct::class),
     ]);
-    Panel::make('reviews')->resources([$products])->pages([Page::make('product')->content([
+    Panel::make('reviews')->guestAccess()->resources([$products])->pages([Page::make('product')->content([
         Timeline::make()->subject(static fn (): Product => Product::findOrFail(1))->sources([Approvals::forRecord($products)]),
     ])])->register();
 
@@ -492,8 +492,8 @@ it('lets another panel apply the correction only for the same verified tenant', 
     DB::statement('create table organizations (id integer primary key, slug text)');
     DB::table('organizations')->insert([['id' => 1, 'slug' => 'north'], ['id' => 2, 'slug' => 'south']]);
     // Every tenant shares the product.
-    Panel::make('teams')->tenant(Organization::class, slugAttribute: 'slug')->resources([$this->products->scopeToTenant(false)])->pages([($this->productPage)()])->register();
-    Panel::make('reviews')->tenant(Organization::class, slugAttribute: 'slug')->resources([$this->products])->pages([($this->productPage)()])->register();
+    Panel::make('teams')->canAccessPanel(true)->tenant(Organization::class, slugAttribute: 'slug')->resources([$this->products->scopeToTenant(false)])->pages([($this->productPage)()])->register();
+    Panel::make('reviews')->canAccessPanel(true)->tenant(Organization::class, slugAttribute: 'slug')->resources([$this->products])->pages([($this->productPage)()])->register();
     $this->path = '/teams/north/product';
     $id = requestCorrection($this);
 

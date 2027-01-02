@@ -298,7 +298,7 @@ func TestGroupingKeepsTheAPIAndOpenAPIWithinTheSourceList(t *testing.T) {
 			inherited[1].Column("name")
 			return append(inherited, filament.NewGroup("name")), nil
 		}))).DataSource(filament.NewDataSource().Only("name", "status", "organization.name"))
-	client := newClient(t, filament.NewPanel("admin").OpenAPI(true).Resources(projects)).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().OpenAPI(true).Resources(projects)).ActingAs(&panelUser{ID: 1})
 	fixture, rows := readDataFixture(t)
 	if err := db.Table("data_organizations").Insert(client.Context(), fixture.Organizations...); err != nil {
 		t.Fatal(err)
@@ -348,7 +348,7 @@ func TestGroupingKeepsFixedSourceDefaultsUnlessTheRouteExcludesTheirID(t *testin
 
 					return []filament.Record{{Key: "fr", Attributes: map[string]any{"name": "France", "region": "europe"}}}, nil
 				})
-			client := newClient(t, filament.NewPanel("admin").Resources(projects), webRoutes(countries.Register)).ActingAs(&panelUser{ID: 1})
+			client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects), webRoutes(countries.Register)).ActingAs(&panelUser{ID: 1})
 			_, rows := readDataFixture(t)
 			if err := db.Table("projects").Insert(client.Context(), rows[0]); err != nil {
 				t.Fatal(err)
@@ -548,7 +548,7 @@ func TestGroupingRequiresBothColumnAndResourceCasesBeforeAndAfterReadingRows(t *
 		Table(tables.NewTable().Columns(tables.NewTextColumn("name"), column)).
 		List(filament.NewRecordList().Groups([]string{"status"}).DefaultGroup("status"))
 	page := filament.NewPage("projects").Content(filament.NewSchema(projects.GetTable()))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(page)).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(page)).ActingAs(&panelUser{ID: 1})
 	_, rows := readDataFixture(t)
 	if err := db.Table("projects").Insert(client.Context(), rows[:3]...); err != nil {
 		t.Fatal(err)
@@ -585,7 +585,7 @@ func TestGroupingStandaloneListModifiersCannotWidenTheSourceOrTenant(t *testing.
 	page := filament.NewPage("projects").Content(filament.NewSchema(table))
 	projects := filament.NewResource[tenantProject]()
 	panel := filament.NewPanel("app").CanAccessPanel[tenantMember](true).Tenant[organization]().TenantSlugAttribute("slug").Resources(projects).Pages(page)
-	shared := filament.NewPanel("staff").Resources(projects).Pages(page)
+	shared := filament.NewPanel("staff").GuestAccess().Resources(projects).Pages(page)
 	client := newClient(t, panel, shared).ActingAs(&tenantMember{ID: 7, Memberships: []int64{1, 2}})
 	cases := seedTenants(t, client)
 	if err := db.Table("tenant_projects").Insert(client.Context(), cases.Projects...); err != nil {
@@ -625,7 +625,7 @@ func TestGroupingRelatedRecordsKeepsTenantAndSharedReadsSeparate(t *testing.T) {
 		Table(tables.NewTable().Columns(tables.NewTextColumn("name"))).List(list)
 	page := filament.NewPage("projects").Content(filament.NewSchema(projects.GetTable()))
 	panel := filament.NewPanel("app").CanAccessPanel[tenantMember](true).Tenant[organization]().TenantSlugAttribute("slug").Resources(projects).Pages(page)
-	shared := filament.NewPanel("staff").Resources(projects).Pages(page)
+	shared := filament.NewPanel("staff").GuestAccess().Resources(projects).Pages(page)
 	client := newClient(t, panel, shared).ActingAs(&tenantMember{ID: 7, Memberships: []int64{1, 2}})
 	cases := seedTenants(t, client)
 	if err := db.Table("tenant_projects").Insert(client.Context(), cases.Projects...); err != nil {

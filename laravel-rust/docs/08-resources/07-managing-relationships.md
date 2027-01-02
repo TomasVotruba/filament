@@ -68,6 +68,7 @@ let posts = Resource::<_, User>::new(Post::query)
     .pages([("view", ViewRecord::route("/{record}"))]);
 
 Panel::new("admin")
+    .can_access_panel::<User>(true)
     .resources([posts])
     .resources([tags])
 ```

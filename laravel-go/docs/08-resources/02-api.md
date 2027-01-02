@@ -36,6 +36,7 @@ func StaffPanel[T any](projects *filament.Resource[T], apiTokens func(*web.Reque
 	return filament.NewPanel("staff").
 		Pages().
 		APIMiddleware(auth.Via(apiTokens)).
+		CanAccessPanel[models.User](true).
 		Resources(projects.API(true))
 }
 ```
@@ -632,6 +633,7 @@ func StaffPanel[T any](projects *filament.Resource[T], apiTokens func(*web.Reque
 	return filament.NewPanel("staff").
 		Pages().
 		APIMiddleware(auth.Via(apiTokens)).
+		CanAccessPanel[models.User](true).
 		Resources(projects.API(true)).
 		OpenAPI(true)
 }

@@ -235,7 +235,7 @@ it('applies page defaults only to callbacks returning the resource model', funct
         ]),
         'edit' => Page::route('/{record}/edit'),
     ]);
-    Panel::make('admin')->resources([$this->teams])->register();
+    Panel::make('admin')->guestAccess()->resources([$this->teams])->register();
 
     $this->get('/admin/teams', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.headerActions.0.props.surface', 'modal')
@@ -256,7 +256,7 @@ it('requires a selected child even when the page record belongs to its own relat
         DeleteAction::make('implicit')->relationship($member->peers()),
         DeleteAction::make('selected')->relationship($member->peers())->record($member),
     ])]);
-    Panel::make('admin')->resources([$this->members])->register();
+    Panel::make('admin')->guestAccess()->resources([$this->members])->register();
     $this->get('/admin/members/1/edit', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.headerActions.0.hidden', true)
         ->assertJsonPath('props.page.headerActions.1.props.surface', 'modal');
@@ -265,7 +265,7 @@ it('requires a selected child even when the page record belongs to its own relat
 it('resolves related inline form targets on each request', function (): void {
     $member = Member::forceCreate(['team_id' => 7, 'name' => 'Ada']);
     $owner = static fn () => Team::findOrFail(request()->integer('team'))->reports();
-    Panel::make('admin')->pages([CustomPage::make('members')->content([
+    Panel::make('admin')->guestAccess()->pages([CustomPage::make('members')->content([
         CreateAction::make()->relationship($owner)->schema([TextInput::make('name')])->getForm(),
         EditAction::make()->relationship($owner)->record(static fn () => $member)->schema([TextInput::make('name')])->getForm(),
     ])])->register();
@@ -277,25 +277,25 @@ it('resolves related inline form targets on each request', function (): void {
 
 it('rejects a flat API endpoint for an action that requires a parent', function (): void {
     $this->members->parentResource($this->teams)->actions([DeleteAction::make()->api()]);
-    Panel::make('admin')->resources([$this->teams, $this->members])->register();
+    Panel::make('admin')->guestAccess()->resources([$this->teams, $this->members])->register();
 })->throws(LogicException::class, 'Enable the write on the related resource API');
 
 it('refuses an agent tool write whose action belongs to a parent the tool has no argument for', function (): void {
     $this->members->attributes([Attribute::make('name')])->actions([CreateAction::make()->relationship(static fn () => Team::findOrFail(7)->reports())]);
-    Panel::make('admin')->resources([$this->teams, $this->members])->register();
+    Panel::make('admin')->guestAccess()->resources([$this->teams, $this->members])->register();
     ResourceTools::make(['members' => ['list', 'create']])->getTools('admin');
 })->throws(LogicException::class, "The [create] agent tool on [members] can't run an action that belongs to a parent resource the tool has no argument for.");
 
 it('refuses a parent argument that another agent tool argument already uses', function (): void {
     $this->members->parentResource($this->teams->asParent()->relationship('members')->inverseRelationship('page'))->attributes([Attribute::make('name')]);
-    Panel::make('admin')->resources([$this->teams, $this->members])->register();
+    Panel::make('admin')->guestAccess()->resources([$this->teams, $this->members])->register();
     ResourceTools::make(['members' => ['read']])->getTools('admin');
 })->throws(LogicException::class, "The agent tools on [members] can't take the parent argument [page]");
 
 it('uses the registered parent policy for a class declaration outside a panel request', function (): void {
     $teams = new class(Team::class) extends Resource {};
     $this->members->parentResource($teams::class)->actions([CreateAction::make()]);
-    Panel::make('admin')->resources([$this->members, $teams])->register();
+    Panel::make('admin')->guestAccess()->resources([$this->members, $teams])->register();
 
     $create = $this->members->getAction('create')->forParent(7);
     $teams->authorizeRecordUsing(static fn (): bool => false);
@@ -443,7 +443,7 @@ it('keeps children of a shared parent within the current tenant', function (): v
         $this->members->getAction('create'),
         $this->members->getAction('edit')->subject($member),
     ])]);
-    Panel::make('staff')->tenant(Organization::class)->resources([$this->teams, $this->members])->register();
+    Panel::make('staff')->canAccessPanel(true)->tenant(Organization::class)->resources([$this->teams, $this->members])->register();
     $open = ['component' => 'headerActions.edit', 'method' => 'prepareSurface', 'arguments' => ['surface' => 'modal']];
     $north = $this->get('/staff/1/teams/7', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
     $this->postJson($north, $open)->assertOk()->assertJsonPath('result.schema.0.props.state.name', 'Ada');
@@ -466,7 +466,7 @@ it('keeps nested agent tools inside the tenant of their parent', function (): vo
     Member::forceCreate(['team_id' => 12, 'name' => 'Bea']);
     $this->members->parentResource($this->teams->asParent()->relationship('reports'))
         ->scopeToTenant(false)->attributes([Attribute::make('name')])->actions([CreateAction::make()])->api(Api::make()->create());
-    Panel::make('staff')->tenant(Organization::class)->resources([$this->teams, $this->members])->register();
+    Panel::make('staff')->canAccessPanel(true)->tenant(Organization::class)->resources([$this->teams, $this->members])->register();
 
     foreach ([1 => '7', 2 => '12'] as $tenant => $team) {
         $tools = collect(ResourceTools::make(['members' => ['list', 'create']])->getTools('staff', Organization::findOrFail($tenant)))->keyBy(static fn (Tool $tool): string => $tool->name());
@@ -549,7 +549,7 @@ it('does not replace a related subject with the same key on another connection',
     $this->teams->pages(['view' => Page::route('/{record}')->headerActions([
         $this->members->getAction('delete')->subject($archived),
     ])]);
-    Panel::make('admin')->resources([$this->teams, $this->members])->register();
+    Panel::make('admin')->guestAccess()->resources([$this->teams, $this->members])->register();
     $url = $this->get('/admin/teams/7', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
     $response = $this->postJson($url, ['component' => 'headerActions.delete', 'method' => 'action', 'arguments' => (object) []]);
     expect(Member::sole()->name)->toBe('Ada')->and(Member::on('archive')->sole()->name)->toBe('Archived');
@@ -566,7 +566,7 @@ it('binds the parent page separately from the child and rejects a move while edi
         $this->members->getAction('create'),
         $this->members->getAction('edit')->subject($member),
     ])]);
-    Panel::make('admin')->resources([$this->teams, $this->members])->register();
+    Panel::make('admin')->guestAccess()->resources([$this->teams, $this->members])->register();
     $url = $this->get('/admin/teams/7', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
     $submit = ['method' => 'applySurface', 'arguments' => ['surface' => 'modal', 'key' => 'modal', 'request' => [
         'component' => 'form', 'method' => 'submit', 'state' => ['name' => 'Grace'], 'arguments' => (object) [],
@@ -587,7 +587,7 @@ it('exposes only nested resource writes for a scoped action', function (string $
         EditAction::make(),
         DeleteAction::make(),
     ])->api(static fn (Api $api): Api => $api->create()->update()->delete());
-    Panel::make('staff')->resources([$this->members, $this->teams])->register();
+    Panel::make('staff')->guestAccess()->resources([$this->members, $this->teams])->register();
     $write = fn (string $method, string $path, array $data) => $this->call($method, '/api/staff/' . $path, server: ['CONTENT_TYPE' => JsonApi::MEDIA_TYPE], content: json_encode(['data' => ['type' => 'members', ...$data]]));
     $create = ['attributes' => $this->case['create']];
     $write('POST', 'members', $create)->assertNotFound();
@@ -623,7 +623,7 @@ it('only returns a related action receipt under its original parent', function (
     $this->members->parentResource($this->teams->asParent()->relationship('reports'))->attributes([Attribute::make('name')])->actions([
         CreateAction::make()->retryable()->authorizeResultUsing(static fn (): bool => true),
     ])->api(static fn (Api $api): Api => $api->create());
-    Panel::make('staff')->resources([$this->teams, $this->members])->register();
+    Panel::make('staff')->guestAccess()->resources([$this->teams, $this->members])->register();
     $this->call('POST', '/api/staff/teams/7/members', server: ['CONTENT_TYPE' => JsonApi::MEDIA_TYPE], content: json_encode([
         'data' => ['type' => 'members', 'attributes' => $this->case['create']], 'meta' => ['requestId' => 'new-member'],
     ]))->assertCreated();
@@ -648,7 +648,7 @@ it('keeps a member’s role separate on each team when creating and editing', fu
         $this->members->getAction('create'),
         $this->members->getAction('edit')->subject($member),
     ])]);
-    Panel::make('admin')->resources([$this->teams, $this->members])->register();
+    Panel::make('admin')->guestAccess()->resources([$this->teams, $this->members])->register();
 
     $url = $this->get('/admin/teams/' . $this->case['otherParent'], ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
     $open = $this->postJson($url, ['component' => 'headerActions.edit', 'method' => 'prepareSurface', 'arguments' => ['surface' => 'modal']])->assertOk()
@@ -683,7 +683,7 @@ it('creates and edits a list of languages on each link with a checkbox list and 
         $this->members->getAction('create'),
         $this->members->getAction('edit')->subject($member),
     ])]);
-    Panel::make('admin')->resources([$this->teams, $this->members])->register();
+    Panel::make('admin')->guestAccess()->resources([$this->teams, $this->members])->register();
 
     $url = $this->get('/admin/teams/7', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
     $open = $this->postJson($url, ['component' => 'headerActions.edit', 'method' => 'prepareSurface', 'arguments' => ['surface' => 'modal']])->assertOk()
@@ -749,7 +749,7 @@ it('hides or locks the role for a caller who may not see or change it', function
         $this->members->getAction('create'),
         $this->members->getAction('edit')->subject($member),
     ])]);
-    Panel::make('admin')->resources([$this->teams, $this->members])->register();
+    Panel::make('admin')->guestAccess()->resources([$this->teams, $this->members])->register();
     $url = $this->get('/admin/teams/7', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
     $submit = static fn (string $action, array $state, ?string $baseline = null): array => ['component' => "headerActions.{$action}", 'method' => 'applySurface', 'arguments' => ['surface' => 'modal', 'key' => 'modal', 'request' => [
         'component' => 'form', 'method' => 'submit', 'state' => $state, 'arguments' => (object) [], ...($baseline === null ? [] : ['editBaseline' => $baseline]),
@@ -780,7 +780,7 @@ it('writes roles through `data.meta.pivot` on the nested API', function (): void
         EditAction::make()
             ->allowPivotAttributes([MembershipAttribute::Role]),
     ])->api(static fn (Api $api): Api => $api->create()->update());
-    Panel::make('staff')->resources([$this->members, $this->teams])->register();
+    Panel::make('staff')->guestAccess()->resources([$this->members, $this->teams])->register();
     $write = fn (string $method, string $path, array $data) => $this->call($method, '/api/staff/teams/' . $path, server: ['CONTENT_TYPE' => JsonApi::MEDIA_TYPE], content: json_encode(['data' => ['type' => 'members', ...$data]]));
     $pivot = $this->case['pivot'];
 
@@ -821,7 +821,7 @@ it('writes roles through `data.meta.pivot` on the nested API', function (): void
 it('reads each team’s role for a member through `meta.pivot` on the nested API', function (): void {
     $read = $this->case['pivot']['read'];
     $this->members->parentResource($this->teams->asParent()->relationship('members')->allowPivotAttributes([MembershipAttribute::Role]))->attributes([Attribute::make('name')])->api();
-    Panel::make('staff')->openApi()->resources([$this->members, $this->teams])->register();
+    Panel::make('staff')->guestAccess()->openApi()->resources([$this->members, $this->teams])->register();
     $member = Member::forceCreate(['name' => 'Ada']);
     Member::forceCreate(['name' => 'Bea']);
 
@@ -855,7 +855,7 @@ it('reads a role only from links that the relationship’s pivot constraints kee
         ->parentResource($this->teams->asParent()->relationship('leads')->allowPivotAttributes([MembershipAttribute::Role]))
         ->attributes([Attribute::make('name')])
         ->api();
-    Panel::make('staff')->resources([$members, $this->teams])->register();
+    Panel::make('staff')->guestAccess()->resources([$members, $this->teams])->register();
     $member = Member::forceCreate(['name' => 'Ada']);
     Team::findOrFail(12)->members()->attach($member, ['role' => 'viewer']);
     Team::findOrFail(12)->members()->attach($member, ['role' => 'manager']);
@@ -871,7 +871,7 @@ it('returns the saved link’s role from nested API writes', function (): void {
         EditAction::make()
             ->allowPivotAttributes([MembershipAttribute::Role]),
     ])->api(static fn (Api $api): Api => $api->create()->update());
-    Panel::make('staff')->resources([$this->members, $this->teams])->register();
+    Panel::make('staff')->guestAccess()->resources([$this->members, $this->teams])->register();
     $write = fn (string $method, string $path, array $data) => $this->call($method, '/api/staff/teams/' . $path, server: ['CONTENT_TYPE' => JsonApi::MEDIA_TYPE], content: json_encode(['data' => ['type' => 'members', ...$data]]));
 
     $write('POST', '7/members', ['attributes' => ['name' => 'Ada'], 'meta' => ['pivot' => $pivot['create']]])->assertCreated()
@@ -885,7 +885,7 @@ it('returns the saved link’s role from nested API writes', function (): void {
 it('reads each team’s role for a member through nested agent tools as the nested API does', function (): void {
     $read = $this->case['pivot']['read'];
     $this->members->parentResource($this->teams->asParent()->relationship('members')->allowPivotAttributes([MembershipAttribute::Role]))->attributes([Attribute::make('name')])->api();
-    Panel::make('staff')->resources([$this->members, $this->teams])->register();
+    Panel::make('staff')->guestAccess()->resources([$this->members, $this->teams])->register();
     $member = Member::forceCreate(['name' => 'Ada']);
     $outsider = Member::forceCreate(['name' => 'Bea']);
 
@@ -934,7 +934,7 @@ it('creates and edits a member’s role on one team through nested agent tools a
         EditAction::make()
             ->allowPivotAttributes([MembershipAttribute::Role]),
     ])->api(static fn (Api $api): Api => $api->create()->update());
-    Panel::make('staff')->resources([$this->members, $this->teams])->register();
+    Panel::make('staff')->guestAccess()->resources([$this->members, $this->teams])->register();
     $tools = static fn () => collect(ResourceTools::make(['members' => ['create', 'update']])->getTools('staff'))->keyBy(static fn (Tool $tool): string => $tool->name());
     $call = fn (string $tool, array $arguments): array => json_decode((string) $tools()[$tool]->handle(new ToolRequest($arguments)), true, flags: JSON_THROW_ON_ERROR);
     $write = fn (string $method, string $path, array $data): array => $this->call($method, '/api/staff/teams/' . $path, server: ['CONTENT_TYPE' => JsonApi::MEDIA_TYPE], content: json_encode(['data' => ['type' => 'members', ...$data]]))->json();
@@ -988,13 +988,13 @@ it('allows readable pivot attributes only on declared columns of a many-to-many 
     $register = static function (string $panel, string $relationship, array $attributes): void {
         $teams = Resource::make(Team::class);
         $members = Resource::make(Member::class)->parentResource($teams->asParent()->relationship($relationship)->allowPivotAttributes([MembershipAttribute::Role])->allowPivotAttributes($attributes));
-        Panel::make($panel)->resources([$teams, $members])->register();
+        Panel::make($panel)->guestAccess()->resources([$teams, $members])->register();
     };
 
     expect(static fn () => $register('reports', 'reports', [MembershipAttribute::Role]))->toThrow(LogicException::class, 'Pivot attributes require a many-to-many relationship.')
         ->and(static fn () => $register('guests', 'guests', [MembershipAttribute::Role]))->toThrow(LogicException::class, 'Declare a non-key pivot column [role] using `withPivot()`.')
         ->and(fn () => $this->teams->asParent()->allowPivotAttributes([MembershipAttribute::Role, MembershipAttribute::Role]))->toThrow(LogicException::class, 'Invalid or duplicate pivot attribute [role].')
-        ->and(fn () => Panel::make('source')->resources([$this->teams, Resource::fromSource(DataSource::make('members')->records(static fn (Team $parentRecord): array => []))->parentResource($this->teams->asParent()->allowPivotAttributes([MembershipAttribute::Role]))])->register())->toThrow(LogicException::class, 'Pivot attributes require a many-to-many relationship.');
+        ->and(fn () => Panel::make('source')->guestAccess()->resources([$this->teams, Resource::fromSource(DataSource::make('members')->records(static fn (Team $parentRecord): array => []))->parentResource($this->teams->asParent()->allowPivotAttributes([MembershipAttribute::Role]))])->register())->toThrow(LogicException::class, 'Pivot attributes require a many-to-many relationship.');
 
     // An empty list clears the attributes.
     $register('staff', 'reports', []);
@@ -1014,7 +1014,7 @@ it('only writes pivot values that the action allows on a many-to-many relationsh
         ->allowPivotAttributes([MembershipAttribute::Role]);
     $attach->schema([$attach->getRecordSelect(), Select::fromPivotAttribute(MembershipAttribute::Role)]);
     $this->teams->pages(['view' => Page::route('/{record}')->headerActions([$attach])]);
-    Panel::make('admin')->resources([$this->teams, $this->members])->register();
+    Panel::make('admin')->guestAccess()->resources([$this->teams, $this->members])->register();
     $url = $this->get('/admin/teams/12', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
     $this->withoutExceptionHandling();
     $actions = [
@@ -1066,7 +1066,7 @@ it('keeps a concurrent role change and reports a conflicting one when editing a 
     $member = Member::forceCreate(['name' => 'Ada']);
     Team::findOrFail(7)->members()->attach($member, ['role' => 'manager']);
     $this->teams->pages(['view' => Page::route('/{record}')->headerActions([$this->members->getAction('edit')->subject($member)])]);
-    Panel::make('admin')->resources([$this->teams, $this->members])->register();
+    Panel::make('admin')->guestAccess()->resources([$this->teams, $this->members])->register();
     $url = $this->get('/admin/teams/7', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
     $open = fn (): string => $this->postJson($url, ['component' => 'headerActions.edit', 'method' => 'prepareSurface', 'arguments' => ['surface' => 'modal']])->assertOk()
         ->json('result.schema.0.props.editBaseline');

@@ -48,7 +48,7 @@ it('validates only the current dialog step on Next and runs the action once afte
         ->action(static function (array $data) use (&$sent): void {
             $sent[] = $data;
         });
-    Panel::make('admin')->pages([Page::make('team')->content([$invite])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('team')->content([$invite])])->register();
 
     $this->postJson('/admin/team', ['component' => 'invite', 'method' => 'prepareSurface', 'arguments' => ['surface' => 'modal']])
         ->assertOk()->assertJsonPath('result.schema.0.schema.0.type', 'wizard')
@@ -84,7 +84,7 @@ it('resolves wizard settings against the dialog draft and clears a replaced modi
         ->modifyWizardUsing(null)
         ->fillForm(static fn (): array => ['email' => 'ada@example.org'])
         ->action(static fn (): null => null);
-    Panel::make('admin')->pages([Page::make('team')->content([$invite])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('team')->content([$invite])])->register();
 
     $this->postJson('/admin/team', ['component' => 'invite', 'method' => 'prepareSurface', 'arguments' => ['surface' => 'modal']])
         ->assertOk()->assertJsonPath('result.schema.0.schema.0.props.startStep', 2)
@@ -102,7 +102,7 @@ it('prefills existing repeater fields before choosing the first step without rep
         ->startOnStep(static fn (Get $get): int => $get('members.0.name') === 'Atlas' ? 2 : 1)
         ->fillForm(['members.0.name' => 'Atlas', 'members.1.name' => Expression::state('manager')])]);
     $create = $projects->getAction('create');
-    Panel::make('admin')->resources([$projects])->pages([
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([
         Page::make('projects')->content([$create]),
         Page::make('new')->content([$create->getForm()]),
     ])->register();
@@ -128,7 +128,7 @@ it('validates a retryable create page step without claiming the final submission
             Step::make('Owner')->schema([TextInput::make('owner')->required()]),
         ])])
         ->pages(['index' => ListRecords::route('/')->content(['Projects']), 'create' => CreateRecord::route('/new')]);
-    Panel::make('admin')->resources([$projects])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->register();
 
     $url = $this->get('/admin/projects/new', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.schema.0.props.requiresRequestId', true)
@@ -163,7 +163,7 @@ it('shares dynamic `CreateAction::steps()` with the dialog and page without bypa
         })
         ->modifyWizardUsing(static fn (Wizard $wizard): Wizard => $wizard->hiddenHeader())]);
     $create = $projects->getAction('create');
-    Panel::make('admin')->resources([$projects])->pages([
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([
         Page::make('projects')->content([$create]),
         Page::make('new')->content([$create->getForm()]),
     ])->register();

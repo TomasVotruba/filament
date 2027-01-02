@@ -16,7 +16,7 @@ class LocalizedStatusSelect extends Select
 }
 
 it('uses each request locale for the panel and its browser controls', function (): void {
-    Panel::make('admin')->register();
+    Panel::make('admin')->guestAccess()->register();
     $cases = json_decode(file_get_contents(__DIR__ . '/../../../conformance/localization.json'), true, flags: JSON_THROW_ON_ERROR);
 
     foreach ($cases as $case) {
@@ -36,7 +36,7 @@ it('uses each request locale for the panel and its browser controls', function (
 });
 
 it('uses the fallback language for plural forms without changing the request locale', function (): void {
-    Panel::make('admin')->register();
+    Panel::make('admin')->guestAccess()->register();
     app()->setLocale('fr');
     Lang::setFallback('ar');
 
@@ -47,7 +47,7 @@ it('uses the fallback language for plural forms without changing the request loc
 });
 
 it('uses application overrides without exposing other language lines', function (): void {
-    Panel::make('admin')->register();
+    Panel::make('admin')->guestAccess()->register();
     app()->setLocale('ar');
     Lang::addLines(['pages/dashboard.title' => 'الرئيسية'], 'ar', 'filament-panels');
     Lang::addLines(['table.actions.filter.label' => 'تصفية', 'table.private' => 'Private'], 'ar', 'filament-tables');
@@ -67,7 +67,7 @@ it('uses application overrides without exposing other language lines', function 
 });
 
 it('resolves field defaults and Laravel validation for each request without translating saved values', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('profile')
             ->fillUsing(static fn (): array => ['name' => 'Dashboard'])
             ->submitUsing(static fn () => null)

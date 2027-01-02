@@ -189,7 +189,7 @@ func dataSourceClient(t *testing.T, listener db.Listener) (*laraveltest.Client, 
 		DataSource(func(source *filament.DataSource) *filament.DataSource {
 			return source.Lists("active", "assignable", "simple", "cursor").Only("name", "status", "budget", "organization.name")
 		})
-	panel := filament.NewPanel("admin").Pages().Resources(
+	panel := filament.NewPanel("admin").GuestAccess().Pages().Resources(
 		resource,
 		filament.NewResource[dataProject]().Slug("archive").ModifyQueryUsing(organizationSeven).DataSource(filament.NewDataSource()),
 		filament.NewResource[dataProject]().Slug("directory").
@@ -327,7 +327,7 @@ func TestDataSourcesRejectARequestThatIsNotAJSONObject(t *testing.T) {
 }
 
 func TestDataSourcesNeedAnAllowedRelationshipBeforeNamingItsValues(t *testing.T) {
-	panel := filament.NewPanel("admin").Pages().Resources(filament.NewResource[dataProject]().Slug("projects").
+	panel := filament.NewPanel("admin").GuestAccess().Pages().Resources(filament.NewResource[dataProject]().Slug("projects").
 		DataSource(func(source *filament.DataSource) { source.Only("organization.name") }))
 	response := newClient(t, panel).ActingAs(&apiCaller{ID: 1}).PostJSON("/admin/_data/projects", map[string]any{}).
 		AssertStatus(http.StatusInternalServerError)
@@ -338,7 +338,7 @@ func TestDataSourcesNeedAnAllowedRelationshipBeforeNamingItsValues(t *testing.T)
 }
 
 func TestDataSourcesStaySeparateFromTheResourceAPI(t *testing.T) {
-	panel := filament.NewPanel("admin").Pages().Resources(filament.NewResource[dataProject]().Slug("projects").Attributes(dataProjectAttributes).API(true))
+	panel := filament.NewPanel("admin").GuestAccess().Pages().Resources(filament.NewResource[dataProject]().Slug("projects").Attributes(dataProjectAttributes).API(true))
 
 	newClient(t, panel).ActingAs(&apiCaller{ID: 1}).PostJSON("/admin/_data/projects", map[string]any{}).AssertNotFound()
 }
@@ -350,7 +350,7 @@ func TestDataSourcesUseOnlyDeclaredCasesButKeepTableListDefaultsSeparateFromTheA
 		}).
 		Table(tables.NewTable().Columns(tables.NewTextColumnFromAttribute(dataProjectStatus)).Paginated(1)).
 		RecordTitleAttribute("budget").DataSource(true).API(true)
-	client := newClient(t, filament.NewPanel("admin").Pages().Resources(projects)).ActingAs(&apiCaller{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages().Resources(projects)).ActingAs(&apiCaller{ID: 1})
 	if err := model.Create(client.Context(), &dataProject{ID: 1, Name: "Oak", Budget: 50, Status: "open"}); err != nil {
 		t.Fatal(err)
 	}
@@ -499,7 +499,7 @@ func TestResourceDataSourcesRejectStandaloneSettings(t *testing.T) {
 }
 
 func TestResourceDataSourcesNeedARecordTitleOnTheirOwnModel(t *testing.T) {
-	panel := filament.NewPanel("admin").Pages().Resources(filament.NewResource[dataProject]().
+	panel := filament.NewPanel("admin").GuestAccess().Pages().Resources(filament.NewResource[dataProject]().
 		Relationships(filament.NewRelationship[dataOrganization]("organization")).
 		RecordTitleAttribute("organization.name").
 		DataSource(true))

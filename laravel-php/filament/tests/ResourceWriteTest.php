@@ -131,7 +131,7 @@ $send = static function (array $case, ?string $identifier): array {
 
 it('runs JSON:API writes through the registered actions using attribute access and rules', function () use ($send): void {
     $this->projects->api(static fn (Api $api): Api => $api->create()->update()->updateOnly([ProjectAttribute::Name, 'budget'])->delete()->recordOnly(['name']));
-    $panel = Panel::make('staff')->resources([$this->projects])->pages([]);
+    $panel = Panel::make('staff')->guestAccess()->resources([$this->projects])->pages([]);
     $panel->register();
     $actions = $panel->inspect()->toArray()['resources']['projects']['actions'];
     expect($actions['edit']['api']['route'])->toBe('PATCH /api/staff/projects/{key}')
@@ -143,7 +143,7 @@ it('runs JSON:API writes through the registered actions using attribute access a
 
 it('runs agent tool writes through the same registered actions without API write routes', function () use ($send): void {
     $this->projects->api(static fn (Api $api): Api => $api->delete()->updateOnly([ProjectAttribute::Name, 'budget'])->recordOnly(['name']));
-    Panel::make('staff')->resources([$this->projects])->pages([])->register();
+    Panel::make('staff')->guestAccess()->resources([$this->projects])->pages([])->register();
     $this->post('/api/staff/projects')->assertMethodNotAllowed();
 
     runWriteCases(function (array $case, ?string $identifier) use ($send): array {
@@ -167,7 +167,7 @@ it('only publishes the selected writes and restricts create independently of rea
     $this->actingAs(new GenericUser(['id' => 1]));
     $this->projects->actions([CreateAction::make()->authorizeResultUsing(static fn (): bool => true)->retryable(false)]);
     $this->projects->api(static fn (Api $api): Api => $api->create()->createOnly(['name'])->delete()->delete(false));
-    $panel = Panel::make('staff')->resources([$this->projects])->pages([]);
+    $panel = Panel::make('staff')->guestAccess()->resources([$this->projects])->pages([]);
     $panel->register();
     expect($panel->inspect()->toArray()['resources']['projects']['actions']['create']['api']['results']['route'])
         ->toBe('GET /api/staff/projects/actions/create/results/{requestId}');
@@ -185,7 +185,7 @@ it('keeps the form action and the attribute endpoint independent on the same edi
     Project::forceCreate(['name' => 'Atlas']);
     $this->projects->actions([EditAction::make()->schema([TextInput::make('name')->required()])->api()])
         ->api(static fn (Api $api): Api => $api->update()->updateOnly(['status']));
-    Panel::make('staff')->resources([$this->projects])->pages([])->register();
+    Panel::make('staff')->guestAccess()->resources([$this->projects])->pages([])->register();
     $headers = ['CONTENT_TYPE' => JsonApi::MEDIA_TYPE];
     $this->call('POST', '/api/staff/projects/1/actions/edit', server: $headers, content: '{"meta":{"input":{"status":"open"}}}')->assertUnprocessable();
     $this->call('POST', '/api/staff/projects/1/actions/edit', server: $headers, content: '{"meta":{"input":{"name":"Spring"}}}')->assertOk();
@@ -198,7 +198,7 @@ it("applies the edit action's own `authorize()` to API updates", function (): vo
     $this->actingAs(new GenericUser(['id' => 1, 'canEdit' => true]));
     Project::forceCreate(['name' => 'Atlas']);
     $this->projects->actions([EditAction::make()->authorize(false)])->api(static fn (Api $api): Api => $api->update());
-    Panel::make('staff')->resources([$this->projects])->pages([])->register();
+    Panel::make('staff')->guestAccess()->resources([$this->projects])->pages([])->register();
 
     $this->call('PATCH', '/api/staff/projects/1', server: ['CONTENT_TYPE' => JsonApi::MEDIA_TYPE], content: '{"data":{"type":"projects","id":"1","attributes":{"name":"Spring"}}}')
         ->assertForbidden();
@@ -208,7 +208,7 @@ it("applies the edit action's own `authorize()` to API updates", function (): vo
 it('returns the saved attributes even when a read replica is behind', function (): void {
     $this->actingAs(new GenericUser(['id' => 1]));
     $this->projects->api(static fn (Api $api): Api => $api->create());
-    Panel::make('staff')->resources([$this->projects])->pages([])->register();
+    Panel::make('staff')->guestAccess()->resources([$this->projects])->pages([])->register();
     $replica = new PDO('sqlite::memory:');
     $replica->exec('create table projects (id integer primary key, name text, status text, budget integer)');
     DB::connection()->setReadPdo($replica);
@@ -247,7 +247,7 @@ it('checks the receipt instead of repeating a create after an uncertain outcome'
                 }
             }),
     ])->api(static fn (Api $api): Api => $api->create());
-    Panel::make('staff')->resources([$this->projects])->pages([])->register();
+    Panel::make('staff')->guestAccess()->resources([$this->projects])->pages([])->register();
     $create = fn (string $id, string $name) => $this->call('POST', '/api/staff/projects', server: ['CONTENT_TYPE' => JsonApi::MEDIA_TYPE], content: json_encode([
         'data' => ['type' => 'projects', 'attributes' => ['name' => $name]], 'meta' => ['requestId' => $id],
     ]));
@@ -295,8 +295,8 @@ it('distinguishes a database refusal from a query failure in a replacement handl
         CreateAction::make(),
         DeleteAction::make()->using(static fn (): bool => DB::table('missing_audit_log')->insert(['project_id' => 1])),
     ])->api(static fn (Api $api): Api => $api->create()->delete());
-    Panel::make('staff')->resources([$this->projects])->pages([])->register();
-    Panel::make('admin')->resources([
+    Panel::make('staff')->guestAccess()->resources([$this->projects])->pages([])->register();
+    Panel::make('admin')->guestAccess()->resources([
         Resource::make(Project::class)->actions([DeleteAction::make()])->api(static fn (Api $api): Api => $api->delete()),
     ])->pages([])->register();
 

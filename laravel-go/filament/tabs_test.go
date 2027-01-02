@@ -18,7 +18,7 @@ func TestSchemaTabsNeedAKeyWhenTheirLabelCannotSupplyOne(t *testing.T) {
 		schemas.NewTab().Label(filament.HTMLString("<strong>Billing</strong>")),
 	} {
 		tabs := schemas.NewTabs().Tabs([]*schemas.Tab{tab})
-		err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{tabs})))
+		err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{tabs})))
 		if err == nil || !strings.Contains(err.Error(), "a tab needs Key() or a fixed label") {
 			t.Errorf("got %v, want a missing tab key error", err)
 		}

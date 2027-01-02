@@ -516,7 +516,7 @@ func TestDerivedFieldsNeedTheirOwnNonCollectionStatePath(t *testing.T) {
 		{[]filament.Component{forms.NewTextInput("code").Key("other"), forms.NewTextInput("code").DeriveUsing(derive)}, "own state path"},
 	} {
 		form := forms.NewForm("form").Schema(test.fields)
-		err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("settings").Content([]filament.Component{form})))
+		err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("settings").Content([]filament.Component{form})))
 		if err == nil || !strings.Contains(err.Error(), test.want) {
 			t.Errorf("got %v, want an error containing %q", err, test.want)
 		}

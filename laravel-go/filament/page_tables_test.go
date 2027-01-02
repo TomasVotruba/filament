@@ -140,7 +140,7 @@ func newPageTableClient(t *testing.T, fixture pageTableCases, overview func(orde
 		index.GetTable(orders),
 	))
 	orders.Pages(map[string]*filament.Page{"index": index})
-	panel := filament.NewPanel("admin").Resources(orders)
+	panel := filament.NewPanel("admin").GuestAccess().Resources(orders)
 	if overview != nil {
 		panel.Pages(overview(orders))
 	}

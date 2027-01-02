@@ -25,7 +25,7 @@ import (
 )
 
 func fileUploadPanel(form *forms.Form) *filament.Panel {
-	return filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{form}))
+	return filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{form}))
 }
 
 func TestFileUploadsUseThePageURLAndReplaceSettingsIndependently(t *testing.T) {
@@ -750,7 +750,7 @@ func TestFileUploadsCheckWebPHeadersAndRatiosOnlyWhenTheUploadAcceptsWebP(t *tes
 	// A lossless 16 by 9 WebP, generated with `magick -size 16x9 xc:red -define webp:lossless=true webp:-`.
 	photo := webtest.File{Field: "file", Name: "cover.webp", Content: []byte("RIFF\x1c\x00\x00\x00WEBPVP8L\x0f\x00\x00\x00/\x0f\x00\x02\x00\x07\x10\xfd\x8f\xfe\x07\x22\xa2\xff\x01\x00")}
 	upload := filament.NewUpload("documents").MaxSize(1).ScopeUsing(func(*filament.Context) (string, error) { return "member", nil })
-	client := newClient(t, uploadPanel("admin", upload))
+	client := newClient(t, uploadPanel("admin", upload).GuestAccess())
 	uploadFile(client, methodsURL, "form.reference", photo).AssertUnprocessable()
 
 	upload = documents().AcceptedFileTypes("image/webp")

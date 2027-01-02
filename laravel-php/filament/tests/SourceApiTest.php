@@ -54,7 +54,7 @@ it('describes only the caller’s source attributes and list choices without fet
         ->lists(['numbers' => RecordList::make()->only(['number'])])
         ->api(Api::make()->lists(['numbers'])->only(['number', 'status', 'total'])->recordOnly(['number', 'total'])
             ->defaultList(static fn (RecordList $list): RecordList => $list->paginated([5])->filters([SelectFilter::fromAttribute(InvoiceAttribute::Status)->options(['open' => 'Open'])])));
-    Panel::make('staff')->pages([])->resources([$resource])->openApi()->register();
+    Panel::make('staff')->guestAccess()->pages([])->resources([$resource])->openApi()->register();
 
     $this->getJson('/api/staff/openapi.json')->assertUnauthorized();
     $this->actingAs(new GenericUser(['id' => 3]))->getJson('/api/staff/openapi.json')->assertOk()->assertJsonPath('paths', []);
@@ -92,7 +92,7 @@ it('lets resource attributes narrow but not expand source sorting and search', f
         ResourceAttribute::fromAttribute(InvoiceAttribute::Status)->sortable()->searchable(static fn (): bool => true),
         ResourceAttribute::make('notes'),
     ])->api();
-    Panel::make('staff')->pages([])->resources([$resource])->openApi()->register();
+    Panel::make('staff')->guestAccess()->pages([])->resources([$resource])->openApi()->register();
 
     $this->actingAs(new GenericUser(['id' => 1]));
     $parameters = array_column($this->getJson('/api/staff/openapi.json')->assertOk()->json('paths')['/api/staff/invoices']['get']['parameters'], 'schema', 'name');
@@ -134,7 +134,7 @@ it('keeps opaque keys and limits source API reads before applying sparse fields'
         ->authorizeResourceUsing(static fn (GenericUser $user): bool => $user->id !== 3)
         ->authorizeRecordUsing(static fn (Record $record, GenericUser $user): bool => $user->id === 1 || $record->key !== 'B-2')
         ->api();
-    Panel::make('staff')->pages([])->resources([$resource])->register();
+    Panel::make('staff')->guestAccess()->pages([])->resources([$resource])->register();
 
     $this->get('/api/staff/invoices')->assertUnauthorized();
     $this->actingAs(new GenericUser(['id' => 1]));
@@ -162,7 +162,7 @@ it('validates source write permissions, rules and options against the original r
         ->attributes([ResourceAttribute::make('number'), ResourceAttribute::make('status')])
         ->actions([CreateAction::make(), EditAction::make()->schema([TextInput::make('status')])])
         ->api(Api::make()->create()->createOnly(['number', 'status'])->update()->updateOnly(['number', 'status'])->recordOnly(['number']));
-    Panel::make('staff')->pages([])->resources([$resource])->register();
+    Panel::make('staff')->guestAccess()->pages([])->resources([$resource])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
     expect(static fn () => $resource->getAction('edit')->run('007', ['status' => 'open']))->toThrow(AuthorizationException::class, 'Already paid.');
     $headers = ['CONTENT_TYPE' => JsonApi::MEDIA_TYPE];
@@ -181,7 +181,7 @@ it('validates source write permissions, rules and options against the original r
 it('rejects an unsupported source write before publishing the API', function (string $operation): void {
     $source = DataSource::make('invoices')->attributes(InvoiceAttribute::class)->records(static fn (): array => []);
     $resource = Resource::fromSource($source)->actions([CreateAction::make(), EditAction::make(), DeleteAction::make()])->api(Api::make()->{$operation}());
-    $panel = Panel::make('staff')->pages([])->openApi();
+    $panel = Panel::make('staff')->guestAccess()->pages([])->openApi();
 
     expect(static fn (): Panel => $panel->resources([$resource]))->toThrow(LogicException::class, "`{$operation}Using()`")
         ->and($panel->getOpenApiResourceSlugs())->toBe([]);
@@ -191,7 +191,7 @@ it('publishes only creation when the source has no reader', function (): void {
     $source = DataSource::make('invoices')->attributes(InvoiceAttribute::class)
         ->createUsing(static fn (array $data): Record => new Record('007', $data));
     $resource = Resource::fromSource($source)->actions([CreateAction::make()])->api(Api::make()->create());
-    Panel::make('staff')->pages([])->openApi()->resources([$resource])->register();
+    Panel::make('staff')->guestAccess()->pages([])->openApi()->resources([$resource])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
 
     $this->getJson('/api/staff/openapi.json')->assertOk()->assertJsonPath('paths', []);
@@ -201,7 +201,7 @@ it('publishes only creation when the source has no reader', function (): void {
 
 it('does not publish a lookup or edit action for a list-only source', function (): void {
     $source = DataSource::make('invoices')->attributes(InvoiceAttribute::class)->record(false)->records(static fn (): array => []);
-    Panel::make('staff')->pages([])->openApi()->resources([Resource::fromSource($source)->api()])->register();
+    Panel::make('staff')->guestAccess()->pages([])->openApi()->resources([Resource::fromSource($source)->api()])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
     $paths = $this->getJson('/api/staff/openapi.json')->assertOk()->json('paths');
     expect(array_keys($paths))->toBe(['/api/staff/invoices']);
@@ -209,7 +209,7 @@ it('does not publish a lookup or edit action for a list-only source', function (
 
     $source->updateUsing(static fn (Record $record): Record => $record);
     $resource = Resource::fromSource($source)->actions([EditAction::make()->api()])->api();
-    expect(static fn (): Panel => Panel::make('billing')->resources([$resource]))->toThrow(LogicException::class, 'requires record lookups');
+    expect(static fn (): Panel => Panel::make('billing')->guestAccess()->resources([$resource]))->toThrow(LogicException::class, 'requires record lookups');
 });
 
 it('offers agent tools only for the reads and writes the source supports', function (): void {
@@ -219,7 +219,7 @@ it('offers agent tools only for the reads and writes the source supports', funct
         ->records(static fn (): array => $rows)
         ->updateUsing(static fn (Record $record, array $data): Record => app(Record::class, ['key' => $record->key, 'attributes' => $data + $record->attributes]));
     $resource = Resource::fromSource($source)->actions([EditAction::make()])->api();
-    Panel::make('staff')->pages([])->resources([$resource])->register();
+    Panel::make('staff')->guestAccess()->pages([])->resources([$resource])->register();
     $this->actingAs(new GenericUser(['id' => 1]));
     $tools = collect(ResourceTools::make(['invoices' => ['read', 'list', 'update']])->getTools('staff'))->keyBy(static fn (Tool $tool): string => $tool->name());
     $call = static fn (string $name, array $arguments = []): array => json_decode($tools[$name]->handle(new ToolRequest($arguments)), true, flags: JSON_THROW_ON_ERROR);

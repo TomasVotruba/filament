@@ -104,7 +104,7 @@ func TestPageHelpersMatchTypedResourceKeysWithoutReinterpretingLiterals(t *testi
 	}
 	projects := filament.NewResource[project]().Table(tables.NewTable().Columns(tables.NewTextColumn("name"))).
 		Pages(map[string]*filament.Page{"index": filament.NewListRecords("/")})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects))
 	if err := model.Create(client.Context(), &row); err != nil {
 		t.Fatal(err)
 	}
@@ -420,7 +420,7 @@ func TestPageHelpersCallGroupedBulkActionsOnRecordsSelectedAcrossPages(t *testin
 	projects := filament.NewResource[project]().Table(table).Actions(archive).
 		List(filament.NewRecordList().Filters([]filament.ListFilter{filters.NewTextFilter("status")}).Paginated(2))
 	page := filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable(), projects.GetTable().Key("other")))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 1})
 	for index, status := range []string{"open", "open", "open", "open", "closed"} {
 		if err := model.Create(client.Context(), &project{ID: int64(index + 1), Status: status}); err != nil {
 			t.Fatal(err)
@@ -477,7 +477,7 @@ func TestPageHelpersChooseBulkFeedbackUsingTheTranslationLocaleAndTotal(t *testi
 	projects := filament.NewResource[project]().Actions(archive).
 		Table(tables.NewTable().Columns(tables.NewTextColumn("name")).ToolbarActions(actions.NewBulkAction(archive)))
 	page := filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable()))
-	panel := filament.NewPanel("admin").Middleware(locale).Resources(projects).Pages(page)
+	panel := filament.NewPanel("admin").GuestAccess().Middleware(locale).Resources(projects).Pages(page)
 	client := newClient(t, panel, bulkFeedbackTranslations{}).ActingAs(&projectUser{ID: 1})
 	for id := int64(1); id <= 3; id++ {
 		if err := model.Create(client.Context(), &project{ID: id}); err != nil {
@@ -513,7 +513,7 @@ func TestPageHelpersRequireAVisibleBulkActionTriggerToSelectTableRecords(t *test
 	)
 	projects := filament.NewResource[project]().Table(table).Actions(rename)
 	page := filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable()))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 1})
 	filamenttest.Page(t, client, editPage).
 		AssertActionHidden(filamenttest.NewTestAction("projects.toolbarActions.rename").Table().Bulk()).
 		AssertActionDoesNotExist(filamenttest.NewTestAction("visit").Table().Bulk())
@@ -534,7 +534,7 @@ func TestPageHelpersSubmitABulkActionDialogAndRefreshTheSelectedTable(t *testing
 				Table(tables.NewTable().Columns(tables.NewTextColumn("name")).ToolbarActions(bulk))
 			form := forms.NewForm("edit").Schema([]filament.Component{forms.NewTextInput("note"), projects.GetTable()})
 			page := filament.NewPage("edit").Content(filament.NewSchema(form))
-			client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 1, Editor: true})
+			client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(page)).ActingAs(&projectUser{ID: 1, Editor: true})
 			for id := int64(1); id <= 2; id++ {
 				if err := model.Create(client.Context(), &project{ID: id, Name: "Draft"}); err != nil {
 					t.Fatal(err)

@@ -67,9 +67,10 @@ use laravel::auth::Authenticate;
 
 use crate::models::{Project, User};
 
-fn staff_panel(projects: Resource<Project, User>) -> Panel {
+fn staff_panel(projects: Resource<Project, User>) -> Panel<User> {
     Panel::new("staff")
         .middleware(Authenticate)
+        .can_access_panel::<User>(true)
         .resources([projects])
 }
 ```
@@ -462,7 +463,7 @@ use filament::resources::{Attribute, AttributeGroup, RecordList, RecordPage, Res
 use laravel::auth::{Authenticate, policy};
 use laravel::db::Direction;
 
-use crate::models::Project;
+use crate::models::{Project, User};
 
 #[derive(Clone)]
 struct Membership {
@@ -484,7 +485,7 @@ impl ProjectPolicy {
     }
 }
 
-fn organization_panel(default: RecordList<Membership>, active: RecordList<Membership>) -> Panel {
+fn organization_panel(default: RecordList<Membership>, active: RecordList<Membership>) -> Panel<User> {
     let projects = Resource::new(Project::query)
         .authorize_resource_using(ProjectPolicy::view_any)
         .modify_query_using(|membership: &Membership, query| {
@@ -509,11 +510,12 @@ fn organization_panel(default: RecordList<Membership>, active: RecordList<Member
 
     Panel::new("staff")
         .middleware(Authenticate)
+        .can_access_panel::<User>(true)
         .resources([projects])
 }
 
 async fn active_projects(
-    panel: &Panel,
+    panel: &Panel<User>,
     membership: &Membership,
 ) -> laravel::Result<RecordPage<u64>> {
     let projects = panel.resource::<Project, Membership>("projects")?;

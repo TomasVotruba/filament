@@ -94,7 +94,7 @@ fn editor() -> Application {
             notes,
             tool,
         ));
-    common::configure([Panel::new("admin").pages([Page::new("settings").content([form])])])
+    common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
         .with_migrations(migrations())
         .create()
 }

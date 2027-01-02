@@ -9,6 +9,7 @@ it("sends each panel's brand name, logos and favicon", function (): void {
     foreach (json_decode(file_get_contents(__DIR__ . '/../../../conformance/branding.json'), true, flags: JSON_THROW_ON_ERROR) as $index => $case) {
         $configuration = $case['panel'];
         Panel::make("brand{$index}")
+            ->guestAccess()
             ->brandName($configuration['brandName'])
             ->brandLogo($configuration['brandLogo'] ?? null)
             ->darkModeBrandLogo($configuration['darkModeBrandLogo'] ?? null)
@@ -26,6 +27,7 @@ it('resolves branding callbacks during each request and keeps panels and applica
     $brand = 'North';
 
     Panel::make('staff')
+        ->guestAccess()
         ->brandName(static function () use (&$brand): string {
             return "{$brand} Staff";
         })
@@ -34,7 +36,7 @@ it('resolves branding callbacks during each request and keeps panels and applica
         })
         ->favicon('/images/staff.png')
         ->register();
-    Panel::make('customers')->brandName('Customers')->darkModeBrandLogo('/images/customers-dark.svg')->register();
+    Panel::make('customers')->guestAccess()->brandName('Customers')->darkModeBrandLogo('/images/customers-dark.svg')->register();
     Route::get('/welcome', static fn () => Inertia::render('Welcome'));
 
     $this->get('/staff/dashboard', ['X-Inertia' => 'true'])
@@ -56,13 +58,13 @@ it('resolves branding callbacks during each request and keeps panels and applica
 
 it('falls back to the application name for a blank brand name', function (): void {
     config(['app.name' => 'Acme']);
-    Panel::make('staff')->brandName(static fn (): string => '')->register();
+    Panel::make('staff')->guestAccess()->brandName(static fn (): string => '')->register();
 
     $this->get('/staff/dashboard', ['X-Inertia' => 'true'])->assertJsonPath('props.panel.brandName', 'Acme');
 });
 
 it("rejects a logo that isn't a URL", function (): void {
-    Panel::make('staff')->brandLogo(static fn (): HtmlString => new HtmlString('<svg></svg>'))->register();
+    Panel::make('staff')->guestAccess()->brandLogo(static fn (): HtmlString => new HtmlString('<svg></svg>'))->register();
 
     $this->withoutExceptionHandling();
 

@@ -393,6 +393,7 @@ async fn calendar_settings_follow_the_request_locale_and_the_last_declaration() 
             .datalist(["08:00"]),
     ));
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .middleware(common::request_locale)
         .pages([Page::new("settings").content([form])])]);
     let page = app

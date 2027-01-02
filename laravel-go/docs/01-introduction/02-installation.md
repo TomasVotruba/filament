@@ -92,12 +92,22 @@ Create `filament/panel.go` in your application, and define a panel in it:
 ```go
 package filament
 
-import "github.com/filamentphp/filament-laravel-go"
+import (
+	"strings"
+
+	"github.com/filamentphp/filament-laravel-go"
+
+	"app/models"
+)
 
 func Panel() *filament.Panel {
-	return filament.NewPanel("admin")
+	return filament.NewPanel("admin").
+		Login[models.User]().
+		CanAccessPanel(func(user *models.User) bool { return strings.HasSuffix(user.Email, "@example.com") })
 }
 ```
+
+`Login()` adds a login page for your application's [user type](../panels/authentication), and `CanAccessPanel()` decides which signed-in users may enter. Sign in with a user whose email matches, created with your application's sign-up, a seeder or a factory, or enable [registration](../panels/authentication#enabling-registration). A panel with pages, resources or embedded schemas must [decide who may open it](../panels/overview#protecting-a-panel), or the app stops at startup.
 
 Register the panel as a package of your application in `bootstrap/app.go`. The example imports your application's `filament` package as `apppanel`, since the module's package is also `filament`:
 
@@ -115,9 +125,6 @@ laravel.Options{
 }
 ```
 
-Run `npm run dev`, which starts your Laravel Go server and Vite together, or build the assets with `npm run build`, then visit `/admin` to see the panel's dashboard.
-
-> [!WARNING]
-> Anyone can open a panel until you [protect it with middleware](../panels/overview#protecting-a-panel).
+Run `npm run dev`, which starts your Laravel Go server and Vite together, or build the assets with `npm run build`, then visit `/admin` to sign in and see the panel's dashboard.
 
 Next, build a settings page with the [quickstart](quickstart).

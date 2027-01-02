@@ -306,7 +306,7 @@ async fn records_respect_denied_named_sorts_and_the_inherited_allowlist() {
             .records(records),
     ]);
     let app = data_app(
-        Panel::new("admin").resources([projects]).pages([page]),
+        Panel::new("admin").guest_access(true).resources([projects]).pages([page]),
         None,
     );
     for (id, table, order, sortable) in [
@@ -344,7 +344,7 @@ async fn records_respect_denied_named_sorts_and_the_inherited_allowlist() {
 #[laravel::test]
 async fn data_sources_answer_the_shared_data_requests() {
     let fixture = fixture();
-    let panel = Panel::new("admin").pages([]).resources(vec![
+    let panel = Panel::new("admin").guest_access(true).pages([]).resources(vec![
         projects(),
         scoped().slug("archive").data_source(true),
         scoped()
@@ -436,7 +436,7 @@ impl Attributes for RelatedAttribute {
 
 #[laravel::test]
 async fn data_reads_use_only_variants_and_explicit_related_values_but_keep_list_defaults() {
-    let panel = Panel::new("admin").pages([]).resources([
+    let panel = Panel::new("admin").guest_access(true).pages([]).resources([
         scoped()
             .relationships([Project::organization])
             .attributes(|_: &User| {
@@ -534,7 +534,7 @@ async fn pagination_modes_bind_data_cursors_to_the_source_and_caller() {
         )
         .data_source(true);
     let app = data_app(
-        Panel::new("admin").pages([]).resources([resource]),
+        Panel::new("admin").guest_access(true).pages([]).resources([resource]),
         Some(source),
     );
     app.scope(seed).await.unwrap();
@@ -632,7 +632,7 @@ async fn pagination_modes_use_numbered_options_and_lookups_with_a_cursor_provide
             let rows = matches.next().into_iter().collect();
             Ok(Records::simple(rows, matches.next().is_some()))
         });
-    let app = data_app(Panel::new("admin").pages([]), Some(source));
+    let app = data_app(Panel::new("admin").guest_access(true).pages([]), Some(source));
     let read = async |body: Value| {
         app.post("/_data/cities")
             .acting_as(&member(1, 7))
@@ -694,7 +694,7 @@ async fn data_source_list_searches_are_scoped_and_separate_from_title_searches()
         )
         .data_source(true);
     let app = data_app(
-        Panel::new("admin").pages([]).resources([projects]),
+        Panel::new("admin").guest_access(true).pages([]).resources([projects]),
         Some(countries),
     );
     app.scope(seed).await.unwrap();
@@ -773,7 +773,7 @@ async fn grouping_honors_both_the_column_and_the_resource_attribute_on_each_row(
         .list(RecordList::new().groups(["name", "budget"]));
     let page = Page::new("settings").content([projects.get_table()]);
     let app = data_app(
-        Panel::new("admin").resources([projects]).pages([page]),
+        Panel::new("admin").guest_access(true).resources([projects]).pages([page]),
         None,
     );
     app.scope(seed).await.unwrap();
@@ -833,7 +833,7 @@ async fn grouping_for_sources_requires_an_offered_attribute_even_on_sparse_reads
             .default_group_direction(Direction::Desc),
     );
     let app = data_app(
-        Panel::new("admin").pages([]).resources([resource]),
+        Panel::new("admin").guest_access(true).pages([]).resources([resource]),
         Some(source),
     );
     app.scope(async || {
@@ -916,7 +916,7 @@ async fn a_standalone_list_narrows_the_values_and_title_it_offers() {
             let rows = country_rows(&countries, &options);
             async { Ok(rows) }
         });
-    let app = data_app(Panel::new("admin").pages([]), Some(source));
+    let app = data_app(Panel::new("admin").guest_access(true).pages([]), Some(source));
     let read = async |body: Value| {
         let response = app
             .post("/_data/countries")
@@ -991,7 +991,7 @@ async fn options_are_labelled_by_key_when_the_caller_may_never_view_a_standalone
                 .collect();
             async { Ok(rows) }
         });
-    let app = data_app(Panel::new("admin").pages([]), Some(source));
+    let app = data_app(Panel::new("admin").guest_access(true).pages([]), Some(source));
     let read = async |user: i64, body: Value| {
         let response = app
             .post("/_data/populations")
@@ -1033,7 +1033,7 @@ impl Attributes for TenantAttribute {
 
 #[laravel::test]
 async fn data_sources_need_published_titles_and_canonical_keys() {
-    let panel = Panel::new("admin").pages([]).resources([
+    let panel = Panel::new("admin").guest_access(true).pages([]).resources([
         scoped()
             .attributes(TenantAttribute::VARIANTS)
             .record_title_attribute(Project::active)
@@ -1101,7 +1101,7 @@ async fn data_sources_need_published_titles_and_canonical_keys() {
 #[should_panic(expected = "reads only its own `list()`")]
 fn standalone_data_sources_read_only_their_own_list() {
     let source = countries(Map::new()).lists(["active"]);
-    let _ = data_app(Panel::new("admin").pages([]), Some(source));
+    let _ = data_app(Panel::new("admin").guest_access(true).pages([]), Some(source));
 }
 
 #[laravel::test]
@@ -1112,7 +1112,7 @@ async fn data_requests_read_through_the_registered_resource_query() {
         counted.fetch_add(1, Ordering::SeqCst);
         query
     });
-    let app = data_app(Panel::new("admin").pages([]).resources([projects]), None);
+    let app = data_app(Panel::new("admin").guest_access(true).pages([]).resources([projects]), None);
     app.scope(seed).await.unwrap();
 
     app.post("/admin/_data/projects")
@@ -1126,7 +1126,7 @@ async fn data_requests_read_through_the_registered_resource_query() {
 
 #[laravel::test]
 async fn data_requests_must_be_json_objects() {
-    let app = data_app(Panel::new("admin").pages([]).resources([projects()]), None);
+    let app = data_app(Panel::new("admin").guest_access(true).pages([]).resources([projects()]), None);
     app.scope(seed).await.unwrap();
 
     for (content_type, body) in [("application/json", r#"["name"]"#), ("text/plain", "{}")] {
@@ -1143,7 +1143,7 @@ async fn data_requests_must_be_json_objects() {
 
 #[laravel::test]
 async fn filter_values_are_scalars_or_filter_form_fields() {
-    let app = data_app(Panel::new("admin").pages([]).resources([projects()]), None);
+    let app = data_app(Panel::new("admin").guest_access(true).pages([]).resources([projects()]), None);
     app.scope(seed).await.unwrap();
     let post = async |filters: Value| {
         app.post("/admin/_data/projects")
@@ -1178,7 +1178,7 @@ async fn filter_values_are_scalars_or_filter_form_fields() {
 async fn data_sources_need_an_allowed_relationship_for_related_values() {
     let projects =
         scoped().data_source(|source: DataSource<User>| source.only(["organization.name"]));
-    let app = data_app(Panel::new("admin").pages([]).resources([projects]), None);
+    let app = data_app(Panel::new("admin").guest_access(true).pages([]).resources([projects]), None);
     app.scope(seed).await.unwrap();
 
     let response = app
@@ -1200,6 +1200,7 @@ async fn data_sources_need_an_allowed_relationship_for_related_values() {
 async fn the_api_alone_does_not_register_data_requests() {
     let app = data_app(
         Panel::new("admin")
+            .guest_access(true)
             .pages([])
             .resources([scoped().api(true)]),
         None,
@@ -1216,6 +1217,7 @@ async fn the_api_alone_does_not_register_data_requests() {
 #[should_panic(expected = "unknown data source list [missing] on resource [projects]")]
 fn data_sources_publish_only_defined_lists() {
     let _ = Panel::new("admin")
+        .guest_access(true)
         .pages([])
         .resources([scoped().data_source(|source: DataSource<User>| source.lists(["missing"]))]);
 }

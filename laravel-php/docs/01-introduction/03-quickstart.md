@@ -4,7 +4,7 @@ title: Quickstart
 
 ## Introduction
 
-This guide builds a settings page with a form that loads the site's name and support email, validates changes and saves them. It assumes you've [installed Filament](installation) and that your application already lets users sign in.
+This guide builds a settings page with a form that loads the site's name and support email, validates changes and saves them. It assumes you've [installed Filament](installation).
 
 ## Building the settings page
 
@@ -46,20 +46,22 @@ The form's `fillUsing()` loads the saved settings, and `submitUsing()` saves the
 
 ## Registering the settings page
 
-Replace the panel in your `FilamentServiceProvider` with this one. `pages()` replaces the default dashboard, and the `auth` middleware requires users to sign in:
+Add the page to the panel in your `FilamentServiceProvider`. `pages()` replaces the default dashboard:
 
 ```php
 use App\Filament\Pages\Settings;
+use App\Models\User;
 use Filament\Panel;
 
 Panel::make('admin')
-    ->middleware(['auth'])
+    ->login()
+    ->canAccessPanel(static fn (User $user): bool => str_ends_with($user->email, '@example.com'))
     ->pages([Settings::class])
     ->register();
 ```
 
 > [!WARNING]
-> Every signed-in user can change these settings. To limit them to administrators, [check the user's permissions](../security/authorizing-users).
+> Every user the panel admits can change these settings. To limit them further, [check the user's permissions](../security/authorizing-users).
 
 ## Trying the form
 

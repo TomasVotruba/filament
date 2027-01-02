@@ -18,7 +18,7 @@ use Illuminate\Foundation\Exceptions\Handler;
 
 it('refreshes a read-only branch using the current draft without running form hooks or saving', function (): void {
     $writes = 0;
-    Panel::make('admin')->pages([Page::make('sales')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('sales')->content([
         Form::make('filters')->schema([
             TextInput::make('period')->default('month')->afterStateUpdated(static function () use (&$writes): void {
                 $writes++;
@@ -41,7 +41,7 @@ it('refreshes a read-only branch using the current draft without running form ho
 
 it('rechecks visibility and polling configuration without a subject or broadcaster', function (): void {
     $settings = (object) ['allowed' => true, 'interval' => '250ms'];
-    Panel::make('admin')->pages([Page::make('sales')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('sales')->content([
         Text::make('Revenue')->key('total')->hidden(static fn (): bool => ! $settings->allowed)
             ->poll(static fn (): ?string => $settings->interval),
         Text::make('Static')->key('static')->poll('1m')->poll(null),
@@ -58,7 +58,7 @@ it('rechecks visibility and polling configuration without a subject or broadcast
 });
 
 it('rejects unsupported polling targets', function (Closure $component): void {
-    expect(static fn () => Panel::make('admin')->pages([
+    expect(static fn () => Panel::make('admin')->guestAccess()->pages([
         Page::make('sales')->content([$component()]),
     ])->register())->toThrow(LogicException::class);
 })->with([
@@ -69,7 +69,7 @@ it('rejects unsupported polling targets', function (Closure $component): void {
 ]);
 
 it('validates fixed `poll()` intervals at registration', function (string $interval, ?int $milliseconds): void {
-    $register = static fn () => Panel::make('admin')->pages([Page::make('sales')->content([
+    $register = static fn () => Panel::make('admin')->guestAccess()->pages([Page::make('sales')->content([
         Text::make('Revenue')->key('total')->poll($interval),
     ])])->register();
 
@@ -93,7 +93,7 @@ it('checks read-only restrictions in nested dynamic display projections', functi
             Text::make('Upload')->upload(Upload::make('documents')),
         ]),
     ]);
-    Panel::make('admin')->pages([Page::make('sales')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('sales')->content([
         Section::make('Summary')->key('summary')->poll('1s')->schema([$items]),
     ])])->register();
 
@@ -102,7 +102,7 @@ it('checks read-only restrictions in nested dynamic display projections', functi
 });
 
 it('rejects polling from a dynamic schema inside a direct-submit form', function (): void {
-    Panel::make('admin')->pages([Page::make('sales')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('sales')->content([
         Form::make('editor')->submitDirectly()->schema([
             Section::make()->schema(static fn (): array => [Text::make('Preview')->key('preview')->poll('1s')]),
         ]),
@@ -113,7 +113,7 @@ it('rejects polling from a dynamic schema inside a direct-submit form', function
 });
 
 it('retains polling metadata for locally revealed content but refuses hidden refreshes', function (): void {
-    Panel::make('admin')->pages([Page::make('sales')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('sales')->content([
         Form::make('filters')->schema([
             TextInput::make('period')->default('hidden'),
             Section::make()->hidden(Expression::state('period')->is('hidden'))->schema([
@@ -131,7 +131,7 @@ it('retains polling metadata for locally revealed content but refuses hidden ref
 });
 
 it('refreshes a read-only component in a page-owned modal', function (): void {
-    Panel::make('admin')->pages([Page::make('sales')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('sales')->content([
         Action::make('open')->modal(Modal::make()->schema([
             Text::make('Revenue')->key('total')->poll('1s'),
         ])),
@@ -148,7 +148,7 @@ it('refreshes a read-only component in a page-owned modal', function (): void {
 
 it('resolves a batch once and keeps failures separate from neighboring results', function (): void {
     $resolutions = 0;
-    Panel::make('admin')->pages([Page::make('sales')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('sales')->content([
         Section::make()->schema(static function () use (&$resolutions): array {
             $resolutions++;
 
@@ -181,7 +181,7 @@ it('preserves native reporting when a batch exception renders as an access refus
         return false;
     });
     $handler->renderable(static fn (RuntimeException $exception) => response()->json(['message' => 'Unavailable'], 403));
-    Panel::make('admin')->pages([Page::make('sales')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('sales')->content([
         Text::make(static fn (): never => throw new RuntimeException('Private failure'))->key('total')->poll('1s'),
         Text::make('Orders')->key('orders')->poll('1s'),
     ])])->register();
@@ -198,7 +198,7 @@ it('preserves native reporting when a batch exception renders as an access refus
 
 it('rejects malformed or unbounded batches before refreshing any target', function (mixed $components): void {
     $reads = 0;
-    Panel::make('admin')->pages([Page::make('sales')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('sales')->content([
         Text::make(static function () use (&$reads): string {
             $reads++;
 

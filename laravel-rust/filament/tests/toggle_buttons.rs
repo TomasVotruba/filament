@@ -284,6 +284,7 @@ async fn nonempty_color_and_icon_maps_replace_those_of_enums_and_boolean() {
             .boolean(),
     ]);
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .middleware(common::request_locale)
         .pages([Page::new("settings").content([form])])]);
 

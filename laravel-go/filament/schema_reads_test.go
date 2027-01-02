@@ -141,7 +141,7 @@ func displayProjects() *filament.Resource[displayProject] {
 
 func (s schemaReads) client(t *testing.T, queries *[]string, projects *filament.Resource[displayProject], components ...filament.Component) *laraveltest.Client {
 	t.Helper()
-	panel := filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(components))
+	panel := filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(components))
 	client := newAppWithQueryListener(t, false, func(_ context.Context, query db.ExecutedQuery) {
 		if strings.Contains(query.SQL, "projects") || strings.Contains(query.SQL, "display_") {
 			*queries = append(*queries, query.SQL)
@@ -420,7 +420,7 @@ func TestResourceTableKeepsScopedPivotLinksWithTheirOwnParent(t *testing.T) {
 		tables.NewTextColumn("editors.name").Searchable(true).Sortable(true),
 		tables.NewTextColumn("editors_count").Counts("editors").SearchableIsIndividual(true).Sortable(true),
 	))
-	client := newClient(t, filament.NewPanel("admin").Resources(teams).Pages(filament.NewPage("edit").Content(filament.NewSchema(teams.GetTable()))))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams).Pages(filament.NewPage("edit").Content(filament.NewSchema(teams.GetTable()))))
 	example := relationshipActionExample(t)
 	example.seed(t, client)
 	if err := db.Table("team_links").Insert(client.Context(), db.Values{"team_id": 2, "member_id": example.Linked, "editor": true}); err != nil {

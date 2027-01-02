@@ -69,7 +69,7 @@ func TestGlobalSearchGroupsScopedRecordsAndMatchesOnlyAuthorizedAttributes(t *te
 
 			return "", nil
 		})
-	panel := filament.NewPanel("staff").GlobalSearchKeyBindings("command+k", "ctrl+k").
+	panel := filament.NewPanel("staff").GuestAccess().GlobalSearchKeyBindings("command+k", "ctrl+k").
 		GlobalSearchDebounce(func(*filament.Context) (time.Duration, error) { return 250 * time.Millisecond, nil }).
 		Resources(projects, catalogue).Pages(filament.NewPage("home"), filament.NewSimplePage("welcome"))
 	client := newClient(t, panel)
@@ -128,7 +128,7 @@ func TestGlobalSearchLimitsMatchesBeforeRecordChecksAndBatchesRelatedDetails(t *
 		if strings.Contains(query.SQL, "projects") || strings.Contains(query.SQL, "data_organizations") {
 			queries = append(queries, query.SQL)
 		}
-	}, filament.NewPanel("staff").Resources(projects))
+	}, filament.NewPanel("staff").GuestAccess().Resources(projects))
 	fixture, rows := readDataFixture(t)
 	for index := range 51 {
 		rows = append(rows, db.Values{"id": 10 + index, "organization_id": 7, "active": true, "name": "Pine", "status": "open", "budget": 0})
@@ -175,7 +175,7 @@ func TestGlobalSearchShowsEnumLabelsAndDecimalDetails(t *testing.T) {
 		Attributes([]filament.ResourceAttribute{filament.NewAttribute("name").Searchable(true), filament.NewAttribute("status"), filament.NewAttribute("budget")}).
 		GlobalSearchResultDetails([][2]string{{"Status", "status"}, {"Budget", "budget"}}).
 		Pages(map[string]*filament.Page{"view": filament.NewResourcePage("/{record}")})
-	client := newClient(t, filament.NewPanel("staff").Resources(projects))
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(projects))
 	if err := db.Table("projects").Insert(client.Context(),
 		db.Values{"id": 1, "organization_id": 7, "active": true, "name": "Oak", "status": "open", "budget": 1200},
 		db.Values{"id": 2, "organization_id": 7, "active": true, "name": "Oak", "status": "awaiting_pickup", "budget": 0},
@@ -210,7 +210,7 @@ func TestGlobalSearchMatchesCollectionsWithoutLoadingThemAndReadsOneChildPerPare
 
 		return fmt.Sprint(record.Attributes["name"], ": ", record.Attributes["first_task.title"]), nil
 	}).GlobalSearchResultURL("/projects")
-	client := newClient(t, filament.NewPanel("staff").Resources(projects))
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(projects))
 	if err := db.Table("schema_projects").Insert(client.Context(), db.Values{"id": 1, "name": "Oak"}, db.Values{"id": 2, "name": "Ash"}); err != nil {
 		t.Fatal(err)
 	}
@@ -237,7 +237,7 @@ func TestGlobalSearchRequiresPageAndEditAccessEvenForCustomDestinations(t *testi
 			"summary": filament.NewResourcePage("/summary"),
 		})
 	archive := filament.NewResource[project]().Slug("archive").Pages(map[string]*filament.Page{"view": filament.NewResourcePage("/{record}")})
-	client := newClient(t, filament.NewPanel("staff").Resources(projects, archive).Pages(
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(projects, archive).Pages(
 		filament.NewPage("dashboard"), filament.NewPage("reports").AuthorizeAccess(auth.DenyAsNotFound()),
 	))
 	_, rows := readDataFixture(t)
@@ -280,7 +280,7 @@ func TestGlobalSearchChecksTheEditActionWithViewerHeadersAndOnlyTheDestinationQu
 		Attributes([]filament.ResourceAttribute{filament.NewAttribute("name").Searchable(true)}).
 		Form(filament.NewSchema(forms.NewTextInput("name"))).Actions(edit).
 		Pages(map[string]*filament.Page{"edit": filament.NewEditRecord("/{record}/edit")})
-	client := newClient(t, filament.NewPanel("staff").Resources(projects)).ActingAs(&projectUser{ID: 7})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(projects)).ActingAs(&projectUser{ID: 7})
 	if err := model.Create(client.Context(), &namedProject{ID: 1, Name: "atlas"}); err != nil {
 		t.Fatal(err)
 	}
@@ -313,7 +313,7 @@ func TestGlobalSearchAuthorizesTheDestinationRecordAndQueryInsteadOfTheOrigin(t 
 				return auth.Allow(request.PathValue("record") == "1" && request.URL.Query().Get("tab") == "summary")
 			}),
 		})
-	client := newClient(t, filament.NewPanel("staff").Resources(projects))
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(projects))
 	_, rows := readDataFixture(t)
 	if err := db.Table("projects").Insert(client.Context(), rows...); err != nil {
 		t.Fatal(err)
@@ -358,7 +358,7 @@ func TestGlobalSearchChecksFieldAccessBeforeMatchingAndBeforeCallingResultCallba
 
 			return [][2]string{{"Name", record.Attributes["name"].(string)}, {"Blank", " "}, {"Phase", "0"}}, nil
 		})
-	client := newClient(t, filament.NewPanel("staff").Resources(projects)).ActingAs(&resourceReader{ID: 2})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(projects)).ActingAs(&resourceReader{ID: 2})
 	fixture, rows := readDataFixture(t)
 	if err := db.Table("projects").Insert(client.Context(), rows...); err != nil {
 		t.Fatal(err)
@@ -384,7 +384,7 @@ func TestGlobalSearchRechecksPartiallyVisibleMatchesOncePerSetOfReadableAttribut
 		if strings.Contains(query.SQL, "projects") {
 			queries = append(queries, strings.ToLower(query.SQL))
 		}
-	}, filament.NewPanel("staff").Resources(projects)).ActingAs(&resourceReader{ID: 2})
+	}, filament.NewPanel("staff").GuestAccess().Resources(projects)).ActingAs(&resourceReader{ID: 2})
 	_, rows := readDataFixture(t)
 	rows = append(rows, db.Values{"id": 9, "organization_id": 7, "active": true, "name": "Fir", "status": "closed", "budget": 0})
 	if err := db.Table("projects").Insert(client.Context(), rows...); err != nil {

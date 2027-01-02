@@ -209,7 +209,7 @@ function registerPersistenceForm(Form $form): void
         $form->protectAgainstConflicts();
     }
 
-    Panel::make('admin')->pages([Page::make('persistence')->content([$form])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('persistence')->content([$form])])->register();
 }
 
 /** @return array<string, mixed> */
@@ -244,7 +244,7 @@ function persistenceTenantContext(int $organizationId): Context
 {
     DB::statement('create table persisted_organizations (id integer primary key)');
     DB::table('persisted_organizations')->insert([['id' => 1], ['id' => 2]]);
-    Panel::make('admin')->tenant(PersistedOrganization::class)->scopeModelToTenant(PersistedComment::class, 'organization')->register();
+    Panel::make('admin')->canAccessPanel(true)->tenant(PersistedOrganization::class)->scopeModelToTenant(PersistedComment::class, 'organization')->register();
 
     // Only the form request has a tenant, not the application request.
     $request = Request::create('/admin');
@@ -420,7 +420,7 @@ it('protects only the forms that opt in, even when they share a mapping', functi
     $mapping = postMapping();
     $editor = static fn (string $key): Form => Form::make($key)->subject(static fn (): PersistedPost => $post->fresh())
         ->persistence($mapping)->schema([TextInput::make('title')]);
-    Panel::make('admin')->pages([Page::make('persistence')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('persistence')->content([
         $editor('plain'),
         $editor('protected')->protectAgainstConflicts(),
         $editor('disabled')->protectAgainstConflicts()->protectAgainstConflicts(false),
@@ -1579,7 +1579,7 @@ it('isolates models and schemas when forms share a `ModelPersistence` configurat
     $post = PersistedPost::create(['title' => 'Post title']);
     $comment = $post->comments()->create(['body' => 'Comment body']);
     $mapping = postMapping();
-    Panel::make('admin')->pages([Page::make('persistence')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('persistence')->content([
         Form::make('post')->subject($post)->persistence($mapping)->schema([TextInput::make('value')->attribute('title')]),
         Form::make('comment')->subject($comment)->persistence($mapping)->schema([TextInput::make('value')->attribute('body')]),
     ])])->register();

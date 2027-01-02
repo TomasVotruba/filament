@@ -101,7 +101,7 @@ func numberRule(constraint, operator string, settings map[string]any) map[string
 // of the records a rule matches through its getRecords method.
 func newNumberConstraintTable(t *testing.T, orders *filament.Resource[numberConstraintOrder]) (*laraveltest.Client, func(constraint, operator string, settings map[string]any) []string) {
 	t.Helper()
-	client := newClient(t, filament.NewPanel("admin").Resources(orders).Pages(filament.NewPage("edit").Content([]filament.Component{orders.GetTable()}))).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(orders).Pages(filament.NewPage("edit").Content([]filament.Component{orders.GetTable()}))).ActingAs(&panelUser{ID: 1})
 	seedNumberConstraintOrders(t, client)
 
 	return client, func(constraint, operator string, settings map[string]any) []string {
@@ -123,7 +123,7 @@ func TestNumberConstraintsCompareInclusivelyAtEachEndOfARangeAndLeaveBlankNumber
 			filters.NewNumberConstraint("total").Nullable(true),
 			filters.NewNumberConstraint("items").Integer(true),
 		)}))
-	client := newClient(t, filament.NewPanel("admin").Resources(orders))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(orders))
 	seedNumberConstraintOrders(t, client)
 	for _, test := range []struct {
 		constraint, operator string

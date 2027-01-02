@@ -26,7 +26,7 @@ func TestRelatedWritesUseOnlyNestedRoutesAndTheChildReadIdentifier(t *testing.T)
 					return data, nil
 				}), actions.NewEditAction().RequiresReadIdentifier(true), actions.NewDeleteAction()).
 				API(filament.NewAPI().Create(true).Update(true).Delete(true))
-			client := newClient(t, filament.NewPanel("staff").Resources(members, teams)).ActingAs(&projectUser{ID: 1})
+			client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(members, teams)).ActingAs(&projectUser{ID: 1})
 			if err := db.Table("link_teams").Insert(client.Context(), db.Values{"id": 7}, db.Values{"id": 12}); err != nil {
 				t.Fatal(err)
 			}

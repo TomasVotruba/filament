@@ -37,7 +37,7 @@ it('sends buttons that open URLs, dispatch events and run page actions', functio
 
         return redirect('/admin/reports');
     });
-    Panel::make('admin')->pages([Page::make('reports')])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('reports')])->register();
 
     $this->get('/ship');
     $this->get('/admin/reports', ['X-Inertia' => 'true'])
@@ -49,7 +49,7 @@ it('sends buttons that open URLs, dispatch events and run page actions', functio
 });
 
 it('stores the same buttons with database notifications', function (): void {
-    Panel::make('admin')->pages([Page::make('reports')])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('reports')])->register();
 
     $content = Notification::make()
         ->title('New order')
@@ -91,7 +91,7 @@ it("runs a page action from a notification button with the page's own access che
     $runs = [];
     $allowed = true;
 
-    Panel::make('admin')->pages([Page::make('orders')
+    Panel::make('admin')->guestAccess()->pages([Page::make('orders')
         ->headerActions([
             Action::make('unship')
                 ->visible(static function () use (&$allowed): bool {
@@ -142,7 +142,7 @@ it("runs a page action from a notification button with the page's own access che
 });
 
 it('refuses an action name that more than one action on the page uses', function (): void {
-    Panel::make('admin')->pages([Page::make('orders')
+    Panel::make('admin')->guestAccess()->pages([Page::make('orders')
         ->headerActions([Action::make('refresh')->action(static fn (): null => null)])
         ->content([Section::make('Totals')->key('totals')->schema([Action::make('refresh')->action(static fn (): null => null)])]),
     ])->register();

@@ -88,6 +88,7 @@ fn staff_api(resource: Resource<Project, Caller>) -> Application {
         .with_providers(|providers| {
             providers.add(
                 Panel::new("staff")
+                    .guest_access(true)
                     .open_api(true)
                     .api_middleware(Authenticate::via::<Tokens>())
                     .resources([resource]),
@@ -1193,7 +1194,7 @@ async fn each_route_can_reset_its_overrides_without_changing_the_resource_or_oth
     let registered = Arc::clone(&resource);
     let app = configure()
         .with_providers(|providers| {
-            let panel = |id| Panel::new(id).api_middleware(Authenticate::via::<Tokens>());
+            let panel = |id| Panel::new(id).guest_access(true).api_middleware(Authenticate::via::<Tokens>());
             providers.add(panel("staff").resources([registered]));
             providers.add(
                 panel("office").resources([projects().api(
@@ -1451,10 +1452,11 @@ async fn the_document_schemas_match_real_records_sparse_lists_and_errors() {
 async fn publishing_the_document_and_publishing_reads_are_independent() {
     let app = configure()
         .with_providers(|providers| {
-            providers.add(Panel::new("staff").resources([projects().api(true)]));
-            providers.add(Panel::new("office").open_api(true).open_api(false));
+            providers.add(Panel::new("staff").guest_access(true).resources([projects().api(true)]));
+            providers.add(Panel::new("office").guest_access(true).open_api(true).open_api(false));
             providers.add(
                 Panel::new("empty")
+                    .guest_access(true)
                     .open_api(true)
                     .api_middleware(Authenticate::via::<Tokens>())
                     .modify_open_api_using(|_, _| panic!("removed modifier"))
@@ -1462,6 +1464,7 @@ async fn publishing_the_document_and_publishing_reads_are_independent() {
             );
             providers.add(
                 Panel::new("directory")
+                    .guest_access(true)
                     .open_api(true)
                     .api_middleware(Authenticate::via::<Tokens>())
                     .resources([projects(), projects().slug("disabled").api(false)]),
@@ -1549,6 +1552,7 @@ async fn attribute_schemas_list_settings_and_document_modifications_are_local_to
         .with_providers(|providers| {
             providers.add(
                 Panel::new("staff")
+                    .guest_access(true)
                     .open_api(true)
                     .api_middleware(Authenticate::via::<Tokens>())
                     .middleware(resolve_membership)
@@ -1742,6 +1746,7 @@ async fn hidden_groups_and_empty_selections_do_not_publish_attributes_or_query_c
         .with_providers(|providers| {
             providers.add(
                 Panel::new("staff")
+                    .guest_access(true)
                     .open_api(true)
                     .api_middleware(Authenticate::via::<Tokens>())
                     .resources([
@@ -1789,6 +1794,7 @@ async fn reserved_fields_can_select_records_but_are_not_json_api_attributes() {
         .with_providers(|providers| {
             providers.add(
                 Panel::new("staff")
+                    .guest_access(true)
                     .open_api(true)
                     .api_middleware(Authenticate::via::<Tokens>())
                     .resources([Resource::<_, Caller>::new(TypedProject::query)
@@ -1850,6 +1856,7 @@ async fn a_named_list_can_be_the_only_route_and_use_membership_from_shared_middl
         .with_providers(|providers| {
             providers.add(
                 Panel::new("staff")
+                    .guest_access(true)
                     .open_api(true)
                     .middleware(resolve_membership)
                     .api_middleware(Authenticate::via::<Tokens>())
@@ -1902,6 +1909,7 @@ async fn api_routes_are_opt_in_and_require_a_user_even_without_panel_authenticat
         .with_providers(|providers| {
             providers.add(
                 Panel::new("staff")
+                    .guest_access(true)
                     .middleware(resolve_membership)
                     .resources([
                         projects(),
@@ -1946,6 +1954,7 @@ async fn only_resource_routes_wrap_middleware_errors_and_keep_their_headers() {
         .with_providers(|providers| {
             providers.add(
                 Panel::new("staff")
+                    .guest_access(true)
                     .api_middleware(rate_limited)
                     .resources([projects().api(true)]),
             );
@@ -2056,9 +2065,9 @@ async fn api_requests_enforce_verification_and_preserve_policy_denials_and_failu
 
 #[test]
 fn route_segments_and_explicit_list_names_must_be_valid_unique_and_registered() {
-    assert!(catch_unwind(|| Panel::new("bad/id").open_api(true)).is_err());
+    assert!(catch_unwind(|| Panel::new("bad/id").guest_access(true).open_api(true)).is_err());
     assert!(
-        catch_unwind(|| Panel::new("staff").resources([projects()
+        catch_unwind(|| Panel::new("staff").guest_access(true).resources([projects()
             .api(Api::new().attribute_schema(MappedProject::status, json!({"type":"string"})))]))
         .is_err()
     );
@@ -2073,7 +2082,7 @@ fn route_segments_and_explicit_list_names_must_be_valid_unique_and_registered() 
     ] {
         assert!(
             catch_unwind(|| {
-                Panel::new(panel).resources([projects()
+                Panel::new(panel).guest_access(true).resources([projects()
                     .slug(slug)
                     .lists([
                         ("active", RecordList::new()),

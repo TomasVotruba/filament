@@ -39,13 +39,13 @@ class ProjectUpdates implements TimelineSource
 }
 
 it('rejects ambiguous timeline source keys', function (string $key): void {
-    Panel::make('admin')->pages([Page::make('projects')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([
         Timeline::make()->sources([new ProjectUpdates('team'), new ProjectUpdates($key)]),
     ])])->register();
 })->with(['', ' ', 'team:internal', 'team'])->throws(LogicException::class, 'Timeline sources need unique, nonempty keys without colons.');
 
 it('routes only the current sources and blocks writes on a disabled `Timeline`', function (): void {
-    Panel::make('admin')->pages([Page::make('projects')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([
         Timeline::make()->key('feed')->disabled()
             ->sources([new ProjectUpdates('old')])
             ->sources([new ProjectUpdates('team')]),

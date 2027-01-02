@@ -30,8 +30,8 @@ fn app(mode: &str) -> Application {
             );
         })
         .with_providers(|providers| {
-            providers.add(Panel::new("default"));
-            providers.add(Panel::new("admin").vite_theme("resources/css/admin.css"));
+            providers.add(Panel::new("default").guest_access(true));
+            providers.add(Panel::new("admin").guest_access(true).vite_theme("resources/css/admin.css"));
         })
         .with_routing(|routing, _| {
             routing.web(|route| {

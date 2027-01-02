@@ -34,7 +34,7 @@ use function Filament\Testing\page;
 beforeEach(function (): void {
     $this->actingAs(new GenericUser(['id' => 1]));
 
-    Panel::make('app')->resources([
+    Panel::make('app')->canAccessPanel(true)->resources([
         Resource::make(Project::class)
             ->attributes([Attribute::make('name'), Attribute::make('tags.name'), Attribute::make('tags.type')])
             ->relationships(['tags'])
@@ -152,7 +152,7 @@ it('reads and writes tags of every type when the field allows all types', functi
     $project->attachTags(['admin'], 'role');
     Tag::findOrCreate('Design', 'topic');
 
-    Panel::make('tags')->pages([Page::make('project')->content([
+    Panel::make('tags')->canAccessPanel(true)->pages([Page::make('project')->content([
         Form::make('project')
             ->subject(static fn (): Project => $project)
             ->persistence(ModelPersistence::make()->authorizeUsing(static fn (): bool => true))
@@ -208,7 +208,7 @@ it('shows the tags of an Eloquent subject', function (): void {
     $project->attachTags(['Website']);
     $project->attachTags(['admin'], 'role');
 
-    Panel::make('tags')->pages([Page::make('project')->content([
+    Panel::make('tags')->canAccessPanel(true)->pages([Page::make('project')->content([
         Section::make('Project')->subject(static fn (): Project => $project->load('tags'))->schema([
             SpatieTagsEntry::make('tags'),
             SpatieTagsEntry::make('roles')->type('role'),

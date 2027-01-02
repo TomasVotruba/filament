@@ -66,7 +66,7 @@ it('renders one example of each empty nested item and its `fromState()` preview 
             ]),
         ])),
     ]);
-    Panel::make('admin')->pages([Page::make('teams')->content([$form])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('teams')->content([$form])])->register();
     $node = $this->get('/admin/teams', ['X-Inertia' => 'true'])->assertOk()->json('props.page.schema.0');
     $local = $node['props']['localItems'];
     $members = $local['schema'][0]['schema'][0]['schema'][1];
@@ -91,7 +91,7 @@ it('renders one example of each empty nested item and its `fromState()` preview 
 });
 
 it('allows fixed and expression images in local repeater creation but leaves image callbacks on the server', function (): void {
-    Panel::make('admin')->pages([Page::make('images')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('images')->content([
         Form::make('edit')->schema([
             Repeater::make('fixed')->defaultItems(0)->schema([Image::make('/office.png', 'Office')]),
             Repeater::make('offices')->defaultItems(0)->schema([
@@ -198,7 +198,7 @@ it('defers `afterStateUpdated()` until the browser sends the changed collection'
             $changes[] = $state;
         })->simple(TextInput::make('name')),
     ]);
-    Panel::make('admin')->pages([Page::make('teams')->content([$form])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('teams')->content([$form])])->register();
     $this->get('/admin/teams', ['X-Inertia' => 'true'])->assertOk()->assertJsonPath('props.page.schema.0.props.localItems.fields.members.mode', 'create');
     expect($changes)->toBe([]);
 
@@ -210,7 +210,7 @@ it('defers `afterStateUpdated()` until the browser sends the changed collection'
 });
 
 it('prepares local items when opening an action form on a `POST` request', function (): void {
-    Panel::make('admin')->pages([Page::make('teams')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('teams')->content([
         Action::make('invite')->schema([Repeater::make('members')->defaultItems(0)->simple(TextInput::make('email'))])->action(static fn (array $data): array => $data),
     ])])->register();
 

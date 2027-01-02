@@ -10,7 +10,11 @@ Filament for Laravel Rust builds admin panels for [Laravel Rust](https://laravel
 use filament::forms::{Form, TextInput};
 use filament::{Page, Panel};
 
+use crate::models::User;
+
 Panel::new("admin")
+    .login::<User>()
+    .can_access_panel(|user: &User| user.is_admin)
     .pages([Page::new("settings")
         .title("Settings")
         .content([Form::new("settings")

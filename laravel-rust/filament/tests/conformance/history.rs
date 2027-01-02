@@ -38,6 +38,7 @@ pub(super) fn panel() -> Panel {
     let article =
         Subject::of::<Article>().resolve_using(|_| async { Article::find_or_fail(7).await });
     Panel::new("admin")
+        .guest_access(true)
         .middleware(viewer)
         .resources([posts])
         .pages(

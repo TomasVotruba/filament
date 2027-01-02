@@ -151,6 +151,7 @@ async fn boolean_constraints_describe_true_and_false_to_records_providers_as_val
             async { Ok(Vec::new()) }
         });
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .middleware(common::request_locale)
         .pages([Page::new("settings").content([table])])]);
     let rules = json!([

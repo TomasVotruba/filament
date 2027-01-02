@@ -91,7 +91,7 @@ func TestConflictProtectionRequiresPersistenceOrAManualEditor(t *testing.T) {
 		{configured().SubmitDirectly(true), "SubmitDirectly"},
 		{forms.NewForm("form").Persistence(filament.NewModelPersistence[persistedArticle]()).ProtectAgainstConflicts(true).SubmitDirectly(true), "SubmitDirectly"},
 	} {
-		panel := filament.NewPanel("admin").Pages(filament.NewPage("edit").Content(filament.NewSchema(test.form)))
+		panel := filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content(filament.NewSchema(test.form)))
 		if err := startupError(panel); err == nil || !strings.Contains(err.Error(), test.want) {
 			t.Fatalf("got %v, want error containing %q", err, test.want)
 		}

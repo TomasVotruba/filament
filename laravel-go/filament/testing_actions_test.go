@@ -68,7 +68,7 @@ func TestActionHelpersDistinguishValidationFromTheReportedOutcome(t *testing.T) 
 					return false, nil
 				})).
 				SuccessNotificationTitle("Project archived").SuccessRedirectURL("https://example.com/admin")
-			client := newClient(t, filament.NewPanel("admin").Pages(filament.NewPage("projects").HeaderActions(archive)))
+			client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("projects").HeaderActions(archive)))
 			target := filamenttest.NewTestAction("archive").Arguments(map[string]any{"source": "header"})
 			manager := client.ActingAs(&panelUser{ID: 1})
 			page := filamenttest.Page(t, manager, "/admin/projects?project=7").
@@ -229,7 +229,7 @@ func TestActionHelpersOnlySubmitTheFormTargetedByTheButton(t *testing.T) {
 		actions.NewAction("preview").RequiresConfirmation(true).SubmitForm("previewForm").Arguments(map[string]any{"source": "footer"}),
 		actions.NewAction("save").SubmitForm("editor").Arguments(map[string]any{"source": "save"}),
 	)
-	client := newClient(t, filament.NewPanel("admin").Pages(filament.NewPage("edit").
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").
 		HeaderActions(actions.NewAction("publish").SubmitForm("project").Arguments(map[string]any{"source": "header"}).SuccessNotificationTitle("Published")).
 		Content([]filament.Component{form("project"), actions.NewAction("edit").Modal(modal).SuccessNotificationTitle("Applied")})))
 	filamenttest.Page(t, client, editPage).FillForm(map[string]any{"title": "Project"}).CallAction("publish").
@@ -323,7 +323,7 @@ func TestActionHelpersReportAcceptedBackgroundWork(t *testing.T) {
 	locale := web.MiddlewareFunc(func(request *web.Request, next web.Next) *web.Response {
 		return next(request.WithContext(lang.WithLocale(request, request.Header.Get("X-Locale"))))
 	})
-	client := newClient(t, filament.NewPanel("admin").Middleware(locale).Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{button})))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Middleware(locale).Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{button})))
 	filamenttest.Page(t, client.ActingAs(&panelUser{ID: 1}), editPage).MountAction("start").
 		AssertActionOutcome("accepted").AssertNotified(filament.NewNotification().Title("Accepted").Body("The action finishes in the background.").Info())
 	filamenttest.Page(t, client.ActingAs(&panelUser{ID: 1}).WithHeader("X-Locale", "ar"), editPage).MountAction("start").

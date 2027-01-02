@@ -63,7 +63,7 @@ async fn keyed_subject_items_have_distinct_scopes_and_render_only_selected_value
             "private/key": {"name": "South"}
         }}})),
     );
-    let app = common::app([Panel::new("admin").pages([page])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([page])]);
     let response = app
         .get(PAGE)
         .header("X-Inertia", "true")
@@ -559,7 +559,7 @@ async fn fixed_and_dynamic_display_rows_reject_interactive_components_and_mismat
     ] {
         let page =
             Page::new("settings").content([RepeatableEntry::new("teams").schema([child.clone()])]);
-        let problem = common::configure([Panel::new("admin").pages([page])])
+        let problem = common::configure([Panel::new("admin").guest_access(true).pages([page])])
             .create()
             .boot()
             .await

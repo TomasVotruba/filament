@@ -11,7 +11,7 @@ use Filament\Panel;
 
 it('keeps a date range as one object through edits and formats both endpoints in the field locale', function (): void {
     $saved = [];
-    Panel::make('admin')->pages([Page::make('events')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('events')->content([
         Form::make('form')->submitUsing(static function (array $data) use (&$saved): void {
             $saved[] = $data;
         })->schema([
@@ -50,7 +50,7 @@ it('keeps a date range as one object through edits and formats both endpoints in
 });
 
 it('resolves ordered presets and day limits from the current form and replaces earlier settings', function (): void {
-    Panel::make('admin')->pages([Page::make('events')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('events')->content([
         Form::make('form')->schema([
             DatePicker::make('day')->default('2026-05-02'),
             DateRangePicker::make('all')->presets()->minDays(1)->maxDays(90),
@@ -77,7 +77,7 @@ it('resolves ordered presets and day limits from the current form and replaces e
 });
 
 it('checks fixed presets at registration without evaluating callbacks', function (): void {
-    Panel::make('admin')->pages([Page::make('events')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('events')->content([
         Form::make('form')->schema([
             DateRangePicker::make('period')->presets([
                 'Dynamic' => static fn (): never => throw new RuntimeException('Too early'),
@@ -90,7 +90,7 @@ it('checks fixed presets at registration without evaluating callbacks', function
 it('rejects malformed ranges even when optional and counts inclusive calendar days across a clock change', function (): void {
     config(['app.timezone' => 'America/New_York']);
     $saved = [];
-    Panel::make('admin')->pages([Page::make('events')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('events')->content([
         Form::make('form')->submitUsing(static function (array $data) use (&$saved): void {
             $saved[] = $data;
         })->schema([

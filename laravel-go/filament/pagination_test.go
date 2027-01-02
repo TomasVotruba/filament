@@ -65,7 +65,7 @@ func TestCursorSortsSeekByOneMappedModelFieldWithoutExposingIt(t *testing.T) {
 	column := tables.NewTextColumn("name").Sortable([]string{"budget"}).Searchable(true).SearchableIsIndividual(true)
 	table := tables.NewTable().Columns(column).Paginated(2).PaginationMode(filament.PaginationModeCursor).DefaultSort("name")
 	projects := filament.NewResource[project]().Table(table).List(filament.NewRecordList())
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable()))))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable()))))
 	for index, budget := range []int64{30, 10, 20, 20} {
 		if err := model.Create(client.Context(), &project{ID: int64(index + 1), Name: "Oak", Budget: budget}); err != nil {
 			t.Fatal(err)
@@ -102,7 +102,7 @@ func TestCursorSortsRejectIncompatibleDefaultsAndNeverOfferTheMatchingAttributeI
 	list := filament.NewRecordList().SortQuery("name", byBudget).PaginationMode(filament.PaginationModeCursor)
 	resource := filament.NewResource[project]().Attributes([]filament.ResourceAttribute{filament.NewAttribute("name").Sortable(true)}).
 		List(list).API(filament.NewAPI())
-	client := newClient(t, filament.NewPanel("staff").OpenAPI(true).Resources(resource)).ActingAs(&apiCaller{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().OpenAPI(true).Resources(resource)).ActingAs(&apiCaller{ID: 1})
 	client.Get("/api/staff/projects?sort=name").AssertBadRequest().AssertJSONPath("errors.0.source.parameter", "sort")
 	document := client.Get("/api/staff/openapi.json").AssertOK().JSON[map[string]any]()
 	parameters := parameterSchemas(t, openAPIObject(document, "paths", "/api/staff/projects", "get"))
@@ -250,7 +250,7 @@ func TestPaginationModesTablesEchoOnlySuppliedCursorsAndRecoverEmptyPagesWithout
 			table := tables.NewTable().Query[paginationProject](model.Query[paginationProject]().WhereEq("organization_id", 7).OrWhereEq("organization_id", 9)).
 				Columns(tables.NewTextColumn("name").Sortable(true)).Paginated(2).PaginationMode(mode).
 				RecordURL("/projects")
-			client := newAppWithQueryListener(t, false, func(_ context.Context, query db.ExecutedQuery) { queries = append(queries, query.SQL) }, filament.NewPanel("admin").Pages(filament.NewPage("edit").Content(filament.NewSchema(table))))
+			client := newAppWithQueryListener(t, false, func(_ context.Context, query db.ExecutedQuery) { queries = append(queries, query.SQL) }, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content(filament.NewSchema(table))))
 			seedPaginationProjects(client.Context(), t)
 			queries = nil
 			first := client.PostJSON(methodsURL, call("table", "getRecords", nil, nil)).AssertOK().
@@ -361,7 +361,7 @@ func TestPaginationModesAPIOverridesAndOpenAPIDoNotInferTheTableMode(t *testing.
 			"reset":  filament.NewRecordList().PaginationMode(filament.PaginationModeSimple).WithoutPaginationMode(),
 		}).API(filament.NewAPI().Lists("simple", "cursor", "reset").ModifyListUsing("reset", func(list *filament.RecordList) { list.PaginationMode(filament.PaginationModeSimple) }))
 	mounted := resource.GetTableForList("simple").PaginationMode(filament.PaginationModeDefault).WithoutPaginationMode()
-	client := newClient(t, filament.NewPanel("staff").OpenAPI(true).Resources(resource).
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().OpenAPI(true).Resources(resource).
 		Pages(filament.NewPage("edit").Content(filament.NewSchema(mounted)))).ActingAs(&apiCaller{ID: 1})
 	for index := range 5 {
 		if err := model.Create(client.Context(), &project{ID: int64(index + 1), Name: "Oak"}); err != nil {
@@ -414,7 +414,7 @@ func TestPaginationModesRejectAnotherListAtTheSameTableKey(t *testing.T) {
 	section := schemas.NewSection("Projects").Schema(func(*filament.Context) ([]filament.Component, error) {
 		return []filament.Component{projects.GetTableForList(list).Key("results")}, nil
 	})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(section))))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(section))))
 	for index, status := range []string{"open", "closed", "open"} {
 		if err := model.Create(client.Context(), &project{ID: int64(index + 1), Name: "Oak", Status: status}); err != nil {
 			t.Fatal(err)

@@ -183,7 +183,7 @@ impl Bucket {
                 Ok(())
             });
         let app = common::configure([
-            Panel::new("admin").pages([
+            Panel::new("admin").guest_access(true).pages([
                 Page::new("settings").content([form.clone()]),
                 Page::new("another").content([form]),
             ]),

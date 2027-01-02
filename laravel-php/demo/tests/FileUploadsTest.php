@@ -105,7 +105,7 @@ it('uses absolute signed S3 links for temporary PDFs but keeps photos and perman
         ->and($page->documents->getMaxSize())->toBe(8 * 1024)
         ->and($page->documents->getChunkSize())->toBe($chunkBytes / 1024);
 
-    Panel::make('direct')->pages([$page])->register();
+    Panel::make('direct')->guestAccess()->pages([$page])->register();
     $url = '/direct/file-uploads';
     $component = 'documents.documents';
     $session = config('session.cookie');

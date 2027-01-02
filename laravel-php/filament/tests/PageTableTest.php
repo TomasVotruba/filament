@@ -58,7 +58,7 @@ beforeEach(function (): void {
         ->list(RecordList::make()->modifyQueryUsing(static fn (Builder $query) => $query->where('hidden', false))->filters([SelectFilter::make('status')->options(['shipped' => 'Shipped', 'new' => 'New'])])->paginated([1]))
         ->table(Table::make()->columns([TextColumn::make('number')->searchable(isIndividual: true), TextColumn::make('status'), TextColumn::make('total')->sortable()]))
         ->pages(['index' => ListOrders::route('/')]);
-    Panel::make('admin')->resources([$this->orders])->register();
+    Panel::make('admin')->guestAccess()->resources([$this->orders])->register();
 });
 
 it('shows the page table stats on the first render', function (): void {
@@ -105,7 +105,7 @@ it('refuses to refresh a component that neither reads page state nor polls', fun
 });
 
 it('requires the key of the table to read when the page has several', function (): void {
-    Panel::make('reports')->resources([$this->orders])->pages([Page::make('overview')->content([
+    Panel::make('reports')->guestAccess()->resources([$this->orders])->pages([Page::make('overview')->content([
         Stat::make('Orders', static fn (Context $context): int => $context->getPageTableQuery()->count()),
         $this->orders->getTable()->key('first'),
         $this->orders->getTable()->key('second'),
@@ -115,7 +115,7 @@ it('requires the key of the table to read when the page has several', function (
 })->throws(LogicException::class, 'The page has several tables. Pass the key of the table to read.');
 
 it('reads a named table when the page has several', function (): void {
-    Panel::make('reports')->resources([$this->orders])->pages([Page::make('overview')->content([
+    Panel::make('reports')->guestAccess()->resources([$this->orders])->pages([Page::make('overview')->content([
         Stat::make('Orders', static fn (Context $context): int => $context->getPageTableQuery('second')->count()),
         $this->orders->getTable()->key('first'),
         $this->orders->getTable()->key('second'),
@@ -129,7 +129,7 @@ it('reads a named table when the page has several', function (): void {
 
 it('reads the filters the table restores from the session on the first render', function (): void {
     $table = $this->orders->getTable()->persistFiltersInSession();
-    Panel::make('reports')->resources([$this->orders])->pages([Page::make('overview')->content([
+    Panel::make('reports')->guestAccess()->resources([$this->orders])->pages([Page::make('overview')->content([
         Stat::make('Orders', static fn (Context $context): int => $context->getPageTableQuery()->count()),
         $table,
     ])])->register();
@@ -143,7 +143,7 @@ it('reads the filters the table restores from the session on the first render', 
 });
 
 it('refuses to read the page table from inside a form', function (): void {
-    Panel::make('reports')->resources([$this->orders])->pages([Page::make('overview')->content([
+    Panel::make('reports')->guestAccess()->resources([$this->orders])->pages([Page::make('overview')->content([
         Form::make('settings')->schema([
             Stat::make('Orders', static fn (Context $context): int => $context->getPageTableQuery()->count()),
         ]),
@@ -154,7 +154,7 @@ it('refuses to read the page table from inside a form', function (): void {
 })->throws(LogicException::class, 'Only components outside forms and modals can read the page table.');
 
 it('refuses to read the page table from a component that contains it', function (): void {
-    Panel::make('reports')->resources([$this->orders])->pages([Page::make('overview')->content([
+    Panel::make('reports')->guestAccess()->resources([$this->orders])->pages([Page::make('overview')->content([
         Section::make('Orders')->key('summary')
             ->description(static fn (Context $context): string => "{$context->getPageTableQuery()->count()} orders")
             ->schema([$this->orders->getTable()]),
@@ -164,7 +164,7 @@ it('refuses to read the page table from a component that contains it', function 
 })->throws(LogicException::class, "The page table can't be read by the table or a component that contains it.");
 
 it('refuses to read the page table from a component without a key', function (): void {
-    Panel::make('reports')->resources([$this->orders])->pages([Page::make('overview')->content([
+    Panel::make('reports')->guestAccess()->resources([$this->orders])->pages([Page::make('overview')->content([
         Section::make('Orders')->key('summary')->schema([
             Stat::make(static fn (): string => 'Orders', static fn (Context $context): int => $context->getPageTableQuery()->count()),
             $this->orders->getTable(),
@@ -175,7 +175,7 @@ it('refuses to read the page table from a component without a key', function ():
 })->throws(LogicException::class, 'A component that reads the page table needs a `key()`.');
 
 it('refuses to read a hidden table', function (): void {
-    Panel::make('reports')->resources([$this->orders])->pages([Page::make('overview')->content([
+    Panel::make('reports')->guestAccess()->resources([$this->orders])->pages([Page::make('overview')->content([
         Stat::make('Orders', static fn (Context $context): int => $context->getPageTableQuery()->count()),
         $this->orders->getTable()->hidden(),
     ])])->register();
@@ -184,7 +184,7 @@ it('refuses to read a hidden table', function (): void {
 });
 
 it('refuses to read the page table while resolving visibility', function (): void {
-    Panel::make('reports')->resources([$this->orders])->pages([Page::make('overview')->content([
+    Panel::make('reports')->guestAccess()->resources([$this->orders])->pages([Page::make('overview')->content([
         Stat::make('Several orders', 7)->key('several')
             ->visible(static fn (Context $context): bool => $context->getPageTableQuery()->count() > 1),
         $this->orders->getTable()->key('orders'),
@@ -195,7 +195,7 @@ it('refuses to read the page table while resolving visibility', function (): voi
 
 it('reads every record on the first render when the filters restored from the session no longer validate', function (): void {
     $table = $this->orders->getTable()->persistFiltersInSession();
-    Panel::make('reports')->resources([$this->orders])->pages([Page::make('overview')->content([
+    Panel::make('reports')->guestAccess()->resources([$this->orders])->pages([Page::make('overview')->content([
         Stat::make('Orders', static fn (Context $context): int => $context->getPageTableQuery()->count()),
         $table,
     ])])->register();

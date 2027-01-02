@@ -504,7 +504,7 @@ func TestAMismatchedNilOrUnboundRelationshipPersistenceStopsTheApp(t *testing.T)
 				if collection {
 					component, at = repeater, `field "notes": `
 				}
-				err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{forms.NewForm("form").Schema([]filament.Component{component})})))
+				err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{forms.NewForm("form").Schema([]filament.Component{component})})))
 				if err == nil || !strings.Contains(err.Error(), at+want) {
 					t.Fatalf("got %v, want %s%s", err, at, want)
 				}

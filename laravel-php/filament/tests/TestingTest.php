@@ -18,7 +18,7 @@ use PHPUnit\Framework\AssertionFailedError;
 use function Filament\Testing\page;
 
 it('tests a live field, a keyed entry and a sibling form in the same request context', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         TextEntry::make('status')->key('status')->state('Draft'),
         Form::make('profile')->schema([
             TextInput::make('name')->default('Ada')->live()
@@ -43,7 +43,7 @@ it('tests a live field, a keyed entry and a sibling form in the same request con
 });
 
 it('checks expressions against unsent edits and respects hidden ancestors', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('profile')->schema([
             TextInput::make('name'),
             Section::make('Details')->key('details')->hidden(Expression::state('name')->isBlank())
@@ -60,7 +60,7 @@ it('checks expressions against unsent edits and respects hidden ancestors', func
 });
 
 it('excludes server-hidden values from browser expressions after live updates', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('profile')->schema([
             TextInput::make('mode')->live(),
             TextInput::make('code')->default('A')->hidden(static fn (Get $get): bool => $get('mode') === 'hide'),
@@ -73,7 +73,7 @@ it('excludes server-hidden values from browser expressions after live updates', 
 });
 
 it('fills direct forms without sending intermediate live requests', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('profile')->submitDirectly()->schema([TextInput::make('name')->live(), TextInput::make('email')]),
     ])])->register();
 
@@ -82,7 +82,7 @@ it('fills direct forms without sending intermediate live requests', function ():
 });
 
 it('stops after a failed request but keeps its response readable', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('profile')->schema([TextInput::make('name'), TextInput::make('code')->live()]),
     ])])->register();
 
@@ -94,7 +94,7 @@ it('stops after a failed request but keeps its response readable', function (): 
 });
 
 it('fails at a server error with its exception message', function (bool $submitsDirectly): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('profile')->submitDirectly($submitsDirectly)->schema([TextInput::make('name')])
             ->submitUsing(static fn (): never => throw new RuntimeException('The mail server is offline.')),
     ])])->register();
@@ -104,7 +104,7 @@ it('fails at a server error with its exception message', function (bool $submits
 })->with(['method' => false, 'direct' => true]);
 
 it('finds repeater items after the repeater slots and checks whether each can be deleted', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('profile')->schema([
             Repeater::make('tasks')->default([['name' => 'Locked'], ['name' => 'Open']])
                 ->addAction(static fn (Action $action): Action => $action->label('New task'))

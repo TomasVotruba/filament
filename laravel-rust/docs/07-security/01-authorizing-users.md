@@ -4,7 +4,7 @@ title: Authorizing users
 
 ## Introduction
 
-A panel's [access policy](../panels/authentication) or [middleware](../panels/overview#protecting-a-panel) decides who may open the panel and send its requests. Your callbacks decide what each user may see or change inside it.
+A panel's [access decision](../panels/overview#protecting-a-panel) decides who may open the panel and send its requests. Your callbacks decide what each user may see or change inside it.
 
 ## Treating browser input as untrusted
 

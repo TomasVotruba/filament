@@ -71,6 +71,7 @@ fn app() -> Application {
         Subject::of::<Article>().resolve_using(|_| async { Article::find_or_fail(1).await }),
     );
     let panel = Panel::new("admin")
+        .guest_access(true)
         .resources([resource])
         .pages([Page::new("settings").content([timeline])]);
     let history = History::new()
@@ -389,6 +390,7 @@ fn live_app(access: &'static AtomicBool) -> Application {
         Subject::of::<Article>().resolve_using(|_| async { Article::find_or_fail(1).await }),
     );
     let panel = Panel::new("admin")
+        .guest_access(true)
         .resources([resource])
         .pages([Page::new("settings").content([timeline])]);
     common::configure([panel])

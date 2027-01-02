@@ -54,7 +54,7 @@ beforeEach(function (): void {
 it('filters stored booleans and filled values on a joined query', function (): void {
     // Both tables have `is_featured`, so an unqualified column would be ambiguous.
     $query = Product::query()->select('products.*')->join('categories', 'categories.id', '=', 'products.category_id');
-    Panel::make('admin')->pages([Page::make('products')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('products')->content([
         Table::make()->query($query)->columns([TextColumn::make('id'), TextColumn::make('is_featured'), TextColumn::make('verified_at')])->filters([
             TernaryFilter::make('is_featured'),
             TernaryFilter::make('verified')->attribute('verified_at')->nullable()
@@ -85,7 +85,7 @@ it('filters stored booleans and filled values on a joined query', function (): v
 });
 
 it('applies a default choice on the first load', function (bool $default): void {
-    Panel::make('admin')->pages([Page::make('products')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('products')->content([
         Table::make()->query(Product::query())->columns([TextColumn::make('id'), TextColumn::make('is_featured')])->filters([
             TernaryFilter::make('is_featured')->default(static fn (): bool => $default),
         ]),
@@ -108,7 +108,7 @@ it('runs the chosen custom query as a named filter, including the blank choice',
                 blank: static fn (Builder $query, array $state): Builder => $query->where('id', '!=', $state['value'] ?? 3),
             ),
         ]))->api(Api::make());
-    Panel::make('staff')->resources([$products])->pages([Page::make('overview')->content([$products->getTable()])])->register();
+    Panel::make('staff')->guestAccess()->resources([$products])->pages([Page::make('overview')->content([$products->getTable()])])->register();
 
     // The filter isn't one attribute, so it's available without a readable `verified` attribute.
     $this->get('/api/staff/products?filter[verified]=true')->assertOk()->assertJsonPath('meta.total', 1);
@@ -121,7 +121,7 @@ it('runs the chosen custom query as a named filter, including the blank choice',
 
 it('joins a table in the base query for the chosen and blank queries', function (): void {
     $seen = [];
-    Panel::make('admin')->pages([Page::make('products')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('products')->content([
         Table::make()->query(Product::query())->columns([TextColumn::make('id')])->filters([
             TernaryFilter::make('category')
                 ->baseQuery(static function (Builder $query, array $data) use (&$seen): void {
@@ -155,7 +155,7 @@ it("shares an attribute filter with the API and the caller's view access", funct
         ->attributes([Attribute::make('id'), Attribute::fromAttribute(ProductAttribute::IsFeatured)])
         ->list(RecordList::make()->filters([$filter]))
         ->api(Api::make());
-    Panel::make('staff')->openApi()->resources([$products])->register();
+    Panel::make('staff')->guestAccess()->openApi()->resources([$products])->register();
 
     $this->get('/api/staff/products?filter[is_featured]=true')->assertOk()->assertJsonPath('meta.total', 1);
     $this->get('/api/staff/products?filter[is_featured]=false')->assertOk()->assertJsonPath('meta.total', 1);
@@ -188,7 +188,7 @@ it("lets a list narrow the resource list's ternary filter only with the same mod
         ->attributes([Attribute::make('id'), Attribute::make('verified_at')])
         ->list(RecordList::make()->filters([TernaryFilter::make('verified')->attribute('verified_at')->nullable()]))
         ->api(Api::make()->defaultList(static fn (RecordList $list): RecordList => $list->filters([$nullable ? $narrowed->nullable() : $narrowed])));
-    Panel::make('staff')->resources([$products])->register();
+    Panel::make('staff')->guestAccess()->resources([$products])->register();
 
     $response = $this->get('/api/staff/products?filter[verified]=0');
 

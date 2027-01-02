@@ -43,7 +43,7 @@ beforeEach(function (): void {
     $this->png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
     $this->multipart = ['Accept' => 'application/json', 'Content-Type' => 'multipart/form-data; boundary=files', 'X-Filament-Upload' => 'upload'];
 
-    Panel::make('app')->resources([
+    Panel::make('app')->canAccessPanel(true)->resources([
         Resource::make(Product::class)
             ->relationships(['media'])
             ->form(Schema::make()->components([
@@ -173,7 +173,7 @@ it('keeps existing media and removes the files of new media when the save rolls 
     $front = addImage($product, 'front', $collection);
     $fails = true;
 
-    Panel::make('catalog')->pages([Page::make('product')->content([
+    Panel::make('catalog')->canAccessPanel(true)->pages([Page::make('product')->content([
         Form::make('product')
             ->subject(static fn (): Product => $product)
             ->persistence(ModelPersistence::make()
@@ -209,7 +209,7 @@ it('reads existing media under any file name or disk and submits its display nam
     $product = Product::query()->forceCreate(['name' => 'Lamp']);
     $media = $product->addMediaFromString($this->png)->usingName('Front/back')->usingFileName('front (1).png')->toMediaCollection('product-images', 'local');
 
-    Panel::make('names')->resources([
+    Panel::make('names')->canAccessPanel(true)->resources([
         Resource::make(Product::class)
             ->form(Schema::make()->components([TextInput::make('name'), SpatieMediaLibraryFileUpload::make('images')->collection('product-images')->multiple()->withFileNames()]))
             ->actions([EditAction::make()])
@@ -233,7 +233,7 @@ it('stores the media options on new media and removes moved temporary files once
     Bus::fake([GenerateResponsiveImagesJob::class]);
     $product = Product::query()->forceCreate(['name' => 'Lamp']);
 
-    Panel::make('options')->pages([Page::make('product')->content([
+    Panel::make('options')->canAccessPanel(true)->pages([Page::make('product')->content([
         Form::make('product')
             ->subject(static fn (): Product => $product)
             ->persistence(ModelPersistence::make()->authorizeUsing(static fn (): bool => true))
@@ -311,7 +311,7 @@ it("signs private media, or hides it when the disk can't sign URLs", function (b
     $product = Product::query()->forceCreate(['name' => 'Lamp']);
     $front = $product->addMediaFromString($this->png)->usingFileName('front.png')->toMediaCollection('manuals', 'private');
 
-    Panel::make('private')->resources([
+    Panel::make('private')->canAccessPanel(true)->resources([
         Resource::make(Product::class)
             ->relationships(['media'])
             ->form(Schema::make()->components([SpatieMediaLibraryFileUpload::make('manual')->collection('manuals')->disk('private')]))
@@ -339,7 +339,7 @@ it('replaces the single file of a field without `multiple()`, naming the media a
     $product = Product::query()->forceCreate(['name' => 'Lamp']);
     $manual = addImage($product, 'manual', 'manuals');
 
-    Panel::make('single')->resources([
+    Panel::make('single')->canAccessPanel(true)->resources([
         Resource::make(Product::class)
             ->form(Schema::make()->components([SpatieMediaLibraryFileUpload::make('manual')->collection('manuals')->withFileNames()]))
             ->actions([EditAction::make()])
@@ -358,7 +358,7 @@ it('keeps media removed from the state with `deletable(false)`, counting it towa
     $front = addImage($product, 'front');
     addImage($product, 'back');
 
-    Panel::make('kept')->resources([
+    Panel::make('kept')->canAccessPanel(true)->resources([
         Resource::make(Product::class)
             ->form(Schema::make()->components([SpatieMediaLibraryFileUpload::make('images')->collection('product-images')->multiple()->maxFiles(2)->deletable(false)]))
             ->actions([EditAction::make()])
@@ -380,7 +380,7 @@ it("filters media, reads every collection and shows the collection's fallback UR
     $manual = addImage($product, 'manual', 'manuals');
     $empty = Product::query()->forceCreate(['name' => 'Desk']);
 
-    Panel::make('filtered')->resources([
+    Panel::make('filtered')->canAccessPanel(true)->resources([
         Resource::make(Product::class)
             ->relationships(['media'])
             ->form(Schema::make()->components([
@@ -414,7 +414,7 @@ it('stores rich editor images as media once the record exists, renders them and 
     $field = $json ? 'details' : 'description';
     $content = RichContent::make()->json($json)->upload(SpatieMediaLibraryFileAttachmentProvider::make()->collection('description-images'));
 
-    Panel::make('rich')->resources([
+    Panel::make('rich')->canAccessPanel(true)->resources([
         Resource::make(Product::class)
             ->form(Schema::make()->components([
                 TextInput::make('name')->required(),
@@ -458,7 +458,7 @@ it('stores rich editor images as media once the record exists, renders them and 
 it('shows rich content images on a public disk through permanent URLs', function (): void {
     $content = RichContent::make()->json()->upload(SpatieMediaLibraryFileAttachmentProvider::make()->collection('product-images'));
 
-    Panel::make('public')->resources([
+    Panel::make('public')->canAccessPanel(true)->resources([
         Resource::make(Product::class)
             ->infolist(Schema::make()->components([TextEntry::make('details')->richContent($content)]))
             ->pages(['view' => ViewRecord::route('/{record}')]),

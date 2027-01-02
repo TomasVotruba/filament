@@ -130,6 +130,7 @@ pub struct Public;
 ///     .with_providers(|providers| {
 ///         providers.add(
 ///             Panel::new("admin")
+///                 .guest_access(true)
 ///                 .pages([Page::new("settings")]),
 ///         );
 ///     });
@@ -168,6 +169,7 @@ impl Panel {
                 vite_theme: None,
                 middleware_group: None,
                 middleware: MiddlewareGroup::new(),
+                guest_access: false,
                 #[cfg(feature = "database")]
                 api_middleware: MiddlewareGroup::new(),
                 #[cfg(feature = "database")]
@@ -217,6 +219,14 @@ impl Panel {
             accounts: Some(Accounts::new(true)),
             tenant: PhantomData,
         }
+    }
+
+    /// Opens the panel to everyone, including guests. A panel with pages, resources or embedded
+    /// schemas needs this or `can_access_panel()`.
+    #[must_use]
+    pub fn guest_access(mut self, condition: bool) -> Self {
+        self.settings.guest_access = condition;
+        self
     }
 
     /// Checks the session guard's user on every request without registering account routes.
@@ -668,6 +678,7 @@ pub(crate) struct Settings {
     vite_theme: Option<String>,
     middleware_group: Option<MiddlewareGroup>,
     middleware: MiddlewareGroup,
+    guest_access: bool,
     #[cfg(feature = "database")]
     api_middleware: MiddlewareGroup,
     #[cfg(feature = "database")]
@@ -1007,6 +1018,20 @@ impl Settings {
         if accounts.is_some_and(|accounts| accounts.access.is_none()) {
             problems.push(format!(
                 "{panel}: login() requires an explicit can_access_panel() decision"
+            ));
+        }
+        #[cfg(feature = "database")]
+        let has_resources = !self.resources.is_empty();
+        #[cfg(not(feature = "database"))]
+        let has_resources = false;
+        if self.guest_access && accounts.is_some() {
+            problems.push(format!(
+                "{panel}: guest_access() can't be combined with login() or can_access_panel()"
+            ));
+        } else if !self.guest_access && accounts.is_none()
+            && (!self.pages.is_empty() || !self.embeddable_schemas.is_empty() || has_resources) {
+            problems.push(format!(
+                "{panel}: needs an access decision; call can_access_panel() to choose which signed-in users may enter, or guest_access(true) to open it to everyone"
             ));
         }
         if accounts.is_some_and(|accounts| !accounts.login && accounts.requires_login) {

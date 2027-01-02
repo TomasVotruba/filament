@@ -38,7 +38,7 @@ func TestEachPanelSendsItsBrandNameLogosAndFavicon(t *testing.T) {
 	}
 	packages := []laravel.Package{}
 	for index, test := range cases {
-		panel := filament.NewPanel(fmt.Sprintf("brand%d", index)).BrandName(test.Panel.BrandName)
+		panel := filament.NewPanel(fmt.Sprintf("brand%d", index)).GuestAccess().BrandName(test.Panel.BrandName)
 		if test.Panel.BrandLogo != nil {
 			panel.BrandLogo(*test.Panel.BrandLogo)
 		}
@@ -69,11 +69,11 @@ func TestEachPanelSendsItsBrandNameLogosAndFavicon(t *testing.T) {
 
 func TestBrandingCallbacksResolveDuringEachRequestAndPanelsKeepTheirOwn(t *testing.T) {
 	brand := "North"
-	staff := filament.NewPanel("staff").
+	staff := filament.NewPanel("staff").GuestAccess().
 		BrandName(func(*filament.Context) (string, error) { return brand + " Staff", nil }).
 		BrandLogo(func(*filament.Context) (string, error) { return "/images/" + strings.ToLower(brand) + ".svg", nil }).
 		Favicon("/images/staff.png")
-	customers := filament.NewPanel("customers").
+	customers := filament.NewPanel("customers").GuestAccess().
 		BrandName("Customers").
 		DarkModeBrandLogo("/images/customers-dark.svg")
 	client := newClient(t, staff, customers, webRoutes(func(route *routing.Router) {
@@ -99,7 +99,7 @@ func TestBrandingCallbacksResolveDuringEachRequestAndPanelsKeepTheirOwn(t *testi
 }
 
 func TestABlankBrandNameFallsBackToTheAppName(t *testing.T) {
-	client := newClient(t, filament.NewPanel("staff").BrandName(func(*filament.Context) (string, error) { return " ", nil }))
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().BrandName(func(*filament.Context) (string, error) { return " ", nil }))
 
 	client.Get("/staff/dashboard").AssertOK().AssertProp("panel.brandName", "Laravel")
 }

@@ -34,7 +34,7 @@ async fn boot_error(panel: Panel) -> String {
 #[laravel::test]
 async fn a_well_configured_panel_boots() {
     common::configure([
-        Panel::new("admin").pages(
+        Panel::new("admin").guest_access(true).pages(
             [
                 Page::new("settings").content([Form::new("settings").schema((
                     Select::new("country")
@@ -133,7 +133,7 @@ async fn partial_render_targets_inside_dynamic_items_are_deferred_without_runnin
             Repeater::new("rows").schema([dynamic("cells")]),
         ),
     ] {
-        common::configure([Panel::new("admin").pages([Page::new("settings").content([
+        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
             Form::new("settings").schema((
                 TextInput::new("trigger")
                     .live(true)
@@ -178,7 +178,7 @@ async fn dynamic_items_do_not_allow_partial_render_targets_outside_their_scope()
         "other.stable.cells.0.name",
     ] {
         let error = boot_error(
-            Panel::new("admin").pages([Page::new("settings").content([Form::new("settings")
+            Panel::new("admin").guest_access(true).pages([Page::new("settings").content([Form::new("settings")
                 .schema((
                     TextInput::new("trigger")
                         .live(true)
@@ -214,7 +214,7 @@ fn slot_names_reject_invalid_addresses() {
 #[laravel::test]
 async fn slots_retain_startup_checks_without_evaluating_callbacks() {
     let error = boot_error(
-        Panel::new("admin").pages([Page::new("settings").content([Section::new("Billing")
+        Panel::new("admin").guest_access(true).pages([Page::new("settings").content([Section::new("Billing")
             .key("billing")
             .after_header([
                 Text::new("First").key("same"),
@@ -241,7 +241,7 @@ async fn section_slot_removers_drop_only_their_own_slot() {
             .below_content([Text::new("Kept")])
     };
     let panel =
-        |section: Section| Panel::new("admin").pages([Page::new("settings").content([section])]);
+        |section: Section| Panel::new("admin").guest_access(true).pages([Page::new("settings").content([section])]);
 
     let error = boot_error(panel(invalid().without_below_content())).await;
     assert!(error.contains("billing.afterLabel.same"), "{error}");
@@ -261,7 +261,7 @@ async fn a_fixed_table_empty_state_cannot_bind_nested_fields_to_the_surrounding_
         .empty_state(Section::new("Details").schema([TextInput::new("note").hidden(true)]));
     let form = Form::new("settings").schema([table]);
     let error =
-        boot_error(Panel::new("admin").pages([Page::new("settings").content([form])])).await;
+        boot_error(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])).await;
     assert!(
         error.contains("field [note] cannot bind to the surrounding form"),
         "{error}"
@@ -276,7 +276,7 @@ async fn a_fixed_table_empty_state_cannot_nest_an_inline_form() {
         .empty_state(Section::new("Details").schema([Form::new("create")]));
     let form = Form::new("settings").schema([table]);
     let error =
-        boot_error(Panel::new("admin").pages([Page::new("settings").content([form])])).await;
+        boot_error(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])).await;
     assert!(
         error.contains("cannot nest a form inside another form"),
         "{error}"
@@ -372,14 +372,14 @@ async fn a_section_needs_a_key_or_a_fixed_heading_to_persist_whether_it_is_colla
     ];
     for section in persisting {
         let error =
-            boot_error(Panel::new("admin").pages([Page::new("settings").content([section])])).await;
+            boot_error(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([section])])).await;
         assert!(
             error.contains("it persists its collapsed state, so it needs key() or a fixed heading"),
             "{error}"
         );
     }
 
-    common::configure([Panel::new("admin").pages([Page::new("settings").content([
+    common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
         Section::new("Billing")
             .collapsible(true)
             .persist_collapsed(true),
@@ -411,7 +411,7 @@ async fn schema_values_and_typed_shorthand_boot_without_running_schema_callbacks
             "vector schema callbacks must not execute at startup",
         ))
     });
-    common::configure([Panel::new("admin").pages([
+    common::configure([Panel::new("admin").guest_access(true).pages([
         Page::new("settings").content(
             Schema::new((
                 Form::new("first").schema(fields.clone()),
@@ -491,7 +491,7 @@ async fn a_misconfigured_panel_reports_every_problem_once_with_its_location() {
         Repeater::new("tangled").min_items(3).max_items(2).into(),
     ]);
     let error =
-        boot_error(Panel::new("admin").pages([Page::new("settings").content([settings])])).await;
+        boot_error(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([settings])])).await;
 
     assert_eq!(
         error,
@@ -525,7 +525,7 @@ async fn a_selects_problems_are_listed_in_order() {
         .searchable(true)
         .options(SelectOptions::remote(|_, _| async { Ok(Vec::new()) }))]);
     let error =
-        boot_error(Panel::new("admin").pages([Page::new("settings").content([settings])])).await;
+        boot_error(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([settings])])).await;
 
     assert_eq!(
         error,
@@ -545,7 +545,7 @@ async fn a_select_option_group_cannot_contain_a_group() {
             [SelectOption::group("Inner", [("a", "A")])],
         )])]);
     let error =
-        boot_error(Panel::new("admin").pages([Page::new("settings").content([settings])])).await;
+        boot_error(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([settings])])).await;
 
     assert_eq!(
         error,
@@ -561,7 +561,7 @@ async fn a_repeated_slug_or_key_is_reported_once() {
             .options(SelectOptions::remote(|_, _| async { Ok(Vec::new()) }))])
     };
     let page = move || Page::new("settings").content([form(), form()]);
-    let error = boot_error(Panel::new("admin").pages([page(), page(), page()])).await;
+    let error = boot_error(Panel::new("admin").guest_access(true).pages([page(), page(), page()])).await;
 
     assert_eq!(
         error,
@@ -576,7 +576,7 @@ async fn a_repeated_slug_or_key_is_reported_once() {
 
 #[laravel::test]
 async fn two_panels_cannot_have_the_same_id() {
-    let error = common::configure([Panel::new("admin"), Panel::new("admin").path("backend")])
+    let error = common::configure([Panel::new("admin").guest_access(true), Panel::new("admin").guest_access(true).path("backend")])
         .create()
         .boot()
         .await
@@ -597,7 +597,7 @@ async fn a_component_with_methods_needs_a_key_that_addresses_only_it() {
             .method("greet", |_, _: IgnoredAny| async { Ok(()) })
             .into()
     };
-    let error = boot_error(Panel::new("admin").pages([Page::new("settings").content((
+    let error = boot_error(Panel::new("admin").guest_access(true).pages([Page::new("settings").content((
         greeter(""),
         // Outside the form, `city` doesn't clash with the form's city.
         greeter("city"),
@@ -629,7 +629,7 @@ async fn derived_fields_require_their_own_path_and_cannot_be_collections() {
             .derive_using(|_| async { Ok(json!([])) }),
     ));
     let error =
-        boot_error(Panel::new("admin").pages([Page::new("settings").content([form])])).await;
+        boot_error(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])).await;
     assert!(
         error.contains("a derived field needs its own state path"),
         "{error}"
@@ -644,7 +644,7 @@ async fn derived_fields_require_their_own_path_and_cannot_be_collections() {
 async fn a_field_cant_hold_the_state_of_another() {
     let error =
         boot_error(
-            Panel::new("admin").pages([Page::new("settings").content([Form::new("settings")
+            Panel::new("admin").guest_access(true).pages([Page::new("settings").content([Form::new("settings")
                 .schema((
                     TextInput::new("address"),
                     Section::new("Address")
@@ -669,7 +669,7 @@ async fn a_field_cant_hold_the_state_of_another() {
 #[laravel::test]
 async fn a_form_without_a_key_is_reported() {
     let error =
-        boot_error(Panel::new("admin").pages([
+        boot_error(Panel::new("admin").guest_access(true).pages([
             Page::new("settings").content([Form::new("").schema([TextInput::new("name")])]),
         ]))
         .await;
@@ -683,7 +683,7 @@ async fn a_form_without_a_key_is_reported() {
 #[laravel::test]
 async fn forms_with_the_same_key_are_reported_once() {
     let form = || Form::new("settings").schema([TextInput::new("name")]);
-    let error = boot_error(Panel::new("admin").pages([Page::new("settings").content([
+    let error = boot_error(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
         form(),
         form(),
         form(),
@@ -702,7 +702,7 @@ async fn a_simple_repeater_with_record_identity_is_reported() {
         .simple(TextInput::new("email"))
         .record_identity(true)]);
     let error =
-        boot_error(Panel::new("admin").pages([Page::new("settings").content([settings])])).await;
+        boot_error(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([settings])])).await;
 
     assert_eq!(
         error,
@@ -768,7 +768,7 @@ async fn text_entry_settings_the_server_resolves_reject_expressions() {
         ),
     ] {
         let page = Page::new("settings").content(Schema::new([entry]));
-        let error = boot_error(Panel::new("admin").pages([page])).await;
+        let error = boot_error(Panel::new("admin").guest_access(true).pages([page])).await;
         assert!(error.contains(problem), "{error}");
     }
 
@@ -780,7 +780,7 @@ async fn text_entry_settings_the_server_resolves_reject_expressions() {
                 false,
             )))])
         })]));
-    common::app([Panel::new("admin").pages([page])])
+    common::app([Panel::new("admin").guest_access(true).pages([page])])
         .get(common::PAGE)
         .await
         .assert_server_error();

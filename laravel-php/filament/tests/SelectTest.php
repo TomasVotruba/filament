@@ -44,7 +44,7 @@ enum SelectTestStatus: string implements HasLabel
 }
 
 it('fills selects in browser representation and labels the first enabled option for each value', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->fillUsing(static fn (): array => ['status' => 2, 'tags' => [1, '1', true, false], 'single' => ['2', '1']])->schema([
             Select::make('status')->options(static fn (): never => throw new RuntimeException('Replaced options ran'))->options([
                 SelectOption::make('2', 'Disabled')->disabled(),
@@ -84,7 +84,7 @@ it('resolves option actions against the whole form without sharing writes betwee
         })
         ->editOptionAction(static fn (Action $action, string $state): Action => $action->label("Edit {$state}"));
 
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([$owner, TextInput::make('group')->default('writers')]),
     ])])->register();
 
@@ -111,7 +111,7 @@ it('injects the owner, action schema and validated data in a nested option form 
             $updated[] = $state;
         });
 
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             Section::make('Details')->key('details')->statePath('details')->schema([TextInput::make('title'), $owner]),
         ]),
@@ -138,7 +138,7 @@ it('derives plain labels from `Htmlable` options in groups and expressions', fun
     $field = Select::make('owner')->default('1')->native(false)->native()->loadingPlaceholder('Loading')->loadingPlaceholder(null)
         ->options(Expression::when(Expression::state('mode')->is('all'), then: [SelectOption::group('Members', [$option])], otherwise: []));
 
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([TextInput::make('mode')->default('all'), $field]),
     ])])->register();
     $this->get('/admin/settings', ['X-Inertia' => 'true'])->assertOk()
@@ -150,7 +150,7 @@ it('derives plain labels from `Htmlable` options in groups and expressions', fun
 });
 
 it('rejects forged option labels in expressions built by a schema callback', function (string $mode): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             TextInput::make('name')->live(),
             TextInput::make('mode'),
@@ -184,7 +184,7 @@ it('rejects serialized labels inside untyped option groups in an expression', fu
 });
 
 it('rejects browser objects masquerading as `Htmlable` option labels', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             TextInput::make('name')->live(),
             Select::make('owner')->options(static fn (Context $context): array => [
@@ -222,7 +222,7 @@ it('rejects children and schema callbacks on selects without evaluating them', f
 
 it('uses current scoped options for submission and preserves native application validation', function (): void {
     $submitted = null;
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->submitUsing(function (array $data) use (&$submitted): void {
             $submitted = $data;
         })->schema([
@@ -250,7 +250,7 @@ it('uses current scoped options for submission and preserves native application 
 it('uses literal `in` and `max` messages for built-in select validation', function (): void {
     app('translator')->handleMissingKeysUsing(static fn (string $key): string => str_contains($key, ':attribute') ? 'Missing translation' : $key);
 
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             Select::make('city')->options(['paris' => 'Paris'])->validationAttribute('destination')
                 ->validationMessages(['in' => 'Pick an available :attribute.']),
@@ -280,7 +280,7 @@ it('uses overridden `getMinItems()` and `getMaxItems()` for rendering and valida
         }
     };
 
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             $select->multiple()->maxItems(1)->options(['news' => 'News', 'guides' => 'Guides', 'releases' => 'Releases']),
         ]),
@@ -301,7 +301,7 @@ it('uses overridden `getMinItems()` and `getMaxItems()` for rendering and valida
 
 it('rejects malformed, disabled, forged and duplicate browser choices', function (bool $multiple, mixed $value): void {
     $submitted = false;
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->submitUsing(function () use (&$submitted): void {
             $submitted = true;
         })->schema([
@@ -325,7 +325,7 @@ it('rejects malformed, disabled, forged and duplicate browser choices', function
 
 it('submits empty selects as null or an empty list', function (): void {
     $submitted = null;
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([Select::make('single'), Select::make('multiple')->multiple()])
             ->submitUsing(function (array $data) use (&$submitted): void {
                 $submitted = $data;
@@ -337,7 +337,7 @@ it('submits empty selects as null or an empty list', function (): void {
 });
 
 it('normalizes outgoing select state without normalizing malformed input before validation', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             TextInput::make('mode'),
             Select::make('choice')->multiple(Expression::state('mode')->is('many'))->options(['a' => 'A', 'b' => 'B']),
@@ -354,7 +354,7 @@ it('searches with injected search text and scoped protected state without runnin
     $labels = 0;
     $renders = 0;
     $searches = [];
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             Section::make('Address')->key('address')->statePath('address')->schema([
                 TextInput::make('country')->default('fr')->disabled()->afterStateUpdated(static fn (): never => throw new RuntimeException('Read ran a hook')),
@@ -422,7 +422,7 @@ it('replaces and clears ordinary and paginated search callbacks', function (): v
 
 it('browses pages without enabling search or loading options on render', function (): void {
     $pages = [];
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             Select::make('author')
                 ->options(static function (int $page) use (&$pages): SelectOptionPage {
@@ -458,7 +458,7 @@ it('browses pages without enabling search or loading options on render', functio
 it('makes a multiple select with local options searchable until `searchable(false)`', function (): void {
     $options = ['a' => 'A', 'b' => 'B'];
     $page = static fn (int $page): SelectOptionPage => SelectOptionPage::make($options, hasMore: false);
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             TextInput::make('mode'),
             Select::make('tags')->multiple()->options($options),
@@ -477,7 +477,7 @@ it('makes a multiple select with local options searchable until `searchable(fals
 });
 
 it('isolates paginated search writes from option disabling and injects the scoped page size', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             Section::make('Team')->key('team')->statePath('team')->schema([
                 TextInput::make('country')->default('fr')->disabled(),
@@ -506,7 +506,7 @@ it('isolates paginated search writes from option disabling and injects the scope
 });
 
 it('rejects invalid paginated search results when the callback runs', function (Closure $search, string $message): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             Select::make('author')->optionsLimit(1)
                 ->searchable()
@@ -532,7 +532,7 @@ it('loads at most one page and a lookahead row from 10,000 authors and batches s
         $loaded++;
     });
 
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             Select::make('authors')->multiple()->default(['1', '10000'])
                 ->searchable()
@@ -568,7 +568,7 @@ it('loads at most one page and a lookahead row from 10,000 authors and batches s
 
 it('uses the remote resolver for labels and eligibility even for initial options', function (): void {
     $initial = [SelectOption::make('1', 'Ada'), SelectOption::make('2', 'Grace')];
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             Select::make('owner')->default('1')
                 ->searchable()
@@ -587,7 +587,7 @@ it('uses the remote resolver for labels and eligibility even for initial options
 
 it('bounds label queries and rejects oversized or duplicate submissions before looking up labels', function (): void {
     $lookups = [];
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             TextInput::make('country')->default('fr'),
             Section::make('Address')->key('address')->statePath('address')->schema([
@@ -625,7 +625,7 @@ it('bounds label queries and rejects oversized or duplicate submissions before l
 });
 
 it('registers `Select` expressions and checks the selected branch on submission', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             TextInput::make('country')->default('fr'),
             Select::make('city')->options(Expression::when(Expression::state('country')->is('fr'), then: [SelectOption::make('paris', 'Paris')], otherwise: [SelectOption::make('london', 'London')]))
@@ -645,7 +645,7 @@ it('registers `Select` expressions and checks the selected branch on submission'
 });
 
 it('checks invalid fixed `Select` configuration without evaluating callbacks', function (Closure $configure): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([Form::make('form')->schema([$configure(Select::make('choice'))])])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([Form::make('form')->schema([$configure(Select::make('choice'))])])])->register();
 })->with([
     'missing resolver callback' => [static fn (Select $select): Select => $select->searchable()->options(static fn (?string $search): array => [])],
     'missing resolver for paginated search' => [static fn (Select $select): Select => $select->options(static fn (int $page): never => throw new RuntimeException)],
@@ -653,7 +653,7 @@ it('checks invalid fixed `Select` configuration without evaluating callbacks', f
 ])->throws(LogicException::class);
 
 it('leaves callback settings unevaluated at startup and checks dynamically introduced selects', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             Select::make('choice')->options(static fn (): never => throw new RuntimeException('Startup options ran'))
                 ->multiple(static fn (): never => throw new RuntimeException('Startup multiple ran'))
@@ -670,11 +670,11 @@ it('leaves callback settings unevaluated at startup and checks dynamically intro
 it('rejects a fixed `optionsLimit()` below 1 at startup', function (): void {
     $select = Select::make('owner')->optionsLimit(0);
 
-    Panel::make('admin')->pages([Page::make('settings')->content([Form::make('form')->schema([$select])])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([Form::make('form')->schema([$select])])])->register();
 })->throws(LogicException::class, 'optionsLimit() must be a positive integer');
 
 it('rejects fixed item counts no selection satisfies at startup', function (Select $select, string $message): void {
-    expect(static fn () => Panel::make('admin')->pages([Page::make('settings')->content([Form::make('form')->schema([$select])])])->register())
+    expect(static fn () => Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([Form::make('form')->schema([$select])])])->register())
         ->toThrow(LogicException::class, $message);
 })->with([
     'negative minimum' => [fn (): Select => Select::make('tags')->multiple()->minItems(-1), 'minItems() must be a non-negative integer'],
@@ -686,7 +686,7 @@ it('protects search methods with field and ancestor visibility and disabling', f
     $select = Select::make('owner')->searchable()->options(static fn (?string $search): array => $search === null ? [] : ['1' => 'Ada'])->getOptionLabelsUsing(static fn (): array => ['1' => 'Ada']);
     $component = $ancestor ? Section::make('Container')->key('container')->schema([$select]) : $select;
     $component->hidden($hidden)->disabled($disabled);
-    Panel::make('admin')->pages([Page::make('settings')->content([Form::make('form')->schema([$component])])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([Form::make('form')->schema([$component])])])->register();
 
     $this->postJson('/admin/settings', [
         'component' => $ancestor ? 'form.container.owner' : 'form.owner', 'method' => 'search', 'arguments' => ['search' => 'Ada'],
@@ -701,12 +701,12 @@ it('protects search methods with field and ancestor visibility and disabling', f
 it('rejects a fixed group inside a group at startup', function (): void {
     $select = Select::make('status')->options(['Outer' => [SelectOption::group('Inner', ['draft' => 'Draft'])]]);
 
-    Panel::make('admin')->pages([Page::make('settings')->content([Form::make('form')->schema([$select])])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([Form::make('form')->schema([$select])])])->register();
 })->throws(LogicException::class, 'Groups cannot contain groups');
 
 it('sends option groups and validates their options like any other', function (): void {
     $submitted = null;
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->submitUsing(function (array $data) use (&$submitted): void {
             $submitted = $data;
         })->schema([
@@ -791,7 +791,7 @@ it('reads sibling choices once across flat and grouped options', function (): vo
 });
 
 it('labels enum options and accepts only enum cases', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->fillUsing(static fn (): array => ['status' => SelectTestStatus::Published, 'priority' => SelectTestPriority::High])->submitUsing(static fn (): null => null)->schema([
             Select::make('status')->options(SelectTestStatus::class),
             Select::make('subset')->enum(SelectTestStatus::class)->options(['draft' => 'Draft', 'archived' => 'Archived']),
@@ -816,7 +816,7 @@ it('labels enum options and accepts only enum cases', function (): void {
 it('submits typed option values after validation, keeps array keys as text and resolves server-searched choices once', function (): void {
     $submitted = null;
     $resolved = 0;
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->fillUsing(static fn (): array => ['priority' => SelectTestPriority::Low, 'replaced' => true])->submitUsing(function (array $data) use (&$submitted): void {
             $submitted = $data;
         })->schema([
@@ -862,7 +862,7 @@ it('submits typed option values after validation, keeps array keys as text and r
 });
 
 it('renders a server-searched select when the form state holds a value that cannot be serialized', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->fillUsing(static fn (): array => ['owner' => 7, 'callback' => static fn (): int => 1])->schema([
             Hidden::make('callback'),
             Select::make('owner')
@@ -878,7 +878,7 @@ it('renders a server-searched select when the form state holds a value that cann
 it('looks up a bounded number of unique labels for a repeater item snapshot, which skips validation', function (): void {
     $lookups = [];
     $snapshot = null;
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->fillUsing(static fn (): array => ['members' => ['ada' => ['owners' => []]]])->schema([
             Repeater::make('members')
                 ->extraItemActions([
@@ -908,7 +908,7 @@ it('looks up a bounded number of unique labels for a repeater item snapshot, whi
 });
 
 it('removes an option chosen in one repeater item from the same select in the others with `fixIndistinctState()`', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             Repeater::make('members')->schema([
                 Select::make('role')->options(['1' => 'Owner', '2' => 'Editor'])->fixIndistinctState(),
@@ -933,7 +933,7 @@ it('removes an option chosen in one repeater item from the same select in the ot
 });
 
 it("disables options chosen in the repeater's other items alongside `disableOptionWhen()`", function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->fillUsing(static fn (): array => ['members' => [
             'a' => ['roles' => ['1', '2']],
             'b' => ['roles' => ['2']],

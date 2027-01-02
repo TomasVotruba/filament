@@ -27,7 +27,7 @@ class ValidatedUser extends Model
 
 it('resolves rule shortcut paths relative to the container, up a level and from the form', function (): void {
     $saved = null;
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('profile')
             ->submitUsing(function (array $data) use (&$saved): void {
                 $saved = $data;
@@ -67,7 +67,7 @@ it('resolves rule shortcut paths relative to the container, up a level and from 
 });
 
 it('adds Laravel rules from shortcuts, which `validationMessages()` customizes', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('profile')->schema([
             TextInput::make('username')->alphaDash()->startsWith(['user_'])->validationMessages(['starts_with' => 'Start with user_.']),
             TextInput::make('status')->in(['draft', 'published']),
@@ -112,7 +112,7 @@ it('checks `unique()` against the subject model, ignoring the subject record', f
     ValidatedUser::create(['email' => 'dan@example.com']);
     DB::table('admins')->insert(['id' => $taylor->getKey(), 'email' => 'taylor@example.com']);
 
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('edit')->subject(static fn (): ValidatedUser => $taylor->fresh())->schema([
             TextInput::make('email')->unique(),
         ]),
@@ -146,7 +146,7 @@ it('uses the tenant from the validation context only for `scopedExists()` and `s
     DB::statement('create table users (id integer primary key, email text)');
     $tenant = ValidatedUser::create(['email' => 'tenant@example.com']);
     ValidatedUser::create(['email' => 'other@example.com']);
-    Panel::make('admin')->tenant(ValidatedUser::class)->scopeModelToTenant(ValidatedUser::class)->register();
+    Panel::make('admin')->canAccessPanel(true)->tenant(ValidatedUser::class)->scopeModelToTenant(ValidatedUser::class)->register();
 
     // The application request has no tenant, but this form's request does.
     $request = Request::create('/admin');
@@ -167,7 +167,7 @@ it('uses the tenant from the validation context only for `scopedExists()` and `s
 });
 
 it("checks `distinct()` against the same field in the repeater's other items", function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('team')->schema([
             TextInput::make('email')->distinct(),
             Repeater::make('members')->schema([

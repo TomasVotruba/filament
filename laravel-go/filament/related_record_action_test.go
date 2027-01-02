@@ -51,7 +51,7 @@ func TestRelatedRecordActionsRequireCurrentMembershipOfTheSelectedParent(t *test
 				ReadIdentifierUsing(func(_ context.Context, member *linkMember) (string, error) { return member.Name, nil }).
 				Actions(create, edit, remove).
 				ParentResource(teams.AsParent().Relationship(name))
-			client := newClient(t, filament.NewPanel("admin").Resources(teams, members)).ActingAs(&projectUser{ID: 1})
+			client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams, members)).ActingAs(&projectUser{ID: 1})
 			ctx := client.Context()
 			if err := db.Table("link_teams").Insert(ctx, db.Values{"id": example.Parent}, db.Values{"id": example.OtherParent}); err != nil {
 				t.Fatal(err)
@@ -126,7 +126,7 @@ func TestRelatedCreatesOnTheOwnerPageRequireTheChildModel(t *testing.T) {
 			"view": filament.NewResourcePage("/{record}").HeaderActions(create),
 		})
 
-		return filament.NewPanel("admin").Resources(teams)
+		return filament.NewPanel("admin").GuestAccess().Resources(teams)
 	}
 	t.Run("missing child model", func(t *testing.T) {
 		defer func() {
@@ -173,7 +173,7 @@ func TestRelatedCreatesAuthorizeTheVerifiedParentBeforeSubmitting(t *testing.T) 
 		t.Fatal(err)
 	}
 	teams.Pages(map[string]*filament.Page{"view": filament.NewResourcePage("/{record}").HeaderActions(button)})
-	client := newClient(t, filament.NewPanel("staff").Resources(teams, members)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(teams, members)).ActingAs(&projectUser{ID: 1})
 	ctx := client.Context()
 	if err := db.Table("link_teams").Insert(ctx, db.Values{"id": 7}, db.Values{"id": 12}); err != nil {
 		t.Fatal(err)
@@ -225,7 +225,7 @@ func TestRelatedRecordActionsCheckEachPermissionAndKeepCustomSavesInScope(t *tes
 	remove := actions.NewDeleteAction().Before(changeMember)
 	rename := actions.NewEditAction().Key("rename").Before(changeMember)
 	members := filament.NewResource[linkMember]().ParentResource(teams.AsParent().Relationship("Reports")).Form(filament.NewSchema(forms.NewTextInput("name"))).Actions(create, edit, remove, rename)
-	client := newClient(t, filament.NewPanel("admin").Resources(teams, members)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams, members)).ActingAs(&projectUser{ID: 1})
 	ctx := client.Context()
 	if err := db.Table("link_teams").Insert(ctx, db.Values{"id": 7}, db.Values{"id": 12}); err != nil {
 		t.Fatal(err)
@@ -298,7 +298,7 @@ func TestRelatedRecordActionsRollBackUnmatchedLinksAndRejectedInserts(t *testing
 	scoped := actions.NewCreateAction().Key("editor")
 	members := filament.NewResource[linkMember]().ParentResource(teams.AsParent().Relationship("Members")).Form(filament.NewSchema(forms.NewTextInput("name"))).Actions(create)
 	editors := filament.NewResource[linkMember]().ParentResource(teams.AsParent().Relationship("Editors")).Slug("editors").Form(members.GetForm()).Actions(scoped)
-	client := newClient(t, filament.NewPanel("admin").Resources(teams, members, editors)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams, members, editors)).ActingAs(&projectUser{ID: 1})
 	ctx := client.Context()
 	if err := model.Create(ctx, &linkTeam{ID: 7}); err != nil {
 		t.Fatal(err)
@@ -337,7 +337,7 @@ func TestRelatedRecordActionsKeepThePageOwnerSeparateFromTheEditorAndRejectMoves
 	}
 	subject := filament.NewSubject[linkMember]().ResolveUsing(func(*filament.Context) (*linkMember, error) { return &linkMember{ID: 7, Name: "Stale"}, nil })
 	teams.Pages(map[string]*filament.Page{"view": filament.NewResourcePage("/{record}").HeaderActions(create, edit.Subject(subject)).Content(filament.NewSchema(remove).Subject(subject))})
-	client := newClient(t, filament.NewPanel("admin").Resources(teams, members)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams, members)).ActingAs(&projectUser{ID: 1})
 	ctx := client.Context()
 	if err := model.Create(ctx, &linkTeam{ID: 7}); err != nil {
 		t.Fatal(err)
@@ -373,7 +373,7 @@ func TestRelatedRecordActionsKeepOneLinkAndScopeApprovalsToTheParent(t *testing.
 		AuthorizeRequestUsing(func(context.Context, *linkMember, filament.ApprovalTarget) error { return nil }).
 		AuthorizeDecisionUsing(func(context.Context, *linkMember, filament.ApprovalTarget) error { return nil }))
 	members := filament.NewResource[linkMember]().ParentResource(teams.AsParent().Relationship("Members")).Form(filament.NewSchema(forms.NewTextInput("name"))).Actions(create, remove)
-	client := newClient(t, filament.NewPanel("admin").Resources(teams, members)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams, members)).ActingAs(&projectUser{ID: 1})
 	ctx := client.Context()
 	if err := db.Table("link_teams").Insert(ctx, db.Values{"id": 7}, db.Values{"id": 12}); err != nil {
 		t.Fatal(err)
@@ -570,7 +570,7 @@ func TestRelatedRecordActionsKeepAMembersRoleSeparateOnEachTeamWhenCreatingAndEd
 	teams, members := pivotMembers(t, true)
 	member := &linkMember{ID: 1, Name: "Ada"}
 	pivotHeaderActions(t, teams, members, member)
-	client := newClient(t, filament.NewPanel("admin").Resources(teams, members)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams, members)).ActingAs(&projectUser{ID: 1})
 	ctx := client.Context()
 	if err := db.Table("link_teams").Insert(ctx, db.Values{"id": example.Parent}, db.Values{"id": example.OtherParent}); err != nil {
 		t.Fatal(err)
@@ -631,7 +631,7 @@ func TestRelatedRecordActionsCreateAndEditAListOfLanguagesOnEachLinkWithACheckbo
 		)
 	member := &linkMember{ID: 1, Name: "Ada"}
 	pivotHeaderActions(t, teams, members, member)
-	client := newClient(t, filament.NewPanel("admin").Resources(teams, members)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams, members)).ActingAs(&projectUser{ID: 1})
 	ctx := client.Context()
 	if err := db.Table("link_teams").Insert(ctx, db.Values{"id": 7}); err != nil {
 		t.Fatal(err)
@@ -690,7 +690,7 @@ func pivotErrors(t *testing.T, response *webtest.Response) map[string]any {
 func TestRelatedRecordActionsRejectAnInvalidRoleWithoutSavingTheMemberOrItsLink(t *testing.T) {
 	example := relatedPivotExample(t)
 	teams, members := pivotMembers(t, false)
-	client := newClient(t, filament.NewPanel("admin").Resources(teams, members)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams, members)).ActingAs(&projectUser{ID: 1})
 	ctx := client.Context()
 	if err := db.Table("link_teams").Insert(ctx, db.Values{"id": 7}, db.Values{"id": 12}); err != nil {
 		t.Fatal(err)
@@ -734,7 +734,7 @@ func TestRelatedRecordActionsHideOrLockTheRoleForACallerWhoMayNotSeeOrChangeIt(t
 			teams, members := pivotMembers(t, true)
 			member := &linkMember{ID: 1, Name: "Ada"}
 			pivotHeaderActions(t, teams, members, member)
-			client := newClient(t, filament.NewPanel("admin").Resources(teams, members)).ActingAs(&projectUser{ID: user})
+			client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams, members)).ActingAs(&projectUser{ID: user})
 			ctx := client.Context()
 			if err := db.Table("link_teams").Insert(ctx, db.Values{"id": 7}, db.Values{"id": 12}); err != nil {
 				t.Fatal(err)
@@ -791,7 +791,7 @@ func TestRelatedRecordActionsWriteRolesThroughThePivotMetaOfTheNestedAPI(t *test
 	example := relatedPivotExample(t)
 	teams, members := pivotMembers(t, false)
 	members.API(filament.NewAPI().Create(true).Update(true))
-	client := newClient(t, filament.NewPanel("staff").Resources(members, teams)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(members, teams)).ActingAs(&projectUser{ID: 1})
 	ctx := client.Context()
 	if err := db.Table("link_teams").Insert(ctx, db.Values{"id": 7}, db.Values{"id": 12}); err != nil {
 		t.Fatal(err)
@@ -856,7 +856,7 @@ func TestRelatedRecordActionsReadEachTeamsRoleForAMemberThroughThePivotMetaOfThe
 		ParentResource(teams.AsParent().Relationship("Memberships").AllowPivotAttributes(teamRole{})).
 		Attributes([]filament.ResourceAttribute{filament.NewAttribute("name")}).
 		API(filament.NewAPI())
-	client := newClient(t, filament.NewPanel("staff").OpenAPI(true).Resources(members, teams)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().OpenAPI(true).Resources(members, teams)).ActingAs(&projectUser{ID: 1})
 	ctx := client.Context()
 	if err := db.Table("link_members").Insert(ctx, db.Values{"id": 1, "name": "Ada", "allowed": true, "active": true}, db.Values{"id": 2, "name": "Bea", "allowed": true, "active": true}); err != nil {
 		t.Fatal(err)
@@ -902,7 +902,7 @@ func TestRelatedRecordActionsReadARoleOnlyFromLinksThatTheRelationshipsScopeKeep
 		ParentResource(teams.AsParent().Relationship("Leads").AllowPivotAttributes(teamRole{})).
 		Attributes([]filament.ResourceAttribute{filament.NewAttribute("name")}).
 		API(filament.NewAPI())
-	client := newClient(t, filament.NewPanel("staff").Resources(members, teams)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(members, teams)).ActingAs(&projectUser{ID: 1})
 	ctx := client.Context()
 	if err := db.Table("link_teams").Insert(ctx, db.Values{"id": 12}); err != nil {
 		t.Fatal(err)
@@ -926,7 +926,7 @@ func TestRelatedRecordActionsReturnTheSavedLinksRoleFromNestedAPIWrites(t *testi
 		Attributes([]filament.ResourceAttribute{filament.NewAttribute("name")}).
 		Actions(actions.NewCreateAction().AllowPivotAttributes(teamRole{}), actions.NewEditAction().AllowPivotAttributes(teamRole{})).
 		API(filament.NewAPI().Create(true).Update(true))
-	client := newClient(t, filament.NewPanel("staff").Resources(members, teams)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(members, teams)).ActingAs(&projectUser{ID: 1})
 	ctx := client.Context()
 	if err := db.Table("link_teams").Insert(ctx, db.Values{"id": 7}, db.Values{"id": 12}); err != nil {
 		t.Fatal(err)
@@ -970,7 +970,7 @@ func TestRelatedRecordActionsReadEachTeamsRoleForAMemberThroughNestedAgentToolsA
 		ParentResource(teams.AsParent().Relationship("Memberships").AllowPivotAttributes(teamRole{})).
 		Attributes([]filament.ResourceAttribute{filament.NewAttribute("name")}).
 		API(filament.NewAPI())
-	client := newClient(t, filament.NewPanel("staff").Resources(members, teams)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(members, teams)).ActingAs(&projectUser{ID: 1})
 	ctx := auth.WithUser(client.Context(), &projectUser{ID: 1})
 	if err := db.Table("link_members").Insert(ctx, db.Values{"id": 1, "name": "Ada", "allowed": true, "active": true}, db.Values{"id": 2, "name": "Bea", "allowed": true, "active": true}); err != nil {
 		t.Fatal(err)
@@ -1054,7 +1054,7 @@ func TestRelatedRecordActionsCreateAndEditAMembersRoleOnOneTeamThroughNestedAgen
 		Attributes([]filament.ResourceAttribute{filament.NewAttribute("name")}).
 		Actions(actions.NewCreateAction().AllowPivotAttributes(teamRole{}), actions.NewEditAction().AllowPivotAttributes(teamRole{})).
 		API(filament.NewAPI().Create(true).Update(true))
-	client := newClient(t, filament.NewPanel("staff").Resources(members, teams)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(members, teams)).ActingAs(&projectUser{ID: 1})
 	ctx := client.Context()
 	if err := db.Table("link_teams").Insert(ctx, db.Values{"id": 7}, db.Values{"id": 12}); err != nil {
 		t.Fatal(err)
@@ -1206,7 +1206,7 @@ func TestRelatedRecordActionsRefuseAParentArgumentThatAnotherAgentToolArgumentAl
 	members := filament.NewResource[linkMember]().Slug("members").
 		ParentResource(teams.AsParent().Relationship("Members").InverseRelationship("Page")).
 		Attributes([]filament.ResourceAttribute{filament.NewAttribute("name")})
-	client := newClient(t, filament.NewPanel("admin").Resources(teams, members)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams, members)).ActingAs(&projectUser{ID: 1})
 	_, err := agents.NewResourceTools().Resource("members", "read").Tools(auth.WithUser(client.Context(), &projectUser{ID: 1}), "admin")
 	if err == nil || !strings.Contains(err.Error(), `the agent tools on resource "members" can't take the parent argument "page"`) {
 		t.Fatalf("got %v, want the parent argument refused", err)
@@ -1219,7 +1219,7 @@ func TestNestedPivotAttributesRequireDeclaredColumnsOfAManyToManyRelationship(t 
 		members := filament.NewResource[linkMember]().Slug("members").
 			ParentResource(teams.AsParent().Relationship(relationship).AllowPivotAttributes(teamRole{}).AllowPivotAttributes(attributes...))
 
-		return startupError(filament.NewPanel("staff").Resources(teams, members))
+		return startupError(filament.NewPanel("staff").GuestAccess().Resources(teams, members))
 	}
 	for relationship, message := range map[string]string{
 		"Reports": "pivot attributes require a many-to-many relationship",
@@ -1242,7 +1242,7 @@ func TestNestedPivotAttributesRequireDeclaredColumnsOfAManyToManyRelationship(t 
 	notes := filament.NewResourceFromSource(filament.NewDataSource().Name("notes").
 		Records(func(*filament.Context, filament.DataSourceOptions) ([]filament.Record, error) { return nil, nil })).
 		ParentResource(teams.AsParent().AllowPivotAttributes(teamRole{}))
-	if err := startupError(filament.NewPanel("notes").Resources(teams, notes)); err == nil || !strings.Contains(err.Error(), "pivot attributes require a many-to-many relationship") {
+	if err := startupError(filament.NewPanel("notes").GuestAccess().Resources(teams, notes)); err == nil || !strings.Contains(err.Error(), "pivot attributes require a many-to-many relationship") {
 		t.Fatalf("got %v, want a data source child's pivot attributes refused", err)
 	}
 
@@ -1257,7 +1257,7 @@ func TestRelatedRecordActionsOnlyWritePivotValuesThatTheActionAllowsOnAManyToMan
 	create := actions.NewCreateAction()
 	members := filament.NewResource[linkMember]().Slug("members").ParentResource(teams.AsParent().Relationship("Memberships")).
 		Form(filament.NewSchema(forms.NewTextInput("name"))).Actions(create)
-	client := newClient(t, filament.NewPanel("admin").Resources(teams, members)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams, members)).ActingAs(&projectUser{ID: 1})
 	ctx := client.Context()
 	if err := model.Create(ctx, &linkTeam{ID: 7}); err != nil {
 		t.Fatal(err)
@@ -1302,7 +1302,7 @@ func TestRelatedRecordActionsCompareTheRoleWithTheLinkWhenAnotherEditSavedFirst(
 	}
 	subject := filament.NewSubject[linkMember]().ResolveUsing(func(*filament.Context) (*linkMember, error) { return member, nil })
 	teams.Pages(map[string]*filament.Page{"view": filament.NewResourcePage("/{record}").HeaderActions(registered.Subject(subject))})
-	client := newClient(t, filament.NewPanel("admin").Resources(teams, members)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams, members)).ActingAs(&projectUser{ID: 1})
 	ctx := client.Context()
 	if err := db.Table("link_teams").Insert(ctx, db.Values{"id": 7}); err != nil {
 		t.Fatal(err)
@@ -1357,7 +1357,7 @@ func TestPivotFieldsFailUnlessTheirCreateOrEditActionAllowsTheAttribute(t *testi
 	}
 	subject := filament.NewSubject[linkMember]().ResolveUsing(func(*filament.Context) (*linkMember, error) { return member, nil })
 	teams.Pages(map[string]*filament.Page{"view": filament.NewResourcePage("/{record}").HeaderActions(registered.Subject(subject))})
-	client := newClient(t, filament.NewPanel("admin").Resources(teams, members)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams, members)).ActingAs(&projectUser{ID: 1})
 	ctx := client.Context()
 	if err := model.Create(ctx, &linkTeam{ID: 7}); err != nil {
 		t.Fatal(err)
@@ -1398,7 +1398,7 @@ func TestRelatedRecordActionsFillAndSaveAToggleBuiltFromAPivotAttribute(t *testi
 	}
 	subject := filament.NewSubject[linkMember]().ResolveUsing(func(*filament.Context) (*linkMember, error) { return member, nil })
 	teams.Pages(map[string]*filament.Page{"view": filament.NewResourcePage("/{record}").HeaderActions(registered.Subject(subject))})
-	client := newClient(t, filament.NewPanel("admin").Resources(teams, members)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams, members)).ActingAs(&projectUser{ID: 1})
 	ctx := client.Context()
 	if err := db.Table("link_teams").Insert(ctx, db.Values{"id": 7}); err != nil {
 		t.Fatal(err)
@@ -1431,7 +1431,7 @@ func TestRelatedRecordActionsCreateAMemberWithTheDefaultRoleThatALockedFieldEcho
 	}
 	teams.Pages(map[string]*filament.Page{"view": filament.NewResourcePage("/{record}").HeaderActions(registered)})
 	// The caller may view the role on team 7 but not change it.
-	client := newClient(t, filament.NewPanel("admin").Resources(teams, members)).ActingAs(&projectUser{ID: 3})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams, members)).ActingAs(&projectUser{ID: 3})
 	if err := db.Table("link_teams").Insert(client.Context(), db.Values{"id": 7}); err != nil {
 		t.Fatal(err)
 	}
@@ -1456,7 +1456,7 @@ func TestRelatedRecordActionsOnlyRestoreDirectPivotValuesThatHaveNoField(t *test
 	members := filament.NewResource[linkMember]().Slug("members").ParentResource(teams.AsParent().Relationship("Memberships")).
 		Form(filament.NewSchema(forms.NewTextInput("name"))).
 		Actions(actions.NewCreateAction().AllowPivotAttributes(teamEditor{}).Schema(hidden()), actions.NewEditAction().AllowPivotAttributes(teamEditor{}).Schema(hidden()))
-	client := newClient(t, filament.NewPanel("admin").Resources(teams, members)).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(teams, members)).ActingAs(&projectUser{ID: 1})
 	ctx := client.Context()
 	if err := db.Table("link_teams").Insert(ctx, db.Values{"id": 7}); err != nil {
 		t.Fatal(err)

@@ -40,7 +40,7 @@ enum RadioTestStatus: string implements HasDescription, HasLabel
 
 it('fills `Radio` with text and submits booleans, array keys and enum cases with their expected types', function (): void {
     $submitted = null;
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->fillUsing(static fn (): array => ['notify' => false, 'status' => RadioTestStatus::Draft])->schema([
             Radio::make('notify')->boolean(trueLabel: 'Send', falseLabel: 'Skip')->required(),
             Radio::make('archive')->boolean()->default(true)->submitUsing(static fn (bool $state): bool => $state),
@@ -68,7 +68,7 @@ it('fills `Radio` with text and submits booleans, array keys and enum cases with
 
 it('passes the first enabled option’s typed value to `submitUsing()` when choices share text', function (): void {
     $submitted = null;
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             Radio::make('priority')->options([
                 SelectOption::make('0', 'Legacy'),
@@ -90,7 +90,7 @@ it('passes the first enabled option’s typed value to `submitUsing()` when choi
 
 it('drops inferred enum constraints and descriptions when replacing `options()` but retains explicit `enum()`', function (): void {
     $options = ['archived' => 'Archived'];
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             Radio::make('status')->options(RadioTestStatus::class)->options($options),
             Select::make('category')->options(RadioTestStatus::class)->options($options),
@@ -109,7 +109,7 @@ it('drops inferred enum constraints and descriptions when replacing `options()` 
 it('preserves `Htmlable` descriptions in fixed options, callbacks and both branches of an expression', function (): void {
     $description = new HtmlString('<b>Editors</b> only');
     $expected = ['html' => '<b>Editors</b> only', 'plain' => 'Editors only'];
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             Radio::make('fixed')->boolean()->descriptions([1 => $description]),
             Radio::make('computed')->boolean()->descriptions(static fn (): array => [0 => $description]),
@@ -130,7 +130,7 @@ it('preserves `Htmlable` descriptions in fixed options, callbacks and both branc
 });
 
 it('rejects forged radio descriptions in expressions built by a schema callback', function (bool $show): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             TextInput::make('name')->live(),
             Checkbox::make('show'),
@@ -151,7 +151,7 @@ it('rejects forged radio descriptions in expressions built by a schema callback'
 })->with([true, false]);
 
 it('rejects browser objects in radio description callbacks even with expression options', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             TextInput::make('name')->live(),
             Radio::make('owner')
@@ -167,7 +167,7 @@ it('rejects browser objects in radio description callbacks even with expression 
 });
 
 it('validates exact enabled values against the current `options()` and `disableOptionWhen()` callbacks', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             TextInput::make('region')->default('local'),
             Radio::make('delivery')->options(static fn (Get $get): array => $get('region') === 'local'
@@ -254,7 +254,7 @@ it('rejects grouped or empty radio options in every expression branch without ru
 });
 
 it('disables or clears matching radio choices in sibling repeater items', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->fillUsing(static fn (): array => ['members' => ['a' => ['role' => 'lead'], 'b' => []]])->schema([
             Repeater::make('members')->schema([
                 Radio::make('role')->options(['lead' => 'Lead', 'editor' => 'Editor'])->disableOptionsWhenSelectedInSiblingRepeaterItems(),
@@ -281,7 +281,7 @@ it('keeps the last batched choice and isolates and replaces `fixIndistinctState(
     $context = new Context(Request::create('/'));
     expect($role->isLive($context))->toBeTrue()->and($context->get('note'))->toBeNull();
 
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             TextInput::make('note'),
             Repeater::make('members')->schema([

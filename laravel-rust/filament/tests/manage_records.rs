@@ -90,7 +90,7 @@ fn edit_only(projects: &Resource<Project, User>) -> Vec<Action> {
 }
 
 async fn app(projects: Resource<Project, User>) -> Application {
-    let app = common::configure([Panel::new("app").resources([projects])])
+    let app = common::configure([Panel::new("app").guest_access(true).resources([projects])])
         .with_auth(|auth, _| {
             auth.session::<Users<User>>();
         })
@@ -384,7 +384,7 @@ async fn a_source_resource_opens_a_row_dialog_for_a_record_on_another_page() {
                 .record_actions([edit.clone()])
         })
         .pages([("index", ManageRecords::route("/"))]);
-    let app = common::configure([Panel::new("app").resources([projects])])
+    let app = common::configure([Panel::new("app").guest_access(true).resources([projects])])
         .with_auth(|auth, _| {
             auth.session::<Users<User>>();
         })

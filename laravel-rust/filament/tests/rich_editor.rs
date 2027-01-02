@@ -107,6 +107,7 @@ async fn editors_receive_ordered_labels_and_safe_attributes_but_not_render_value
             .rich_content(&content),
     ));
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .middleware(common::request_locale)
         .pages([Page::new("settings").content([form])])]);
     let response = app.get(PAGE).header("X-Locale", "ar").await;
@@ -868,7 +869,7 @@ async fn modal_drafts_preview_each_distinct_permitted_permanent_image_once() {
         .file_attachments(|_: Context| async { panic!("modal upload permission") })
         .default(r#"<span data-type="mergeTag" data-id="name"></span><img data-id="7"><img data-id="7"><img data-id="8"><img data-id="8"><img data-id="tmp:expired">"#);
     let draft = Action::new("draft").schema([Form::new("post").schema([editor])]);
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([draft])])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([draft])])]);
     app.scope(async || {
         storage::fake("local").unwrap().put("images/photo.png", png()).await.unwrap();
         let prepare = |member| app.post(METHODS).header("x-member", member).json(json!({"component":"draft", "method":"prepareSurface", "arguments":{"surface":"modal"}}));
@@ -1093,6 +1094,7 @@ async fn block_availability_is_checked_on_each_preview_open_and_apply() {
         })
     });
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .middleware(common::request_locale)
         .pages([Page::new("settings").content([
             Form::new("post").schema((TextInput::new("format").default("restricted"), editor))
@@ -1289,6 +1291,7 @@ async fn only_the_same_fields_server_fill_can_authorize_an_unregistered_block() 
             RichEditor::new("summary").live(true),
         ]);
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .middleware(common::request_locale)
         .pages([Page::new("settings").content([form])])]);
     let state = json!({"body":null,"summary":raw(html)});

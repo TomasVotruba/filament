@@ -296,7 +296,7 @@ it('shares each named record audience across resources and custom pages in the p
 });
 
 it('rejects competing participant checks for the same record audience', function (): void {
-    Panel::make('admin')->resources([
+    Panel::make('admin')->guestAccess()->resources([
         Resource::make(Project::class)->authorizeParticipantUsing(static fn (): bool => true, name: 'staff'),
         Resource::make(Project::class)->slug('archive')->authorizeParticipantUsing(static fn (): bool => false, name: 'staff'),
     ])->register();

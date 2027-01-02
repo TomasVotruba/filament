@@ -651,6 +651,7 @@ async fn a_fixed_catalogue_is_checked_at_startup_and_builtin_messages_follow_the
             .translate_label(false),
     ])]);
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .middleware(common::request_locale)
         .pages([Page::new("settings").content([form])])]);
     for (locale, prompt) in [("ar", "البحث في العناصر"), ("en", "Search blocks")] {

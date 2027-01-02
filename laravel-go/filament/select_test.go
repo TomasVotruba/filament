@@ -222,7 +222,7 @@ func TestSelectChecksFixedOptionFormsAtStartupWithoutRunningCustomizers(t *testi
 		owner,
 		forms.NewSelect("category").ManageOptionForm([]filament.Component{forms.NewSelect("kind").OptionsLimit(0)}),
 	})})
-	err := startupError(filament.NewPanel("admin").Pages(page))
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(page))
 	if err == nil {
 		t.Fatal("expected invalid option forms to prevent startup")
 	}
@@ -246,7 +246,7 @@ func TestSelectSkipsReplacedAndDynamicOptionFormsAtStartup(t *testing.T) {
 		CreateOptionModalHeading(func(*filament.Context) (string, error) { panic("heading ran at startup") }).
 		CreateOptionAction(func(*actions.Action) *actions.Action { panic("customizer ran at startup") })
 	page := filament.NewPage("edit").Content([]filament.Component{forms.NewForm("form").Schema([]filament.Component{field})})
-	if err := startupError(filament.NewPanel("admin").Pages(page)); err != nil {
+	if err := startupError(filament.NewPanel("admin").GuestAccess().Pages(page)); err != nil {
 		t.Fatalf("got %v, want successful startup", err)
 	}
 }
@@ -256,7 +256,7 @@ func TestSelectRejectsInvalidFixedSearchDebounceAtStartup(t *testing.T) {
 		page := filament.NewPage("edit").Content([]filament.Component{
 			forms.NewForm("form").Schema([]filament.Component{forms.NewSelect("owner").SearchDebounce(delay)}),
 		})
-		if err := startupError(filament.NewPanel("admin").Pages(page)); err == nil || !strings.Contains(err.Error(), "SearchDebounce") {
+		if err := startupError(filament.NewPanel("admin").GuestAccess().Pages(page)); err == nil || !strings.Contains(err.Error(), "SearchDebounce") {
 			t.Errorf("got %v for %s, want a SearchDebounce startup error", err, delay)
 		}
 	}
@@ -836,7 +836,7 @@ func TestASelectLoadsOnePageAndALookaheadRowAndBatchesLabelsSeparately(t *testin
 		if strings.Contains(query.SQL, "panel_users") {
 			queries = append(queries, query.SQL)
 		}
-	}, filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{form})))
+	}, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{form})))
 	for start := 1; start <= 10000; start += 200 {
 		rows := make([]db.Values, 200)
 		for index := range rows {

@@ -56,7 +56,7 @@ it('uses the registered source list for table controls, requests and simple pagi
     $resource = Resource::fromSource($source)->table(Table::make()->columns([TextColumn::make('number'), TextColumn::make('cost')]));
     $table = $resource->getTable();
     $table->methods(['controls' => Method::make($table->getControls(...))]);
-    Panel::make('admin')->resources([$resource])->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->resources([$resource])->pages([Page::make('overview')->content([$table])])->register();
 
     $this->postJson('/admin/overview', ['component' => 'invoices', 'method' => 'controls'])->assertOk()
         ->assertJsonPath('result.searchable', true)->assertJsonPath('result.columns.0.individuallySearchable', true)
@@ -97,7 +97,7 @@ it('rechecks the registered list when polling and resolving a source record acti
         ->recordAction('inspect'));
     $table = $resource->getTable();
     $resource->list(RecordList::make()->only(['number'])->paginated([2])->searchable([])->individuallySearchable([])->sorts([]));
-    Panel::make('admin')->resources([$resource])->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->resources([$resource])->pages([Page::make('overview')->content([$table])])->register();
 
     $this->get('/admin/overview', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.schema.0.props.columns.*.name', ['number'])
@@ -137,7 +137,7 @@ it('scopes source cursors to the active list and keeps required column inputs pr
         TextColumn::make('paid')->requires(['status'])->state(static fn (Record $record): bool => $record->attributes['status'] === 'paid'),
     ]));
     $table = $resource->getTable()->listTabs(['all' => ListTab::make(), 'paid' => ListTab::make()->list('paid')], 'paid');
-    Panel::make('admin')->resources([$resource])->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->resources([$resource])->pages([Page::make('overview')->content([$table])])->register();
     $read = ['component' => 'invoices', 'method' => 'getRecords'];
     $cursor = $this->postJson('/admin/overview', $read)->assertOk()
         ->assertJsonPath('result.activeTab', 'paid')->assertJsonPath('result.records.0.cells.*.props.state', ['A', 'A', true])->json('result.nextCursor');
@@ -165,7 +165,7 @@ it('rejects unsupported source table configuration before reading records', func
         'search' => $table->columns([TextColumn::make('number')->searchable()]),
         'individual search' => $table->columns([TextColumn::make('number')->searchable(isIndividual: true, isGlobal: false)]),
     };
-    Panel::make('admin')->resources([$resource])->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->resources([$resource])->pages([Page::make('overview')->content([$table])])->register();
 
     expect(fn () => $this->get('/admin/overview', ['X-Inertia' => 'true']))
         ->toThrow(LogicException::class, match ($setting) {

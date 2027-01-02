@@ -88,7 +88,7 @@ class Role extends Model
  */
 function registerSettings(array $components, ?array &$submitted = null, ?array $fill = null): void
 {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->fillUsing(static fn (): array => $fill ?? [])->schema($components)->submitUsing(static function (array $data) use (&$submitted): void {
             $submitted = $data;
         }),
@@ -113,7 +113,7 @@ function rolesField(): CheckboxList
 /** @param list<Component> $fields */
 function registerMemberForm(array $fields, ?ModelPersistence $persistence = null): void
 {
-    Panel::make('admin')->pages([Page::make('member')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('member')->content([
         Form::make('form')->subject(static fn (): Member | string => Member::first() ?? Member::class)
             ->persistence($persistence ?? ModelPersistence::make()->authorizeUsing(static fn (): bool => true))
             ->schema($fields),
@@ -246,7 +246,7 @@ it('reads enabled options and replaces disabling conditions unless they merge', 
 });
 
 it('takes options and its label from an attribute, which component settings override', function (): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([CheckboxList::fromAttribute(TaskAttribute::Labels)]),
         Form::make('override')->schema([CheckboxList::fromAttribute(TaskAttribute::Labels)->label('Other')->options(['docs' => 'Docs'])]),
     ])])->register();

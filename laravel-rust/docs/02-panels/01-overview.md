@@ -10,11 +10,14 @@ A panel groups pages under one path, with branding and navigation. Register each
 use filament::{Page, Panel};
 use laravel::Application;
 
+use crate::models::User;
+
 Application::configure()
     .with_providers(|providers| {
         providers.add(
             Panel::new("admin")
                 .brand_name("Acme Admin")
+                .can_access_panel::<User>(true)
                 .pages([
                     Page::new("dashboard"),
                     Page::new("settings"),
@@ -103,19 +106,46 @@ Each panel needs its own ID and path.
 
 ## Protecting a panel
 
-A panel uses your app's `web` middleware group, which must include your Inertia middleware. To add middleware, such as authentication, use `middleware()`:
+A panel with pages, resources or embedded schemas must decide who may open it, or the app stops at startup. Use `can_access_panel()` to choose which signed-in users may enter:
+
+```rust
+use filament::Panel;
+
+use crate::models::User;
+
+Panel::new("admin")
+    .can_access_panel(|user: &User| user.is_admin)
+```
+
+Pass `true` to let every signed-in user in, or `false` to deny everyone. Guests receive `401`, and users without access receive `403`. To give the panel its own login page, enable [authentication](authentication).
+
+To open a panel to everyone, including guests, use `guest_access(true)` instead:
+
+```rust
+use filament::Panel;
+
+Panel::new("docs")
+    .guest_access(true)
+```
+
+Neither decision authorizes the data a page shows. [Authorize that too](../security/authorizing-users).
+
+### Adding middleware
+
+A panel uses your app's `web` middleware group, which must include your Inertia middleware. To add middleware, such as your application's authentication, use `middleware()`:
 
 ```rust
 use filament::Panel;
 use laravel::auth::Authenticate;
 
+use crate::models::User;
+
 Panel::new("app")
     .middleware(Authenticate)
+    .can_access_panel::<User>(true)
 ```
 
-Middleware runs on every request to the panel, but it doesn't authorize the data a page shows. [Authorize that too](../security/authorizing-users).
-
-To give the panel its own login page instead, enable [authentication](authentication).
+Middleware runs on every request to the panel, before `can_access_panel()`. Middleware alone doesn't count as an access decision.
 
 ### Replacing the middleware group
 
@@ -126,10 +156,13 @@ use filament::Panel;
 use laravel::auth::Authenticate;
 use laravel::http::MiddlewareGroup;
 
-pub fn staff_panel(group: MiddlewareGroup) -> Panel {
+use crate::models::User;
+
+pub fn staff_panel(group: MiddlewareGroup) -> Panel<User> {
     Panel::new("staff")
         .middleware_group(group)
         .middleware(Authenticate)
+        .can_access_panel(|user: &User| user.is_admin)
 }
 ```
 

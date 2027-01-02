@@ -86,7 +86,7 @@ beforeEach(function (): void {
         ])->action(UpdateCustomer::class),
     ]);
     $resource = $this->resource;
-    Panel::make('admin')->resources([$resource])->pages([Page::make('customer')->content([
+    Panel::make('admin')->guestAccess()->resources([$resource])->pages([Page::make('customer')->content([
         Timeline::make()->subject(static fn (): Customer => $customer)->sources([
             History::record('customers')->recoveryAction('update')->authorizeUsing(static fn (): bool => ! request()->hasHeader('X-Hide-History')),
             Approvals::forRecord('customers'),

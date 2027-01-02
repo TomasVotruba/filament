@@ -37,7 +37,7 @@ func newFilteredSales(t *testing.T, configure func(*filament.Page) *filament.Pag
 		page = configure(page)
 	}
 
-	return newClient(t, filament.NewPanel("admin").Pages(page))
+	return newClient(t, filament.NewPanel("admin").GuestAccess().Pages(page))
 }
 
 func applyPageFilters(filters map[string]any) map[string]any {
@@ -161,7 +161,7 @@ func TestPageFiltersRefreshAKeyedParentForTheFiltersItsChildrenRead(t *testing.T
 }
 
 func TestChartFiltersGiveCallbacksAValidatedChoiceAndFiltersFormAndRefreshThePlotWithThem(t *testing.T) {
-	client := newClient(t, filament.NewPanel("admin").Pages(filament.NewPage("sales").Content([]filament.Component{
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("sales").Content([]filament.Component{
 		schemas.NewChart("bar").Heading("Orders").
 			Filters([][2]string{{"week", "Last week"}, {"month", "Last month"}}).Filter("week").
 			FiltersForm([]filament.Component{forms.NewTextInput("limit").Integer().Required(true).Default("3")}).
@@ -199,7 +199,7 @@ func TestChartFiltersGiveCallbacksAValidatedChoiceAndFiltersFormAndRefreshThePlo
 }
 
 func TestPageAndChartFiltersShowDefaultsThatFailValidationWithoutApplyingThem(t *testing.T) {
-	client := newClient(t, filament.NewPanel("admin").Pages(filament.NewPage("sales").
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("sales").
 		FiltersForm([]filament.Component{forms.NewSelect("region").Options([][2]string{{"north", "North"}}).Required(true)}).
 		Content([]filament.Component{
 			schemas.NewStat("Region", regionStat),
@@ -366,7 +366,7 @@ func TestPageFiltersReadByAncestorVisibilityRefreshHiddenChildrenAndTheirParentE
 }
 
 func TestPageFiltersReadOnAPageWithoutAFiltersFormAreEmptyAndUntracked(t *testing.T) {
-	client := newClient(t, filament.NewPanel("admin").Pages(filament.NewPage("sales").Content([]filament.Component{
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("sales").Content([]filament.Component{
 		schemas.NewText(func(ctx *filament.Context) (string, error) {
 			filters, err := ctx.PageFilters()
 
@@ -380,7 +380,7 @@ func TestPageFiltersReadOnAPageWithoutAFiltersFormAreEmptyAndUntracked(t *testin
 }
 
 func TestPageFiltersIsolateNestedValuesBetweenCallbacksIncludingCachedReads(t *testing.T) {
-	client := newClient(t, filament.NewPanel("admin").Pages(filament.NewPage("sales").
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("sales").
 		FiltersForm([]filament.Component{
 			forms.NewTextInput("region.name").Default("north"),
 			forms.NewSelect("regions").Multiple(true).Options([][2]string{{"north", "North"}, {"south", "South"}}).Default([]string{"north"}),

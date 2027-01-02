@@ -127,7 +127,7 @@ func TestAccountPagesRequireLoginAnExplicitDecisionAndTheirOwnSlugs(t *testing.T
 		want  string
 	}{
 		{missing, "explicit CanAccessPanel"},
-		{filament.NewPanel("staff").LoginPage(func(page *filament.LoginPage) { page.Title("Staff") }), "require Login"},
+		{filament.NewPanel("staff").GuestAccess().LoginPage(func(page *filament.LoginPage) { page.Title("Staff") }), "require Login"},
 		{filament.NewPanel("staff").PasswordReset(), "require Login"},
 		{filament.NewPanel("staff").Registration(), "require Login"},
 		{filament.NewPanel("staff").EmailVerification[panelUser](), "explicit CanAccessPanel"},
@@ -146,6 +146,30 @@ func TestAccountPagesRequireLoginAnExplicitDecisionAndTheirOwnSlugs(t *testing.T
 			t.Fatalf("got %v, want an error containing %q", err, test.want)
 		}
 	}
+}
+
+func TestAPanelWithPagesResourcesOrEmbeddedSchemasNeedsAnAccessDecision(t *testing.T) {
+	for _, test := range []struct {
+		panel *filament.Panel
+		want  string
+	}{
+		{filament.NewPanel("admin"), `panel "admin": needs an access decision: call CanAccessPanel to choose which signed-in users may enter, or GuestAccess to open it to everyone`},
+		{filament.NewPanel("users").Pages().Resources(scopedProjects()), `panel "users": needs an access decision`},
+		{filament.NewPanel("embeds").Pages().EmbeddableSchemas(filament.NewSchema().Name("directory")), `panel "embeds": needs an access decision`},
+		{filament.NewPanel("shop").GuestAccess().CanAccessPanel[panelUser](true), `panel "shop": GuestAccess can't be combined with Login, SessionUser or CanAccessPanel`},
+	} {
+		if err := startupError(test.panel); err == nil || !strings.Contains(err.Error(), test.want) {
+			t.Fatalf("got %v, want an error containing %q", err, test.want)
+		}
+	}
+	if err := startupError(filament.NewPanel("empty").Pages()); err != nil {
+		t.Fatal(err)
+	}
+
+	client := newClient(t, filament.NewPanel("admin").Middleware(auth.Session[panelUser]{}).CanAccessPanel[panelUser](true), filament.NewPanel("news").GuestAccess())
+	client.Get("/admin/dashboard").AssertUnauthorized()
+	client.Get("/news/dashboard").AssertOK()
+	client.ActingAs(&panelUser{}).Get("/admin/dashboard").AssertOK()
 }
 
 func loginPanel(id string) *filament.PanelLogin[panelUser] {

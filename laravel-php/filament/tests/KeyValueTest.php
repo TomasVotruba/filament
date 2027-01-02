@@ -26,7 +26,7 @@ it('fills rows from PHP maps, objects and collections', function (mixed $state, 
 ]);
 
 it('sets rows from PHP values in a hook', function (mixed $state, array $rows): void {
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             TextInput::make('source')->afterStateUpdated(static fn (Context $context) => $context->set('meta', $state)),
             KeyValue::make('meta'),
@@ -46,7 +46,7 @@ it('sets rows from PHP values in a hook', function (mixed $state, array $rows): 
 
 it('reads a map in callbacks and the submitted list in the submit handler', function (): void {
     $read = [];
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')
             ->schema([
                 TextInput::make('source'),
@@ -74,7 +74,7 @@ it('reads a map in callbacks and the submitted list in the submit handler', func
 
 it('only converts what callbacks read at its own path', function (array $components, array $state, mixed $expected): void {
     $read = 'unread';
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->schema([
             TextInput::make('source')->afterStateUpdated(static function (Get $get) use (&$read): void {
                 $read = $get('meta');
@@ -114,7 +114,7 @@ it('customizes its buttons like other actions', function (string $operation, str
     $field->{$operation . 'Action'}(static function (Action $action) use ($operation): void {
         $action->modal(Modal::make()->heading('Confirm ' . $operation));
     });
-    Panel::make('admin')->pages([Page::make('settings')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('settings')->content([
         Form::make('form')->fillUsing(static fn (): array => ['meta' => ['a' => 'A', 'b' => 'B']])->schema([$field]),
     ])])->register();
 

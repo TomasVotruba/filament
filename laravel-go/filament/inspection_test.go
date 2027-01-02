@@ -134,7 +134,7 @@ func staffPanel(rateLimit int, renameAPI bool) *filament.Panel {
 		panic(err)
 	}
 
-	return filament.NewPanel("staff").
+	return filament.NewPanel("staff").GuestAccess().
 		Agent(agents.NewAgent(ai.Agent("staff-assistant")).ResourceTools(agents.NewResourceTools().Resource("projects", "read", "list"))).
 		Resources(projects).
 		Pages(filament.NewPage("overview").Content([]filament.Component{rename, remove, projects.GetTable()})).
@@ -222,7 +222,7 @@ func assertFacts(t *testing.T, want map[string]any, facts filament.InspectionFac
 }
 
 func TestInspectionOmitsAPIWhenNoRoutesAreExposed(t *testing.T) {
-	panel := filament.NewPanel("staff").Resources(
+	panel := filament.NewPanel("staff").GuestAccess().Resources(
 		filament.NewResource[project]().Table(tables.NewTable().Columns(tables.NewTextColumn("name"))).API(true),
 		filament.NewResource[project]().Slug("private").Attributes(apiProjectAttributes).API(filament.NewAPI().Record(false).DefaultList(false)),
 	)
@@ -246,7 +246,7 @@ func TestInspectionResolvesPageAccessBeforeListingReadActionAndUnknownPlacements
 	if err != nil {
 		t.Fatal(err)
 	}
-	panel := filament.NewPanel("staff").Resources(projects).Pages(
+	panel := filament.NewPanel("staff").GuestAccess().Resources(projects).Pages(
 		filament.NewPage("reports").RegisterNavigation(false).Content(filament.NewSchema(projects.GetTable())),
 		filament.NewPage("private").AuthorizeAccess(manager).NavigationBadge(func(*filament.Context) (int, error) {
 			t.Error("inspection resolved a badge")
@@ -394,7 +394,7 @@ func TestInspectionReportsBulkPlacementsOnTheirOwningResourceAndFlagsDifferentSa
 	if err != nil {
 		t.Fatal(err)
 	}
-	panel := filament.NewPanel("staff").Resources(projects, catalogue).Pages(
+	panel := filament.NewPanel("staff").GuestAccess().Resources(projects, catalogue).Pages(
 		filament.NewPage("overview").Content(filament.NewSchema(projects.GetTable())),
 		filament.NewPage("browse").Content(filament.NewSchema(catalogue.GetTable(), single)),
 	)
@@ -424,7 +424,7 @@ func TestInspectionReportsACallbackSchemaAsUnknownPlacement(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	panel := filament.NewPanel("staff").Resources(projects).Pages(
+	panel := filament.NewPanel("staff").GuestAccess().Resources(projects).Pages(
 		filament.NewPage("overview").Content([]filament.Component{
 			schemas.NewSection("Details").Schema(func(*filament.Context) ([]filament.Component, error) { return nil, nil }),
 		}),
@@ -470,7 +470,7 @@ func TestInspectionFindsFieldsInLayoutsEmbeddedPlacementsAndCombinedReadability(
 	if err != nil {
 		t.Fatal(err)
 	}
-	panel := filament.NewPanel("staff").
+	panel := filament.NewPanel("staff").GuestAccess().
 		Resources(projects, briefs).
 		Pages().
 		EmbeddableSchemas(filament.NewSchema(rename).Name("widget"))
@@ -550,7 +550,7 @@ func TestInspectCommandResolvesSettingsForTheUserWithAnID(t *testing.T) {
 }
 
 func TestInspectionListsACustomMiddlewareGroupBeforeThePanelMiddleware(t *testing.T) {
-	panel := filament.NewPanel("staff").
+	panel := filament.NewPanel("staff").GuestAccess().
 		MiddlewareGroup(web.Stack{middleware.TrimStrings{}}).
 		Middleware(middleware.ConvertEmptyStrings{})
 	var queries int
@@ -580,7 +580,7 @@ func TestInspectionReportsAPIListCallbacksWithoutRunningThem(t *testing.T) {
 				DefaultList(func(context.Context, *filament.RecordList) (*filament.RecordList, error) { panic("DefaultList ran") }).
 				ModifyListUsing("active", func(*filament.RecordList) *filament.RecordList { panic("ModifyListUsing ran") })
 		})
-	panel := filament.NewPanel("staff").Resources(projects)
+	panel := filament.NewPanel("staff").GuestAccess().Resources(projects)
 	var queries int
 	ctx := newStaffApp(t, panel, &queries).Context()
 
@@ -602,7 +602,7 @@ func TestInspectionReportsAPIListCallbacksWithoutRunningThem(t *testing.T) {
 		Attributes([]filament.ResourceAttribute{filament.NewAttribute("name"), filament.NewAttribute("status")}).
 		List(filament.NewRecordList().DefaultSort(func(context.Context) (string, error) { panic("DefaultSort ran") })).
 		API(func(api *filament.API) { api.DefaultList(filament.NewRecordList().Only("name")) })
-	fixedPanel := filament.NewPanel("staff").Resources(narrowed)
+	fixedPanel := filament.NewPanel("staff").GuestAccess().Resources(narrowed)
 	facts, err := fixedPanel.Inspect().Facts(newStaffApp(t, fixedPanel, &queries).Context())
 	if err != nil {
 		t.Fatal(err)
@@ -623,7 +623,7 @@ func TestInspectionReportsAPIListCallbacksWithoutRunningThem(t *testing.T) {
 		Relationships(func(context.Context) ([]filament.Relationship, error) { panic("Relationships ran") }).
 		Attributes([]filament.HasAttribute{guardedProjectName}).
 		DataSource(func(source *filament.DataSource) { source.Only("name", "organization.name") })
-	guardedPanel := filament.NewPanel("staff").Resources(guarded, related)
+	guardedPanel := filament.NewPanel("staff").GuestAccess().Resources(guarded, related)
 	facts, err = guardedPanel.Inspect().Facts(newStaffApp(t, guardedPanel, &queries).Context())
 	if err != nil {
 		t.Fatal(err)
@@ -687,7 +687,7 @@ func TestInspectionListsWhereAgentsOfferResourceToolsWithoutRunningCallbacks(t *
 			return nil, nil
 		})).
 		Agent(agents.NewAgent(ai.Agent("country-assistant")).ResourceTools(agents.NewResourceTools().Resource("countries", "read")))
-	panel := filament.NewPanel("staff").Resources(projects, countries).
+	panel := filament.NewPanel("staff").GuestAccess().Resources(projects, countries).
 		Agent(agents.NewAgent(ai.Agent("staff-assistant")).ResourceTools(func(*filament.Context) (*agents.ResourceTools, error) {
 			t.Error("inspection ran the ResourceTools() callback")
 

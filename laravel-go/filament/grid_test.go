@@ -287,7 +287,7 @@ func TestGridRootAndHeaderLayoutsKeepExplicitHeadingLevels(t *testing.T) {
 			schemas.NewCallout("Update").HeadingLevel(schemas.HeadingLevelH2),
 			schemas.NewEmptyState("Invoices").HeadingLevel(schemas.HeadingLevelH2),
 		).RootHeadingLevel(7).Columns(func(*filament.Context) (int, error) { return 3, nil }))
-	client := newClient(t, filament.NewPanel("admin").Pages(page))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Pages(page))
 	client.Get(editPage).AssertOK().
 		AssertProp("page.headerLayout.rootHeadingLevel", 1).
 		AssertProp("page.schemaLayout.rootHeadingLevel", 7).AssertProp("page.schemaLayout.columns.lg", 3).

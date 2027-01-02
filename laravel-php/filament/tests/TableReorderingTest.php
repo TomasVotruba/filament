@@ -74,7 +74,7 @@ beforeEach(function (): void {
 it('reorders a scoped table and rejects a stale move', function (array $case): void {
     $table = $this->table->reorderable('tasks.position', direction: $case['direction'] ?? null)
         ->paginatedWhileReordering($case['paginated'] ?? false);
-    Panel::make('admin')->pages([Page::make('tasks')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('tasks')->content([$table])])->register();
     $arguments = ['reordering' => true, ...$case['arguments']];
     $read = $this->read + ['arguments' => $arguments];
     $token = $this->postJson($this->url, $read)->assertOk()->assertJsonPath('result.records.*.key', $case['keys'])
@@ -93,7 +93,7 @@ it('reorders a scoped table and rejects a stale move', function (array $case): v
 
 it('suspends default and requested grouping while reordering', function (): void {
     $table = $this->table->list(RecordList::make()->groups(['name'])->defaultGroup('name'));
-    Panel::make('admin')->pages([Page::make('tasks')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('tasks')->content([$table])])->register();
     $arguments = ['reordering' => true];
     $token = $this->postJson($this->url, $this->read + ['arguments' => $arguments])->assertOk()
         ->assertJsonMissingPath('result.records.0.group')->assertJsonPath('result.records.*.key', ['13', '12', '11', '14'])->json('result.reorderToken');
@@ -109,7 +109,7 @@ it('reorders more records than the request input limit in one move', function ()
     foreach (array_chunk(range(1, 1001), 200) as $keys) {
         DB::table('tasks')->insert(array_map(static fn (int $id): array => ['id' => $id, 'position' => $id, 'parent_id' => 7], $keys));
     }
-    Panel::make('admin')->pages([Page::make('tasks')->content([$this->table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('tasks')->content([$this->table])])->register();
     $arguments = ['reordering' => true];
     $token = $this->postJson($this->url, $this->read + ['arguments' => $arguments])->assertOk()->json('result.reorderToken');
     $this->postJson($this->url, $this->save + ['arguments' => $arguments + ['movedKey' => '1001', 'toIndex' => 0, 'reorderToken' => $token]])->assertOk();
@@ -119,7 +119,7 @@ it('reorders more records than the request input limit in one move', function ()
 it('rejects ambiguous slots, forged keys and changes to the original filter before invoking hooks', function (): void {
     $table = $this->table->filters([Filter::make('oak')->query(static fn (Builder $query) => $query->where('name', 'like', 'Oak%'))])
         ->beforeReordering(static fn () => abort(500));
-    Panel::make('admin')->pages([Page::make('tasks')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('tasks')->content([$table])])->register();
     $arguments = ['reordering' => true, 'filters' => ['oak' => true]];
     $read = $this->read + ['arguments' => $arguments];
     $token = $this->postJson($this->url, $read)->assertOk()->assertJsonPath('result.records.*.key', ['13', '11', '14'])->json('result.reorderToken');
@@ -136,7 +136,7 @@ it('rejects ambiguous slots, forged keys and changes to the original filter befo
 it("preserves positions hidden by a ternary filter's blank query", function (): void {
     $oak = static fn (Builder $query): Builder => $query->where('name', 'like', 'Oak%');
     $table = $this->table->filters([TernaryFilter::make('oak')->queries($oak, static fn (Builder $query): Builder => $query->where('name', 'not like', 'Oak%'), $oak)]);
-    Panel::make('admin')->pages([Page::make('tasks')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('tasks')->content([$table])])->register();
     $arguments = ['reordering' => true];
     $token = $this->postJson($this->url, $this->read + ['arguments' => $arguments])->assertOk()
         ->assertJsonPath('result.records.*.key', ['13', '11', '14'])->json('result.reorderToken');
@@ -158,7 +158,7 @@ it('rechecks resource permissions on the locked page and rolls back a failing ho
         ->authorizeReorderUsing(static fn (): Response => request()->hasHeader('Restricted') ? Response::denyAsNotFound() : Response::allow())
         ->authorizeRecordUsing(static fn (Task $record): Response => $record->name === 'Hidden' ? Response::denyAsNotFound() : Response::allow())
         ->authorizeEditUsing(static fn (Task $record): bool => $record->name !== 'Locked');
-    Panel::make('admin')->resources([$resource])->pages([Page::make('tasks')->content([$resource->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$resource])->pages([Page::make('tasks')->content([$resource->getTable()])])->register();
     $arguments = ['reordering' => true, 'page' => 2];
     $token = $this->postJson($this->url, ['component' => 'tasks', 'method' => 'getRecords', 'arguments' => $arguments])->assertOk()
         ->assertJsonPath('result.records.*.key', ['11', '14'])->json('result.reorderToken');
@@ -181,7 +181,7 @@ it('rechecks resource permissions on the locked page and rolls back a failing ho
 it('rejects a position shared across the page boundary before running hooks', function (): void {
     Task::whereKey(12)->update(['position' => 8]);
     $table = $this->table->paginatedWhileReordering()->beforeReordering(static fn () => abort(500));
-    Panel::make('admin')->pages([Page::make('tasks')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('tasks')->content([$table])])->register();
     $arguments = ['reordering' => true, 'page' => 2];
     $token = $this->postJson($this->url, $this->read + ['arguments' => $arguments])->assertOk()
         ->assertJsonPath('result.records.*.key', ['12', '14'])->json('result.reorderToken');
@@ -191,7 +191,7 @@ it('rejects a position shared across the page boundary before running hooks', fu
 it('honors the update decision for a position attribute whether displayed or not', function (bool $displayed): void {
     $resource = Resource::make(Task::class)->attributes(TaskAttribute::class)
         ->table(Table::make()->columns([TextColumn::make('name'), ...$displayed ? [TextColumn::make('position')] : []])->reorderable('position'));
-    Panel::make('admin')->resources([$resource])->pages([Page::make('tasks')->content([$resource->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$resource])->pages([Page::make('tasks')->content([$resource->getTable()])])->register();
     $arguments = ['reordering' => true];
     $this->postJson($this->url, ['component' => 'tasks', 'method' => 'getRecords', 'arguments' => $arguments], ['Private' => 'yes'])
         ->assertOk()->assertJsonMissingPath('result.reorderRecordsTriggerAction')->assertJsonMissingPath('result.reorderToken');
@@ -207,7 +207,7 @@ it('checks the bound position even when excluded from the display', function (bo
         ->reorderable('position')->reorderRecordsUsing(Action::make('prioritize')->action(Prioritize::class)) : $this->table;
     $table->columns([TextColumn::make('name'), TextColumn::fromAttribute(TaskAttribute::Position)])
         ->beforeReordering(static fn () => abort(500));
-    Panel::make('admin')->pages([Page::make('tasks')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('tasks')->content([$table])])->register();
     $arguments = ['reordering' => true];
     $read = $this->read + ['arguments' => $arguments];
     $this->postJson($this->url, $read, ['Private' => 'yes'])->assertOk()->assertJsonMissingPath('result.reorderRecordsTriggerAction')->assertJsonMissingPath('result.reorderToken');
@@ -226,7 +226,7 @@ it('rejects ambiguous positions and mismatched custom pages before hooks', funct
             request()->hasHeader('WrongPage') && $page === 2 ? 1 : $page,
         ))->reorderable('position')->reorderRecordsUsing(Action::make('prioritize')->action(Prioritize::class))
         ->beforeReordering(static fn () => abort(500));
-    Panel::make('admin')->pages([Page::make('tasks')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('tasks')->content([$table])])->register();
     $arguments = ['reordering' => true];
     $token = $this->postJson($this->url, $this->read + ['arguments' => $arguments])->assertOk()->json('result.reorderToken');
     $this->postJson($this->url, $this->save + ['arguments' => $arguments + ['movedKey' => '10', 'toIndex' => 0, 'reorderToken' => $token]], $headers)->assertStatus($status);
@@ -242,7 +242,7 @@ it('binds a move to the repeater item that displayed the records', function (): 
         ->reorderable('position')->reorderRecordsUsing(Action::make('prioritize')->action(Prioritize::class))
         ->beforeReordering(static fn () => abort(500));
     $form = Form::make('form')->schema([Repeater::make('projects')->schema([$table])]);
-    Panel::make('admin')->pages([Page::make('tasks')->content([$form])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('tasks')->content([$form])])->register();
     $state = ['projects' => ['first', 'second']];
     $arguments = ['reordering' => true];
     $token = $this->postJson($this->url, ['component' => 'form.projects.first.table', 'method' => 'getRecords', 'state' => $state, 'arguments' => $arguments])->assertOk()->json('result.reorderToken');
@@ -259,7 +259,7 @@ it('runs the same application action inside and outside a custom table', functio
         ->reorderable('position')->reorderRecordsUsing($action)
         ->reorderRecordsTriggerAction(static fn (Action $action, bool $isReordering): Action => $action
             ->button()->icon(null)->label($isReordering ? 'Done' : 'Prioritize')->hidden(request()->hasHeader('Hide')));
-    Panel::make('admin')->resources([$resource])->pages([Page::make('tasks')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->resources([$resource])->pages([Page::make('tasks')->content([$table])])->register();
     $this->postJson($this->url, $this->read, ['Hide' => 'yes'])->assertOk()->assertJsonMissingPath('result.reorderRecordsTriggerAction');
     $this->postJson($this->url, $this->read)->assertOk()->assertJsonPath('result.reorderRecordsTriggerAction.props.label', 'Prioritize')
         ->assertJsonMissingPath('result.reorderRecordsTriggerAction.props.icon');

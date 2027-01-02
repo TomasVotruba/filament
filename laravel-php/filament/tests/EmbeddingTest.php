@@ -32,7 +32,7 @@ it('resolves the authorized parent again for embedded methods and lazy loads', f
             ]),
             Action::make('preview')->action(Method::make(static fn (): never => throw new LogicException('Unexpected action.'))),
         ]);
-    Panel::make('admin')->pages([])->embeddableSchemas([$directory])->register();
+    Panel::make('admin')->guestAccess()->pages([])->embeddableSchemas([$directory])->register();
 
     $url = '/admin/_schemas/directory?team=north';
     $this->getJson($url)->assertOk()->assertJsonPath('schema.1.lazyLoaded.target', 'component');

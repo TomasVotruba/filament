@@ -123,7 +123,7 @@ it('uses the active panel tenant for both lookups and writes on a standalone sou
             $this->events[] = [$record->key, $record->attributes['version'], $tenant->getKey()];
         });
 
-    Panel::make('staff')->tenant($team::class)->resolveTenantUsing(static fn (): Model => $team)->pages([
+    Panel::make('staff')->canAccessPanel(true)->tenant($team::class)->resolveTenantUsing(static fn (): Model => $team)->pages([
         Page::make('billing')->content([DeleteAction::make()->source($source)->subject(new Record('inv-1', []))]),
     ])->register();
     $url = $this->get('/staff/1/billing', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
@@ -160,7 +160,7 @@ it('runs validated source actions without a page, a database transaction or a re
 it('updates a write-only source attribute without filling its stored value', function (): void {
     $this->invoices->attributes([Attribute::make('name')->readable(false)]);
     $edit = $this->invoices->getAction('edit');
-    Panel::make('staff')->resources([$this->invoices])->pages([
+    Panel::make('staff')->guestAccess()->resources([$this->invoices])->pages([
         Page::make('billing')->content([$edit->subject(new Record('inv-1', []))]),
     ])->register();
 
@@ -203,7 +203,7 @@ it('rejects an unsupported write when binding standalone and registered actions'
 it('allows deletion independently of viewing a source record', function (): void {
     $this->invoices->authorizeRecordUsing(static fn (): bool => false)
         ->actions([EditAction::make(), DeleteAction::make()]);
-    Panel::make('staff')->resources([$this->invoices])->pages([
+    Panel::make('staff')->guestAccess()->resources([$this->invoices])->pages([
         Page::make('billing')->content([$this->invoices->getAction('delete')->subject(new Record('inv-1', []))]),
     ])->register();
 
@@ -236,7 +236,7 @@ function submitInvoice(string $action, string $title, ?string $identifier = null
 
 it('shows only readable source attributes on a page and in a view action', function (): void {
     $this->invoices->actions([ViewAction::make()])->infolist(Schema::make()->components([TextEntry::make('name'), TextEntry::make('secret')]));
-    Panel::make('staff')->resources([$this->invoices])->pages([
+    Panel::make('staff')->guestAccess()->resources([$this->invoices])->pages([
         Page::make('billing')->content([
             TextEntry::make('name')->subject($this->invoices->getRecordSubject('inv-1')),
             $this->invoices->getAction('view')->subject(new Record('inv-1', [])),
@@ -251,7 +251,7 @@ it('shows only readable source attributes on a page and in a view action', funct
 
 it('fills a source edit modal from the current record and refuses stale or inaccessible submissions', function (): void {
     $subject = new Record('inv-1', ['name' => 'Old']);
-    Panel::make('staff')->resources([$this->invoices])->pages([
+    Panel::make('staff')->guestAccess()->resources([$this->invoices])->pages([
         Page::make('billing')->content([
             $this->invoices->getAction('edit')->subject($subject),
             $this->invoices->getAction('delete')->subject($subject),
@@ -282,7 +282,7 @@ it('inherits the source form and permissions on a table and record page without 
     $this->invoices->actions([])
         ->table(Table::make()->columns([TextColumn::make('name')])->recordActions([EditAction::make()]))
         ->pages(['view' => ResourcePage::route('/{record}')->headerActions([DeleteAction::make()])]);
-    Panel::make('staff')->resources([$this->invoices])->pages([
+    Panel::make('staff')->guestAccess()->resources([$this->invoices])->pages([
         Page::make('billing')->content([$this->invoices->getTable()]),
     ])->register();
 
@@ -301,7 +301,7 @@ it('inherits the source form and permissions on a table and record page without 
 
 it('submits the registered create page without model receipts or retries', function (): void {
     $this->invoices->pages(['create' => CreateRecord::route('/new')]);
-    Panel::make('staff')->resources([$this->invoices])->pages([])->register();
+    Panel::make('staff')->guestAccess()->resources([$this->invoices])->pages([])->register();
     $this->postJson('/staff/invoices/new', [
         'component' => 'create', 'method' => 'submit', 'state' => ['title' => 'New'], 'arguments' => (object) [],
     ])->assertOk()->assertJsonPath('notifications.0.title', 'Created');
@@ -310,7 +310,7 @@ it('submits the registered create page without model receipts or retries', funct
 
 it('projects the saved source record and reports a provider refusal through JSON:API', function (): void {
     $this->invoices->api(Api::make()->create()->update()->delete());
-    Panel::make('staff')->resources([$this->invoices])->pages([])->register();
+    Panel::make('staff')->guestAccess()->resources([$this->invoices])->pages([])->register();
     $headers = ['Accept' => JsonApi::MEDIA_TYPE, 'Content-Type' => JsonApi::MEDIA_TYPE];
     $this->postJson('/api/staff/invoices', [
         'data' => ['type' => 'invoices', 'attributes' => ['name' => 'New']],

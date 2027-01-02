@@ -604,7 +604,7 @@ func TestPersistenceRejectsPrimaryKeyOrderColumns(t *testing.T) {
 }
 
 func TestAnOrderColumnWithoutARelationshipStopsTheApp(t *testing.T) {
-	err := startupError(filament.NewPanel("admin").Pages(
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(
 		filament.NewPage("settings").Content([]filament.Component{forms.NewForm("settings").Schema([]filament.Component{
 			forms.NewRepeater("notes").DefaultItems(0).OrderColumn("position").Schema([]filament.Component{forms.NewTextInput("body")}),
 		})}),
@@ -617,7 +617,7 @@ func TestAnOrderColumnWithoutARelationshipStopsTheApp(t *testing.T) {
 }
 
 func TestAKeyValueFieldWithARelationshipStopsTheApp(t *testing.T) {
-	err := startupError(filament.NewPanel("admin").Pages(
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(
 		filament.NewPage("settings").Content([]filament.Component{forms.NewForm("settings").Schema([]filament.Component{
 			forms.NewKeyValue("notes").Relationship[persistedArticle, persistedNote]("Notes"),
 		})}),
@@ -640,7 +640,7 @@ func TestASingularRelationshipRejectsQueryAndRecordModifiers(t *testing.T) {
 			ModifyRecordsUsing(func(_ *filament.Context, records []persistedDetails) ([]persistedDetails, error) { return records, nil }),
 	} {
 		t.Run(name, func(t *testing.T) {
-			err := startupError(filament.NewPanel("admin").Pages(
+			err := startupError(filament.NewPanel("admin").GuestAccess().Pages(
 				filament.NewPage("settings").Content([]filament.Component{forms.NewForm("settings").Persistence(filament.NewModelPersistence[persistedArticle]().AuthorizeUsing(allow)).Schema([]filament.Component{
 					schemas.NewSection("Details").StatePath("details").Relationship[persistedArticle, persistedDetails]("Details").RelationshipPersistence(details).Schema([]filament.Component{forms.NewTextInput("summary")}),
 				})}),
@@ -764,7 +764,7 @@ func TestPersistenceRejectsCreateUsingOnARelatedMapping(t *testing.T) {
 		CreateUsing(func(ctx *filament.Context, details *persistedDetails, _ db.Values) error {
 			return model.Create(ctx, details)
 		})
-	err := startupError(filament.NewPanel("admin").Pages(
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(
 		filament.NewPage("settings").Content([]filament.Component{forms.NewForm("settings").Persistence(filament.NewModelPersistence[persistedArticle]().AuthorizeUsing(allow)).Schema([]filament.Component{
 			schemas.NewSection("Details").StatePath("details").Relationship[persistedArticle, persistedDetails]("Details").RelationshipPersistence(details).Schema([]filament.Component{forms.NewTextInput("summary")}),
 		})}),
@@ -1563,7 +1563,7 @@ func TestPersistenceRejectsRelationshipsInsidePlainCollections(t *testing.T) {
 			}),
 		}),
 	})
-	err := startupError(filament.NewPanel("admin").Pages(page))
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(page))
 	if err == nil || !strings.Contains(err.Error(), "relationships cannot be nested inside a collection without its own relationship") {
 		t.Fatalf("got startup error %v, want a relationship ownership error", err)
 	}
@@ -1746,7 +1746,7 @@ func TestAPersistentFormsSubjectMustResolveASavedRecord(t *testing.T) {
 }
 
 func TestAPersistentFormsSubjectMustHaveItsModelsType(t *testing.T) {
-	err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("posts").Content([]filament.Component{
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("posts").Content([]filament.Component{
 		forms.NewForm("post").
 			Subject(filament.NewSubject[persistedNote]()).
 			Persistence(filament.NewModelPersistence[persistedArticle]().

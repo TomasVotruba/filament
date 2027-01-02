@@ -128,7 +128,7 @@ func TestSharedActionAPIUsesTheSameScopedHandlerAndRejectsStaleModalAndDirectCal
 		record, err := model.Find[project](ctx, 42)
 		return &record, err
 	}))
-	client := newClient(t, filament.NewPanel("studio").OpenAPI(true).Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{button})))
+	client := newClient(t, filament.NewPanel("studio").GuestAccess().OpenAPI(true).Resources(projects).Pages(filament.NewPage("edit").Content([]filament.Component{button})))
 	editor := client.ActingAs(&projectUser{ID: 10, OrganizationID: 7, Editor: true})
 	ctx := editor.Context()
 	for _, id := range []int64{42, 43} {
@@ -252,7 +252,7 @@ func TestActionReceiptsAndOpenAPINeverInferResultFieldsFromTheTable(t *testing.T
 		AuthorizeResultUsing(func(context.Context, *project, filament.ActionRequest[struct{}]) error { return nil }).
 		ResultDataUsing(func(name string) map[string]any { return map[string]any{"name": name} })
 	projects := filament.NewResource[project]().Table(tables.NewTable().Columns(tables.NewTextColumn("name"))).Actions(report).API(true)
-	client := newClient(t, filament.NewPanel("staff").OpenAPI(true).Resources(projects)).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().OpenAPI(true).Resources(projects)).ActingAs(&panelUser{ID: 1})
 	if err := model.Create(client.Context(), &project{ID: 42, Name: "Private"}); err != nil {
 		t.Fatal(err)
 	}
@@ -326,7 +326,7 @@ func TestActionReceiptsReplayOnlyTheVisibleResultWithoutRepeatingTheWrite(t *tes
 		Attributes([]filament.ResourceAttribute{filament.NewAttribute("name"), filament.NewAttribute("budget"), filament.NewAttribute("status"), filament.NewAttribute("id")}).
 		ReadIdentifierUsing(func(_ context.Context, record *project) (string, error) { return record.Name, nil }).
 		Actions(rename, ordinary)
-	client := newClient(t, filament.NewPanel("staff").Pages().Resources(projects))
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Pages().Resources(projects))
 	editor := client.ActingAs(&projectUser{ID: 10, OrganizationID: 7, Editor: true})
 	ctx := editor.Context()
 	if err := model.Create(ctx, &project{ID: 42, OrganizationID: 7, Name: "Original"}); err != nil {
@@ -417,7 +417,7 @@ func TestSharedActionAPIRollsBackWritesBeforeValidationErrorsWithoutAReadIdentif
 			return nil, invalid
 		})
 	projects := scopedProjects().API(true).Actions(rename)
-	client := newClient(t, filament.NewPanel("studio").Pages().Resources(projects)).ActingAs(&projectUser{ID: 10, OrganizationID: 7, Editor: true})
+	client := newClient(t, filament.NewPanel("studio").GuestAccess().Pages().Resources(projects)).ActingAs(&projectUser{ID: 10, OrganizationID: 7, Editor: true})
 	if err := model.Create(client.Context(), &project{ID: 42, OrganizationID: 7, Name: "Original"}); err != nil {
 		t.Fatal(err)
 	}
@@ -478,7 +478,7 @@ func TestSharedActionsRequireARecordAndVersionProviderEvenWithoutHTTPRoutes(t *t
 	version := func(_ context.Context, record *project) (string, error) { return record.Name, nil }
 	rename := actions.NewAction("rename").RequiresReadIdentifier(true).Handler(renameProject)
 	projects := scopedProjects().Actions(rename).ReadIdentifierUsing(version).WithoutReadIdentifierUsing()
-	if err := startupError(filament.NewPanel("studio").Pages().Resources(projects)); err == nil || !strings.Contains(err.Error(), "ReadIdentifierUsing") {
+	if err := startupError(filament.NewPanel("studio").GuestAccess().Pages().Resources(projects)); err == nil || !strings.Contains(err.Error(), "ReadIdentifierUsing") {
 		t.Fatalf("got %v, want a missing version provider error", err)
 	}
 
@@ -502,7 +502,7 @@ func TestSharedActionAPIResetsInputAndResultIndependently(t *testing.T) {
 		base("inferred").API(api.WithoutInput()).Handler(renameProject),
 		base("private").API(private.WithoutResultUsing()).Handler(renameProject),
 	)
-	client := newClient(t, filament.NewPanel("studio").Pages().Resources(projects)).ActingAs(&projectUser{ID: 10, OrganizationID: 7, Editor: true})
+	client := newClient(t, filament.NewPanel("studio").GuestAccess().Pages().Resources(projects)).ActingAs(&projectUser{ID: 10, OrganizationID: 7, Editor: true})
 	if err := model.Create(client.Context(), &project{ID: 42, OrganizationID: 7, Name: "Original"}); err != nil {
 		t.Fatal(err)
 	}
@@ -556,7 +556,7 @@ func TestSharedActionAPIMapsIndependentInputAndNeverRetriesAnUnconfirmedWrite(t 
 		return renameProject(ctx, record, input)
 	})
 	projects := scopedProjects().API(true).Actions(rename)
-	client := newClient(t, filament.NewPanel("studio").Pages().Resources(projects)).ActingAs(&projectUser{ID: 10, OrganizationID: 7, Editor: true})
+	client := newClient(t, filament.NewPanel("studio").GuestAccess().Pages().Resources(projects)).ActingAs(&projectUser{ID: 10, OrganizationID: 7, Editor: true})
 	if err := model.Create(client.Context(), &project{ID: 42, OrganizationID: 7, Name: "Original"}); err != nil {
 		t.Fatal(err)
 	}
@@ -626,7 +626,7 @@ func TestActionAPIDescribesTheFixedSettingsOfEachKindOfFieldAndChecksTheDescript
 		return api.ResultUsing(func(_ *filament.Context, result map[string]any) (map[string]any, error) { return result, nil })
 	}).Handler(func(_ context.Context, _ *project, input map[string]any) (map[string]any, error) { return input, nil })
 	projects := scopedProjects().AuthorizeRecordUsing(func(context.Context, *project) error { return nil }).API(true).Actions(configure)
-	client := newClient(t, filament.NewPanel("studio").Pages().OpenAPI(true).Resources(projects)).ActingAs(&projectUser{ID: 10, OrganizationID: 7, Editor: true})
+	client := newClient(t, filament.NewPanel("studio").GuestAccess().Pages().OpenAPI(true).Resources(projects)).ActingAs(&projectUser{ID: 10, OrganizationID: 7, Editor: true})
 	if err := model.Create(client.Context(), &project{ID: 42, OrganizationID: 7, Name: "Original"}); err != nil {
 		t.Fatal(err)
 	}
@@ -732,7 +732,7 @@ func TestActionAPIDescribesIndependentInputAndResultsThatDifferFromTheForm(t *te
 	projects := scopedProjects().AuthorizeRecordUsing(func(context.Context, *project) error { return nil }).API(true).
 		Attributes([]filament.ResourceAttribute{filament.NewAttribute("name"), filament.NewAttribute("id")}).
 		Actions(refund, notify, touch, sync, rename)
-	client := newClient(t, filament.NewPanel("studio").Pages().OpenAPI(true).Resources(projects)).ActingAs(&projectUser{ID: 10, OrganizationID: 7, Editor: true})
+	client := newClient(t, filament.NewPanel("studio").GuestAccess().Pages().OpenAPI(true).Resources(projects)).ActingAs(&projectUser{ID: 10, OrganizationID: 7, Editor: true})
 	if err := model.Create(client.Context(), &project{ID: 42, OrganizationID: 7, Name: "Original"}); err != nil {
 		t.Fatal(err)
 	}
@@ -814,7 +814,7 @@ func TestActionAPIRejectsAResultSchemaWithoutAResultUsingOrOnARetryableAction(t 
 		}).RecordHandler(func(context.Context, *project) (bool, error) { return true, nil }).
 			AuthorizeResultUsing(func(context.Context, *project, filament.ActionRequest[struct{}]) error { return nil }),
 	} {
-		err := startupError(filament.NewPanel("reports").Pages().Resources(scopedProjects().API(true).Actions(action)))
+		err := startupError(filament.NewPanel("reports").GuestAccess().Pages().Resources(scopedProjects().API(true).Actions(action)))
 		if err == nil || !strings.Contains(err.Error(), "`ResultSchema()`") {
 			t.Fatalf("got %v for %s, want a ResultSchema error", err, name)
 		}

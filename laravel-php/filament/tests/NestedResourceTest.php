@@ -197,7 +197,7 @@ beforeEach(function (): void {
 
 function registerPanel(Resource ...$resources): Panel
 {
-    $panel = Panel::make('admin')->openApi()->resources($resources);
+    $panel = Panel::make('admin')->guestAccess()->openApi()->resources($resources);
     $panel->register();
 
     return $panel;
@@ -513,7 +513,7 @@ it('passes the verified course to a nested data source and refuses a source that
 
     $courses = $this->courses;
     $unscoped = Resource::fromSource(DataSource::make('notes')->records(static fn (): array => $notes))->parentResource($courses);
-    expect(static fn () => Panel::make('studio')->resources([$courses, $unscoped])->register())->toThrow(LogicException::class, 'Request `$parentRecord`');
+    expect(static fn () => Panel::make('studio')->guestAccess()->resources([$courses, $unscoped])->register())->toThrow(LogicException::class, 'Request `$parentRecord`');
 });
 
 it('scopes a many-to-many nested resource to the current pivot membership', function (): void {
@@ -550,7 +550,7 @@ it('rejects a relationship that does not lead to the nested model or a parent mi
     expect(fn (): Panel => registerPanel($this->courses, $this->lessons))->toThrow(LogicException::class, 'has-many or many-to-many relationship');
 
     $other = LessonResource::make()->pages([]);
-    expect(fn () => Panel::make('studio')->resources([$other])->register())->toThrow(LogicException::class);
+    expect(fn () => Panel::make('studio')->guestAccess()->resources([$other])->register())->toThrow(LogicException::class);
 });
 
 it('searches nested records only under the current page parent and links to them there', function (): void {

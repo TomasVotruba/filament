@@ -69,7 +69,7 @@ beforeEach(function (): void {
 
 function registerOrder(Section | Fieldset $layout): void
 {
-    Panel::make('admin')->pages([Page::make('order')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('order')->content([
         Form::make('form')->subject(static fn (): Order | string => Order::first() ?? Order::class)
             ->persistence(ModelPersistence::make()->authorizeUsing(static fn (): bool => true))
             ->protectAgainstConflicts()
@@ -169,7 +169,7 @@ it('uses the same linked layout on a resource create page and edit action', func
             ->schema([TextInput::make('name')]),
     ]))->actions([CreateAction::make()->successRedirectUrl(null), EditAction::make()])
         ->pages(['create' => CreateRecord::route('/new')]);
-    Panel::make('admin')->resources([$orders])->pages([
+    Panel::make('admin')->guestAccess()->resources([$orders])->pages([
         Page::make('edit-order')->content([$orders->getAction('edit')->subject(static fn (): Order => Order::sole())->getForm()]),
     ])->register();
 
@@ -208,7 +208,7 @@ it('keeps the same recipient linked when editing its owner key', function (): vo
 it('does not replace a stored link missing from the resolved parent', function (): void {
     Individual::forceCreate(['name' => 'Ada']);
     Order::forceCreate(['title' => 'Original', 'customer_id' => 1]);
-    Panel::make('admin')->pages([Page::make('order')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('order')->content([
         Form::make('form')->subject(static fn (): Order => Order::select('id', 'title')->sole())
             ->persistence(ModelPersistence::make()->authorizeUsing(static fn (): bool => true))
             ->schema([TextInput::make('title'), Section::make('Customer')
@@ -231,7 +231,7 @@ it('requires explicit linked record authorization', function (): void {
 it('checks customer read access before filling or unlinking an existing customer', function (): void {
     Individual::forceCreate(['name' => 'Ada']);
     $order = Order::forceCreate(['customer_id' => 1]);
-    Panel::make('admin')->pages([Page::make('order')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('order')->content([
         Form::make('form')->subject($order)
             ->persistence(ModelPersistence::make()->authorizeUsing(static fn (): bool => true))
             ->schema([

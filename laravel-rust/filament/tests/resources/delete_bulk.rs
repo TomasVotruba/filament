@@ -57,6 +57,7 @@ fn resource_app(
     let settings = Page::new("settings").content([projects.get_table()]);
     table_app(
         Panel::new("admin")
+            .guest_access(true)
             .middleware(common::request_locale)
             .resources([projects])
             .pages([settings]),
@@ -70,6 +71,7 @@ fn query_app(bulk: DeleteBulkAction<Project, User>) -> Application {
         .toolbar_actions([bulk]);
     table_app(
         Panel::new("admin")
+            .guest_access(true)
             .middleware(common::request_locale)
             .pages([Page::new("settings").content([table])]),
     )
@@ -395,6 +397,7 @@ async fn a_fast_delete_continues_after_a_refused_chunk_and_stops_when_a_commit_f
         .toolbar_actions([bulk]);
     // SQLite's deferred foreign key makes the second chunk fail at commit, not at delete.
     let app = common::configure([Panel::new("admin")
+        .guest_access(true)
         .middleware(common::request_locale)
         .pages([Page::new("settings").content([table])])])
     .with_env("DATABASE_URL", "sqlite::memory:")
@@ -584,7 +587,7 @@ async fn a_bulk_callback_receives_only_the_records_its_individual_check_allows()
         .query(|_: Context| async { Ok(Project::query()) })
         .columns([TextColumn::new(Project::status)])
         .toolbar_actions([archive]);
-    let app = table_app(Panel::new("admin").pages([Page::new("settings").content([table])]));
+    let app = table_app(Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])]));
     app.scope(async || {
         seed().await?;
         let token = select_all(&app, "table", &[]).await;

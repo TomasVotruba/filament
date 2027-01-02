@@ -220,7 +220,7 @@ func TestLinkedLayoutsWithoutAMorphChoiceAreUpdateOnly(t *testing.T) {
 
 func TestLinkedLayoutsRequireExplicitAuthorization(t *testing.T) {
 	section := schemas.NewSection("Customer").Relationship[linkedOrder, choiceUser]("Customer")
-	panel := filament.NewPanel("admin").Pages(filament.NewPage("order").Content([]filament.Component{orderForm(false, section)}))
+	panel := filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("order").Content([]filament.Component{orderForm(false, section)}))
 	if err := startupError(panel); err == nil || !strings.Contains(err.Error(), "explicit authorization") {
 		t.Fatalf("got %v, want a missing authorization error", err)
 	}

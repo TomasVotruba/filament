@@ -233,7 +233,7 @@ it('reads block previews only from current registrations without exposing render
     $editor = RichEditor::make('body')->richContent($content)
         ->customBlocks(static fn (Get $get): ?array => $get('format') === 'landing' ? null : [])
         ->activePanel('customBlocks')->searchableCustomBlocks()->stickyPanels();
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('post')->schema([TextInput::make('format')->default('landing'), $editor]),
     ])])->register();
 
@@ -260,7 +260,7 @@ it('reads block previews only from current registrations without exposing render
 });
 
 it('rechecks a custom block action before showing, previewing and applying it', function (): void {
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('post')->schema([
             TextInput::make('format')->default('restricted'),
             RichEditor::make('body')->customBlocks([RichEditorHeroBlock::class]),
@@ -283,7 +283,7 @@ it('rechecks a custom block action before showing, previewing and applying it', 
 it('allows moving and removing unavailable blocks but refuses edits and extra copies', function (bool $json): void {
     $block = ['type' => 'customBlock', 'attrs' => ['id' => 'hero', 'config' => ['options' => ['colors' => ['red', 'blue'], 'size' => 2]]]];
     $stored = ['type' => 'doc', 'content' => [$block]];
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('post')->schema([
             TextInput::make('format'),
             RichEditor::make('body')->json($json)->customBlocks([RichEditorHeroBlock::class])
@@ -309,7 +309,7 @@ it('allows moving and removing unavailable blocks but refuses edits and extra co
 
 it('only accepts fixed defaults for unavailable blocks in new repeater items', function (): void {
     $stored = '<div data-type="customBlock" data-id="archived" data-config="{&quot;size&quot;:2.0}"></div>';
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('post')->schema([
             Repeater::make('items')->defaultItems(0)->schema([
                 TextInput::make('mode'),
@@ -336,7 +336,7 @@ it('only retains unavailable blocks in a dialog when the server supplied them', 
     $stored = ['body' => '<div data-type="customBlock" data-id="archived" data-config="{}"></div>'];
     $fills = 0;
     $edit = static fn (string $name): Action => Action::make($name)->schema([TextInput::make('title')->disabled(), RichEditor::make('body')])->action(static fn (array $data): array => $data);
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         $edit('trusted')->fillForm(static function () use (&$fills, $stored): array {
             $fills++;
 
@@ -364,7 +364,7 @@ it('does not count action defaults selected by opening arguments as existing con
         Repeater::make('items')->defaultItems(0)->schema([RichEditor::make('body')->default($default($arguments))]),
     ];
     $save = static fn (array $data): array => $data;
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Action::make('dynamic')->schema($schema)->action($save),
         Action::make('fixed')->schema($schema(['mode' => 'legacy']))->action($save),
         Action::make('filled')->schema($schema)->fillForm(static fn (): array => ['body' => $stored])->action($save),
@@ -404,7 +404,7 @@ it('does not count action defaults selected by opening arguments as existing con
 
 it('does not inherit an opening argument when a dynamic dialog reveals a nested editor', function (): void {
     $block = '<div data-type="customBlock" data-id="archived" data-config="{}"></div>';
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Action::make('edit')->schema([
             TextInput::make('mode'),
             Section::make('Content')->schema(static fn (Get $get): array => $get('mode') === 'edit'
@@ -424,7 +424,7 @@ it('does not inherit an opening argument when a dynamic dialog reveals a nested 
 });
 
 it('checks unavailable blocks in a `Builder` preview against the saved item when the parent submits', function (): void {
-    Panel::make('admin')->pages([Page::make('edit')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([
         Form::make('form')->schema([Builder::make('body')->blockPreviews()->blocks([
             Block::make('article')->preview('article')->schema([TextInput::make('title'), RichEditor::make('content')]),
         ])])->fillUsing(static fn (): array => ['body' => ['first' => ['type' => 'article', 'data' => [
@@ -587,7 +587,7 @@ it('distinguishes renderer output from ordinary formatter strings on a rich entr
     $content = RichContent::make()->plugins([richEditorTestPlugin()]);
     $source = '<p><cite data-ref="ABC/123" class="hidden" onclick="attack()">Source</cite></p>';
     $rendered = '<p><cite class="reference" data-ref="ABC/123">Source</cite></p>';
-    Panel::make('admin')->pages([Page::make('edit')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([
         TextEntry::make('preview')->state($source)->richContent($content),
         TextEntry::make('formatted')->state($source)->richContent($content)
             ->formatStateUsing(static fn (): string => $source),
@@ -654,7 +654,7 @@ it('imports and renders plugin marks and nodes through TipTap without trusting t
 
 it('requires separate state paths for plain and rich text even when one field is hidden', function (bool $editorFirst): void {
     $fields = [Textarea::make('body')->key('plain'), RichEditor::make('body')->key('rich')->hidden()];
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('post')->schema($editorFirst ? array_reverse($fields) : $fields),
     ])])->register();
 
@@ -662,7 +662,7 @@ it('requires separate state paths for plain and rich text even when one field is
 })->with([false, true])->throws(LogicException::class, 'The fields at [body] use different browser state formats. Give them separate state paths.');
 
 it('rejects browser HTML before a sibling default reads the editor', function (): void {
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('post')->schema([
             RichEditor::make('body'),
             TextInput::make('summary')->default(static function (Context $context): string {
@@ -684,7 +684,7 @@ it('checks the browser value when a dynamic schema switches from plain text to r
     $editor = RichEditor::make('body')->afterStateUpdated(static function () use (&$updatedBody): void {
         $updatedBody = true;
     });
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('post')->schema([
             TextInput::make('format')->afterStateUpdated(static fn (Context $context) => $context->set('format', 'rich')),
             Section::make('Post')->schema(static fn (Context $context): array => [
@@ -702,7 +702,7 @@ it('checks the browser value when a dynamic schema switches from plain text to r
 })->with([['rich', []], ['plain', ['format']], ['plain', ['format', 'body']]]);
 
 it('opens stored block settings using the field selected by the draft', function (): void {
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Action::make('edit')->fillFormFromArgument('config')->schema([
             TextInput::make('format'),
             Section::make('Post')->schema(static fn (Get $get): array => [
@@ -725,7 +725,7 @@ it('opens stored block settings using the field selected by the draft', function
 
 it('edits a long post without exhausting the form input limit', function (): void {
     $received = null;
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('post')->schema([
             RichEditor::make('body')->default(str_repeat('<p>A</p>', 84))->required(),
         ])->submitUsing(static function (array $data) use (&$received): void {
@@ -816,7 +816,7 @@ it('only decodes a single document wrapped as raw editor state', function (): vo
 it('can override shared storage for one field without changing its siblings', function (): void {
     $content = RichContent::make()->json();
     $received = null;
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('post')->schema([
             RichEditor::make('html')->default('One')->json(false)->richContent($content),
             RichEditor::make('html')->key('alternate')->hidden(),

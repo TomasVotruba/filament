@@ -245,7 +245,7 @@ it('groups global search results using readable attributes, related values and b
         ->globallySearchableAttributes(['name'])->globalSearchSort(-1)->globalSearchResultsLimit(1)
         ->globalSearchResultTitle(static fn (Record $record): string => "Item {$record->key}")
         ->globalSearchResultUrl(static fn (Record $record): ?string => $record->key === 1 ? '/items/1' : null);
-    $panel = Panel::make('staff')->globalSearchKeyBindings(['command+k', 'ctrl+k'])->globalSearchDebounce(static fn (): int => 250)
+    $panel = Panel::make('staff')->guestAccess()->globalSearchKeyBindings(['command+k', 'ctrl+k'])->globalSearchDebounce(static fn (): int => 250)
         ->resources([$projects, $catalogue])->pages([Page::make('home')]);
     $panel->register();
     $this->get('/staff/home', ['X-Inertia' => 'true'])->assertOk()->assertJsonPath('props.panel.globalSearch', $cases['panel']);
@@ -291,7 +291,7 @@ it('bounds global search before loading records and batches related details', fu
         ->attributes([Attribute::make('name')->searchable(), Attribute::make('organizationWithProjects.name')])
         ->globalSearchResultDetails(['Organization' => 'organizationWithProjects.name'])
         ->pages(['view' => ResourcePage::route('/{record}')]);
-    $panel = Panel::make('staff')->resources([$projects]);
+    $panel = Panel::make('staff')->guestAccess()->resources([$projects]);
     $panel->register();
     $this->get('/staff/dashboard', ['X-Inertia' => 'true'])->assertOk();
 
@@ -335,7 +335,7 @@ it('checks page and edit access before returning a global search destination', f
             'edit' => EditRecord::route('/{record}/edit'),
         ]);
     $other = ProjectResource::make()->slug('other')->pages(['view' => ResourcePage::route('/{record}')->authorizeAccess(Response::deny())]);
-    $panel = Panel::make('staff')->resources([$projects, $other])->pages([
+    $panel = Panel::make('staff')->guestAccess()->resources([$projects, $other])->pages([
         Page::make('dashboard'),
         Page::make('reports')->authorizeAccess(static fn (): Response => request()->query('project') === '5' ? Response::allow() : Response::deny()),
     ]);
@@ -371,7 +371,7 @@ it('checks page and edit access before returning a global search destination', f
 
 it('reads projects for each panel and caller without a page', function (): void {
     $panels = [
-        'staff' => Panel::make('staff')->pages([])->resources([
+        'staff' => Panel::make('staff')->guestAccess()->pages([])->resources([
             Resource::make(Project::class)
                 ->modifyQueryUsing(static fn (Builder $query, GenericUser $user) => $query->where('organization_id', $user->tenant))
                 ->authorizeResourceUsing(static fn (GenericUser $user): bool => ! ($user->blocked ?? false))
@@ -399,7 +399,7 @@ it('reads projects for each panel and caller without a page', function (): void 
                         ->filters(static fn (array $filters): array => [...$filters, TextFilter::make('cost')->attribute('budget')]),
                 ]),
         ]),
-        'customer' => Panel::make('customer')->pages([])->resources([
+        'customer' => Panel::make('customer')->guestAccess()->pages([])->resources([
             Resource::make(Project::class)
                 ->modifyQueryUsing(static fn (Builder $query, GenericUser $user) => $query->where('organization_id', $user->tenant)->where('status', 'open'))
                 ->attributes([Attribute::make('name')]),
@@ -442,7 +442,7 @@ it('reads projects for each panel and caller without a page', function (): void 
 });
 
 it('infers the model and returns just the key until attributes are specified', function (): void {
-    $projects = Panel::make('staff')->resources([ProjectResource::class])->getResource('projects');
+    $projects = Panel::make('staff')->guestAccess()->resources([ProjectResource::class])->getResource('projects');
     expect($projects->find(3)->attributes)->toBe([])
         ->and($projects->paginate()->perPage())->toBe(10);
 
@@ -452,7 +452,7 @@ it('infers the model and returns just the key until attributes are specified', f
 
 it('keeps the model, attributes and query declared on a resource class', function (): void {
     app()->instance(ActiveProjectResource::class, ActiveProjectResource::make()->slug('work')->slug(null));
-    $projects = Panel::make('staff')->resources([ActiveProjectResource::class])->getResource('projects');
+    $projects = Panel::make('staff')->guestAccess()->resources([ActiveProjectResource::class])->getResource('projects');
     expect(ActiveProjectResource::make())->toBe($projects)
         ->and($projects->find(1)->attributes)->toBe(['name' => 'Oak'])
         ->and($projects->find(3))->toBeNull()
@@ -531,7 +531,7 @@ it('keeps fractional group keys distinct for pivot values supplied by a custom s
             1 => ['name' => 'Oak', 'pivot_rate' => 1.25],
             2 => ['name' => 'Ash', 'pivot_rate' => 1.75],
         ])->sortBy($grouping, descending: $groupingDirection === 'desc'), $recordsPerPage));
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
 
     $this->get('/admin/overview', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.schema.0.props.groupingSettingsHidden', true)
@@ -571,7 +571,7 @@ it('presents the list grouping without exposing hidden fields or changing the co
         ->groupingSettingsInDropdownOnDesktop()
         ->groupingDirectionSettingHidden()
         ->groupRecordsTriggerAction(static fn (Action $action): Action => $action->button()->label('Group projects'));
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
     $read = static fn (array $arguments = []): array => ['component' => 'table', 'method' => 'getRecords', 'arguments' => (object) $arguments];
 
     $this->postJson('/admin/overview', $read())->assertOk()
@@ -783,7 +783,7 @@ it('keeps named sorts subject to attribute access and list restrictions', functi
         ->and($projects->paginate()->first()->key)->toBe(1);
 
     $projects->attributes([Attribute::make('name'), $budget])->table(Table::make()->columns([TextColumn::make('name')]));
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
     $read = ['component' => 'projects', 'method' => 'getRecords'];
     $this->postJson('/admin/overview', $read)->assertOk()->assertJsonMissingPath('result.sorts')->assertJsonPath('result.records.0.key', '1');
     $this->postJson('/admin/overview', [...$read, 'arguments' => ['sort' => 'budget']])->assertUnprocessable();
@@ -806,7 +806,7 @@ it('inherits the resource empty state and lets each mounted table replace it', f
         ->emptyStateHeading('No projects')
         ->emptyState(static fn (EmptyState $default): EmptyState => $default->description('Create a project.')));
 
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([
         $projects->getTable()->emptyStateHeading('No matches'),
         $projects->getTable()->key('fixed')->emptyState(Text::make('Try again.')),
         $projects->getTable()->key('dynamic')->emptyState(static fn (Table $table): Text => Text::make($table->getKey())),
@@ -824,7 +824,7 @@ it('inherits the resource empty state and lets each mounted table replace it', f
 
 it('can disable an inherited `recordUrl()` on one table without disabling its siblings', function (): void {
     $projects = Resource::make(Project::class)->table(Table::make()->columns([TextColumn::make('name')])->recordUrl('/projects'));
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([
         $projects->getTable()->key('summary')->recordUrl(null),
         $projects->getTable(),
     ])])->register();
@@ -843,7 +843,7 @@ it('reads a resource table through the resource registered on the panel', functi
         ->list(RecordList::make()->defaultGroup('status')->paginated([2]))
         ->table(Table::make()->columns([TextColumn::make('name')]));
     $unregistered = Resource::make(Project::class)->table(Table::make()->columns([TextColumn::make('name')]));
-    Panel::make('admin')->resources([$registered])->pages([Page::make('overview')->content([$unregistered->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$registered])->pages([Page::make('overview')->content([$unregistered->getTable()])])->register();
     $restricted = Project::query()->where('organization_id', 7)->count();
 
     expect($restricted)->toBeGreaterThan(0)->toBeLessThan(Project::query()->count());
@@ -859,7 +859,7 @@ it('rejects a standalone list when the table query resolves to a resource', func
         ->query(static fn (): Resource => $resource)
         ->list(RecordList::make()->defaultGroup('status'))
         ->columns([TextColumn::make('name')]);
-    Panel::make('admin')->resources([$resource])->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->resources([$resource])->pages([Page::make('overview')->content([$table])])->register();
 
     $this->withoutExceptionHandling();
     expect(fn () => $this->get('/admin/overview', ['X-Inertia' => 'true']))
@@ -867,7 +867,7 @@ it('rejects a standalone list when the table query resolves to a resource', func
 });
 
 it('rejects a resource table when the panel registers another resource under its slug', function (): void {
-    Panel::make('admin')->resources([Resource::make(Project::class)->table(Table::make()->columns([TextColumn::make('name')]))])
+    Panel::make('admin')->guestAccess()->resources([Resource::make(Project::class)->table(Table::make()->columns([TextColumn::make('name')]))])
         ->pages([Page::make('overview')->content([ProjectResource::make(Project::class)->table(Table::make()->columns([TextColumn::make('name')]))->getTable()])])->register();
 
     $this->withoutExceptionHandling();
@@ -877,7 +877,7 @@ it('rejects a resource table when the panel registers another resource under its
 
 it('looks up a registered resource by its class', function (): void {
     $active = ActiveProjectResource::make();
-    $panel = Panel::make('staff')->resources([$active, Resource::make(ProjectBrief::class)]);
+    $panel = Panel::make('staff')->guestAccess()->resources([$active, Resource::make(ProjectBrief::class)]);
 
     expect($panel->getResource(ActiveProjectResource::class))->toBe($active)
         ->and(static fn (): Resource => $panel->getResource(ProjectResource::class))
@@ -890,7 +890,7 @@ it('supports `onlyTrashed()` in a search on a table that includes archived recor
     $table = Table::make()
         ->query(ArchivableProject::withTrashed()->where('organization_id', 7))
         ->columns([TextColumn::make('status')->searchable(query: static fn (Builder $query, string $search) => $query->onlyTrashed()->where('status', $search))]);
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
 
     $this->postJson('/admin/overview', ['component' => 'table', 'method' => 'getRecords', 'arguments' => ['search' => 'open']])
         ->assertOk()->assertJsonPath('result.total', 1)->assertJsonPath('result.records.0.key', '1');
@@ -933,7 +933,7 @@ it('filters, sorts and pages a standalone `query()` without mutating the builder
     if (! $dynamic) {
         $table->list($list);
     }
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
 
     $cases = json_decode(file_get_contents(__DIR__ . '/../../../conformance/query-table.json'), flags: JSON_THROW_ON_ERROR);
     $searches = json_decode(file_get_contents(__DIR__ . '/../../../conformance/list-search.json'), flags: JSON_THROW_ON_ERROR);
@@ -1092,7 +1092,7 @@ it('rechecks the cursor page on open and recovers when its records disappear', f
         ->modifyQueryUsing(static fn (Builder $query) => $query->where('organization_id', 7))
         ->table(Table::make()->columns([TextColumn::make('name')])->paginated([2])
             ->paginationMode(PaginationMode::Cursor)->recordUrl(static fn (Record $record): string => '/projects/' . $record->key));
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
     $read = fn (array $arguments = []) => $this->postJson('/admin/overview', ['component' => 'projects', 'method' => 'getRecords', 'arguments' => (object) $arguments]);
     $cursor = $read()->assertOk()->assertJsonMissingPath('result.page')->json('result.nextCursor');
     $read(['cursor' => $cursor])->assertOk()->assertJsonPath('result.records.0.key', '4')->assertJsonPath('result.cursor', $cursor);
@@ -1113,7 +1113,7 @@ it('embeds only the authenticated default table without requiring a page and rec
         ->modifyQueryUsing(static fn (Builder $query) => $query->where('organization_id', 7))
         ->table(Table::make()->columns([TextColumn::make('name')->sortable(), TextColumn::make('status')])
             ->filters([TextFilter::make('status')])->paginated([2, 5])->embeddable(false)->embeddable());
-    Panel::make('embed')->pages([])->resources([
+    Panel::make('embed')->guestAccess()->pages([])->resources([
         $projects,
         Resource::make(Project::class)->slug('private')->table(Table::make()->columns([TextColumn::make('name')])->embeddable(false)),
         Resource::make(Project::class)->slug('unconfigured'),
@@ -1145,7 +1145,7 @@ it('resolves `recordActions()` against the current named list, page and policies
             ->recordAction(static fn (Project $record): ?string => $record->active ? 'inspect' : null))
         ->lists(['active' => RecordList::make()->modifyQueryUsing(static fn (Builder $query) => $query->where('active', true))]);
 
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([$projects->getTableForList('active')])])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTableForList('active')])])->register();
     $table = 'projects:active';
     $this->postJson('/admin/overview', ['component' => $table, 'method' => 'getRecords'])->assertOk()
         ->assertJsonPath('result.records.0.recordAction', 'projects:active.recordActions-31.inspect')
@@ -1173,7 +1173,7 @@ it('restores default filters on a model-backed table after clearing them', funct
         ->modifyQueryUsing(static fn (Builder $query) => $query->where('organization_id', 7))
         ->table(Table::make()->columns([TextColumn::make('name'), TextColumn::make('status')])
             ->filters([SelectFilter::make('status')->options(['open' => 'Open', 'closed' => 'Closed'])->default('closed')]));
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
 
     page($this, '/admin/overview')
         ->assertCountTableRecords(1)->assertCanSeeTableRecords([4])
@@ -1197,7 +1197,7 @@ it('mounts a named list, shares its controls and rechecks the selected key on ev
         })])->paginated([2, 5])->recordUrl(static fn (Record $project): string => '/projects/' . $project->key))
         ->lists(['active' => RecordList::make()->modifyQueryUsing(static fn (Builder $query) => $query->where('active', true))]);
 
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([$projects->getTableForList('active')])])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTableForList('active')])])->register();
     $read = ['component' => 'projects:active', 'method' => 'getRecords'];
     $arguments = ['sort' => 'name', 'direction' => 'desc', 'filters' => ['status' => 'open']];
     $this->postJson('/admin/overview', $read + ['arguments' => $arguments])->assertOk()
@@ -1233,7 +1233,7 @@ it('keys named list tables by slug and list name, and names the plural model lab
             'closed' => RecordList::make()->modifyQueryUsing(static fn (Builder $query) => $query->where('status', 'closed')),
         ]);
 
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([
         $projects->getTable(),
         $projects->getTableForList('open'),
         $projects->getTableForList('closed'),
@@ -1314,8 +1314,8 @@ it('allows `configureList()` to disable the default without removing named lists
 
 it('keeps the registered slug and the same instance on both panels', function (): void {
     $projects = ProjectResource::make()->slug('work');
-    $staff = Panel::make('staff')->resources([$projects]);
-    $customer = Panel::make('customer')->resources([$projects]);
+    $staff = Panel::make('staff')->guestAccess()->resources([$projects]);
+    $customer = Panel::make('customer')->guestAccess()->resources([$projects]);
 
     expect(static fn () => $projects->slug(null))->toThrow(LogicException::class)
         ->and($staff->getResource('work'))->toBe($projects)
@@ -1481,7 +1481,7 @@ it('uses the model key for lookup and ordering and checks policy responses indep
         ->authorizeRecordUsing(static fn (ProjectBrief $brief): Response => $brief->published ? Response::allow() : Response::deny())
         ->list(RecordList::make()->filters([TextFilter::make('published')]));
 
-    $resource = Panel::make('staff')->resources([$briefs])->getResource('briefs');
+    $resource = Panel::make('staff')->guestAccess()->resources([$briefs])->getResource('briefs');
     $page = $resource->paginate(filters: ['published' => false]);
 
     expect($page->pluck('attributes.summary', 'key')->all())->toBe(['001' => null, '002' => 'Draft'])
@@ -1498,7 +1498,7 @@ it('checks the current user and the verified organization on every read', functi
         ->authorizeRecordUsing(static fn (Project $record): bool => $record->active === 1)
         ->attributes(static fn (Panel $panel, #[CurrentUser] GenericUser $viewer): array => [Attribute::make($viewer->manager ? 'budget' : 'name')]);
 
-    app()->instance(Panel::class, Panel::make('staff'));
+    app()->instance(Panel::class, Panel::make('staff')->guestAccess());
     expect(static fn () => $projects->paginate())->toThrow(AuthenticationException::class);
 
     $this->actingAs(new GenericUser(['id' => 1, 'manager' => false]));
@@ -1523,6 +1523,7 @@ it('resolves the same Laravel user for page and resource callbacks, including gu
         Text::make(static fn (#[CurrentUser] ?GenericUser $user): string => ($user?->name ?? 'Guest') . ': ' . ($projects->find(1)->attributes['budget'] ?? 'hidden')),
     ]);
     Panel::make('staff')
+        ->guestAccess()
         ->resources([$projects])
         ->pages([$summary])
         ->register();
@@ -1626,7 +1627,7 @@ it('keeps named lists independent of default list availability and panel registr
         ->attributes([Attribute::make('name')])
         ->list(null)
         ->lists(['summary' => RecordList::make()->only(['name', 'budget'])]);
-    $panel = Panel::make('staff')->resources([$projects])->resources([Resource::make(ProjectBrief::class)]);
+    $panel = Panel::make('staff')->guestAccess()->resources([$projects])->resources([Resource::make(ProjectBrief::class)]);
 
     expect($panel->getResource('projects')->paginate(list: 'summary')->first()->attributes)->toBe(['name' => 'Oak'])
         ->and($projects->find(1, only: [])->attributes)->toBe([])
@@ -1776,7 +1777,7 @@ it('keeps eager loads from `getEloquentQuery()` for policies and accessors', fun
         ->attributes([Attribute::make('name')->searchable(), Attribute::make('organization_name')])
         ->globalSearchResultDetails(['Organization' => 'organization_name'])
         ->pages(['view' => ResourcePage::route('/{record}')]);
-    $panel = Panel::make('staff')->resources([$projects]);
+    $panel = Panel::make('staff')->guestAccess()->resources([$projects]);
     $panel->register();
     $this->get('/staff/dashboard', ['X-Inertia' => 'true'])->assertOk();
     DB::flushQueryLog();
@@ -1823,7 +1824,7 @@ it('keeps aliased selections in their original scope for lookups and lists', fun
     expect($projects->paginate(cursor: $cursor)->pluck('key')->all())->toBe([5, 6]);
 
     $projects->globallySearchable()->globallySearchableAttributes(['name'])->pages(['view' => ResourcePage::route('/{record}')]);
-    $panel = Panel::make('staff')->resources([$projects]);
+    $panel = Panel::make('staff')->guestAccess()->resources([$projects]);
     $panel->register();
     $this->get('/staff/dashboard', ['X-Inertia' => 'true'])->assertOk();
     expect(array_column($panel->getGlobalSearchResults('Oak')[0]['results'], 'url'))->toBe(['/staff/projects/1', '/staff/projects/5', '/staff/projects/8']);
@@ -2108,7 +2109,7 @@ it('keeps `requires()` inputs private to the calculation and respects attribute 
             TextColumn::make('status'),
         ]));
 
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
 
     $this->get('/admin/overview', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.schema.0.props.records.0.cells.1.props.state', $allowed)
@@ -2126,7 +2127,7 @@ it('plans only the table requested by `filament:load`', function (bool $useInter
             ? static fn (HasLabel $row): ?string => $row->getLabel()
             : static fn (ProjectRow $row): string => $row->getLabel()),
     ]));
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([
         $projects->getTable()->lazyLoaded(),
         $projects->getTable()->key('other')->lazyLoaded()->columns([
             TextColumn::make('status')->requires(static fn (): never => throw new LogicException('Unrequested table.')),
@@ -2150,7 +2151,7 @@ it('keeps a projected boolean cast without exposing the model to entry callbacks
         protected $casts = ['active' => 'bool'];
     };
     $projects = Resource::make($model::class)->slug('projects')->attributes([Attribute::make('active')]);
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([
         IconEntry::make('active')->subject($projects->getRecordSubject(1))
             ->tooltip(static fn (array $subject): string => implode(',', array_keys($subject))),
     ])])->register();
@@ -2177,7 +2178,7 @@ it('keeps display relationships and counts out of ordinary resource reads', func
     expect($projects->find(1)->attributes)->toBe(['name' => 'Oak'])
         ->and($projects->paginate()->first()->attributes)->toBe(['name' => 'Oak']);
 
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([
         TextEntry::make('tasks_count')->subject($projects->getRecordSubject(1)),
         $projects->getTable()->columns([
             TextColumn::make('copy')->requires(['tasks_count'])->state(static fn (Record $record): int => $record->attributes['tasks_count'] ?? 0),
@@ -2195,7 +2196,7 @@ it('rechecks access before showing saved or submitted columns', function (): voi
             TextColumn::make('budget')->toggleable(isToggledHiddenByDefault: true)->searchable(isIndividual: true),
         ])->reorderableColumns());
     $projects->pages(['history' => ResourcePage::route('/{record}/history')->content([$projects->getTable()])]);
-    Panel::make('admin')->resources([$projects])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->register();
     $request = ['component' => 'projects', 'method' => 'getRecords', 'arguments' => ['columnManager' => [
         'reordered' => true, 'columns' => [['name' => 'budget', 'visible' => true], ['name' => 'name', 'visible' => false]],
     ]]];
@@ -2250,7 +2251,7 @@ it('loads only requested relationships and aggregates for the whole page', funct
 
     $projects = Resource::make(Project::class)->relationships(['organization', 'tasks'])
         ->table(Table::make()->columns($columns)->paginated([$size]));
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
     DB::enableQueryLog();
     $response = $this->get('/admin/overview', ['X-Inertia' => 'true'])->assertOk()->assertDontSee('@example.com');
     expect($response->json('props.page.schema.0.props.records.0.cells.*.props.state'))->toBe($first)
@@ -2279,7 +2280,7 @@ it('shares related lists between columns and entries and batches each relationsh
             TextColumn::make('tasks.hours'),
             TextColumn::make('tasks_count')->counts('tasks')->sortable(),
         ])->paginated([50]));
-    Panel::make('admin')->resources([$projects])->pages([
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([
         Page::make('overview')->content([$projects->getTable()]),
         Page::make('detail')->content([TextEntry::make('tasks.title')->subject($projects->getRecordSubject(1))]),
     ])->register();
@@ -2318,7 +2319,7 @@ it('checks the full parent for both column and resource view rules on related va
     $projects = Resource::make(Project::class)->relationships(['tasks'])
         ->attributes([$onColumn ? Attribute::make($summary->value) : Attribute::fromAttribute($summary)])
         ->table(Table::make()->columns([$column->sortable()->searchable(isIndividual: true)]));
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
 
     $this->get('/admin/overview', ['X-Inertia' => 'true'])->assertOk()->assertDontSee('Private')
         ->assertJsonPath('props.page.schema.0.props.records.0.cells.0.props.state', null)
@@ -2337,7 +2338,7 @@ it('keeps related group headings within the column view rule even when toggled o
             TextColumn::make('name'),
             TextColumn::fromAttribute(ProjectSummary::Organization)->toggleable(isToggledHiddenByDefault: $hidden),
         ]));
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
 
     $this->get('/admin/overview', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.schema.0.props.records.0.key', '1')
@@ -2354,7 +2355,7 @@ it('cannot expose a restricted related field through a summary alias', function 
             AttributeGroup::make('billing')->readable(! $restricted)->attributes([Attribute::make('tasks.hours')]),
         ])
         ->table(Table::make()->columns([TextColumn::make('total')->sum('tasks', 'hours')->searchable(isIndividual: true)->sortable()]));
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
 
     $this->get('/admin/overview', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.schema.0.props.records.0.cells.0.props.state', $restricted ? null : 13);
@@ -2383,7 +2384,7 @@ it('narrows each relationship aggregate independently without widening the reada
         TextColumn::make('maximum')->max($open, 'hours'),
         TextColumn::make('approved')->sum(['tasks' => static fn (Builder $query) => $query->join('approved_tasks', 'tasks.id', '=', 'approved_tasks.task_id')->whereRaw('open = ? or hours = ?', [1, 100])], 'hours'),
     ]));
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
 
     DB::enableQueryLog();
     $response = $this->get('/admin/overview', ['X-Inertia' => 'true'])->assertOk();
@@ -2410,7 +2411,7 @@ it('searches related values and sorts by readable values and constrained aggrega
         TextColumn::make('open_tasks')->counts(['tasks' => static fn (Builder $query) => $query->where('open', true)])
             ->searchable(isIndividual: true)->sortable(),
     ])->paginated([1])->defaultSort('open_tasks', 'desc');
-    $panel = Panel::make('admin');
+    $panel = Panel::make('admin')->guestAccess();
 
     if ($standalone) {
         $table->query(Project::query());
@@ -2446,7 +2447,7 @@ it('uses a matching named sort only when the aggregate is readable', function (b
         ->table(Table::make()->columns([TextColumn::make('tasks_count')->counts('tasks')])
             ->sort('tasks_count', query: static fn (Builder $query) => $query->orderByDesc('id'))
             ->paginated([1]));
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
 
     $response = $this->postJson('/admin/overview', ['component' => 'projects', 'method' => 'getRecords', 'arguments' => ['sort' => 'tasks_count']]);
 
@@ -2465,7 +2466,7 @@ it('resolves mapped search and sort fields on the related model within the allow
         ->table(Table::make()->columns([
             TextColumn::make('organization.name')->searchable(['status'], isIndividual: true)->sortable(['status']),
         ])->paginated([1]));
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
 
     if (! $allowed) {
         $this->postJson('/admin/overview', ['component' => 'projects', 'method' => 'getRecords', 'arguments' => ['sort' => 'organization.name']])->assertUnprocessable();
@@ -2491,7 +2492,7 @@ it('keeps pivot constraints between related filters on each project when display
         TextColumn::make('editors.name')->searchable(),
         TextColumn::make('editors_count')->counts('editors')->searchable(isIndividual: true),
     ]));
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
 
     DB::enableQueryLog();
     $this->get('/admin/overview', ['X-Inertia' => 'true'])->assertOk()
@@ -2520,7 +2521,7 @@ it('lists one value per morph-to-many link of the project, blank ones included, 
             ->requires(['labels.name', 'labels.kind'])
             ->state(static fn (Record $record): array => array_keys(array_filter(array_combine($record->attributes['labels.name'] ?? [], $record->attributes['labels.kind'] ?? []), is_null(...)))),
     ]));
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
 
     $this->get('/admin/overview', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.schema.0.props.records.0.cells.0.props.items', [['state' => 'Red'], ['state' => 'Blue']])
@@ -2543,7 +2544,7 @@ it('lists one value per morph-many row of the project in the relationship order,
             ->requires(['attachments.name', 'attachments.position'])
             ->state(static fn (Record $record): array => array_map(strval(...), [...$record->attributes['attachments.position'] ?? [], ...array_filter($record->attributes['attachments.name'] ?? [])])),
     ]));
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
 
     $this->get('/admin/overview', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.schema.0.props.records.0.cells.0.props.items', [['state' => '1'], ['state' => '2'], ['state' => 'Brief']]);
@@ -2572,7 +2573,7 @@ it('respects existing eager load restrictions and hidden relationships even for 
             TextColumn::make('tasks_count')->counts('tasks')->searchable(isIndividual: true)->sortable(),
             TextColumn::make('large')->exists(['tasks' => static fn (Builder $query) => $query->where('hours', '>', 5)]),
         ])->defaultSort('tasks_count', 'desc'));
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content([$projects->getTable()])])->register();
 
     $this->get('/admin/overview', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.schema.0.props.records.0.cells.0.props.items', $hidden ? null : [['state' => 2]])
@@ -2613,7 +2614,7 @@ it('shares one authorized record and one organization only when the detail is re
                 ->state(static fn (array $subject): string => $subject === ['budget' => 60] ? 'Funded' : 'Unknown'),
         ])),
     ];
-    Panel::make('admin')->resources([$projects])->pages([Page::make('overview')->content($components)])
+    Panel::make('admin')->guestAccess()->resources([$projects])->pages([Page::make('overview')->content($components)])
         ->embeddableSchemas([Schema::make('overview')->components($components)])->register();
     DB::enableQueryLog();
     $url = '/admin/overview';

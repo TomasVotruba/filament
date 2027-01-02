@@ -117,7 +117,7 @@ async fn refresh_actions_address_only_protected_forms_in_their_own_surface() {
         Action::new("open").modal(Modal::new().schema([refresh.clone().refresh_form("settings")])),
     ] {
         let page = Page::new("settings").content((form.clone(), invalid));
-        let error = common::app([Panel::new("admin").pages([page])])
+        let error = common::app([Panel::new("admin").guest_access(true).pages([page])])
             .boot()
             .await
             .expect_err("invalid refresh");
@@ -160,7 +160,7 @@ async fn refresh_actions_address_only_protected_forms_in_their_own_surface() {
                     .refresh(),
             ])])]),
     ));
-    let app = common::app([Panel::new("admin").pages([page])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([page])]);
     let response = app.get(PAGE).await;
     let page = response.assert_ok().assert_inertia();
     page.equals(
@@ -205,7 +205,7 @@ async fn a_modal_refresh_keeps_pending_values_without_running_hooks_or_submittin
         .apply_using("settings", |_, _: Value| async { Ok(()) })
         .footer_actions([ActionGroup::new("tools").actions([Action::new("refresh").refresh()])]);
     let page = Page::new("settings").content([Action::new("open").modal(modal)]);
-    let app = common::app([Panel::new("admin").pages([page])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([page])]);
     let prepared = app
         .post(METHODS)
         .json(common::call(
@@ -1135,7 +1135,7 @@ async fn a_mounted_editor_refills_from_the_saved_subject_or_its_explicit_replace
         let action =
             Action::new("edit").modal(Modal::new().close_after_submit(false).schema([form]));
         let app =
-            common::app([Panel::new("admin").pages([Page::new("settings").content([action])])]);
+            common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([action])])]);
         let prepared = app
             .post(METHODS)
             .json(common::call(

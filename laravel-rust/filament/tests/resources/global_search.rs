@@ -158,6 +158,7 @@ async fn groups_matches_by_resource_and_searches_only_readable_attributes() -> l
         });
     let app = table_app(
         Panel::new("staff")
+            .guest_access(true)
             .global_search_key_bindings(["command+k", "ctrl+k"])
             .global_search_debounce(|_: Context| async { Ok(Duration::from_millis(250)) })
             .resources([projects, catalogue])
@@ -235,6 +236,7 @@ async fn checks_page_and_edit_access_including_custom_links() -> laravel::Result
     );
     let app = table_app(
         Panel::new("staff")
+            .guest_access(true)
             .global_search_debounce(Duration::ZERO)
             .without_global_search_debounce()
             .resources(vec![projects(), links, editors, reports])
@@ -298,7 +300,7 @@ async fn rejects_other_record_destinations_but_prefers_static_pages() -> laravel
     let other = Resource::<_, User>::new(Project::query)
         .slug("other")
         .pages([("edit", Page::route("/{record}/edit"))]);
-    let app = table_app(Panel::new("staff").resources([projects, other]));
+    let app = table_app(Panel::new("staff").guest_access(true).resources([projects, other]));
     app.scope(seed).await?;
     let response = app
         .post("/staff/dashboard")
@@ -322,7 +324,7 @@ async fn rechecks_all_words_once_per_set_of_readable_fields() -> laravel::Result
         ])
         .global_search_result_details([("Status", Project::status)])
         .pages([("view", Page::route("/{record}"))]);
-    let app = table_app(Panel::new("staff").resources([projects]));
+    let app = table_app(Panel::new("staff").guest_access(true).resources([projects]));
     app.scope(async || {
         seed().await?;
         let queries = Arc::new(AtomicUsize::new(0));
@@ -373,7 +375,7 @@ async fn hides_the_field_and_method_without_an_accessible_opted_in_resource() {
                 .record_title_attribute(Project::name)
                 .attributes([Attribute::new(Project::name).searchable(true)])
         };
-        let app = table_app(Panel::new("staff").global_search(enabled).resources(vec![
+        let app = table_app(Panel::new("staff").guest_access(true).global_search(enabled).resources(vec![
                 resource(),
                 resource()
                     .slug("disabled")
@@ -421,7 +423,7 @@ async fn searches_collections_in_sql_and_projects_only_one_related_record() -> l
             record.attributes["task.title"].as_str().unwrap().to_owned()
         })
         .global_search_result_url("/items");
-    let app = table_app(Panel::new("staff").resources([projects]));
+    let app = table_app(Panel::new("staff").guest_access(true).resources([projects]));
     app.scope(async || {
         seed().await?;
         for id in 1..=3 {
@@ -472,7 +474,7 @@ async fn batches_related_details_for_one_or_fifty_matches_without_a_count() -> l
             ]
         })
         .pages([("view", Page::route("/{record}"))]);
-    let app = table_app(Panel::new("staff").resources([projects]));
+    let app = table_app(Panel::new("staff").guest_access(true).resources([projects]));
     app.scope(async || {
         organizations().await?;
         let projects = (1..=70)

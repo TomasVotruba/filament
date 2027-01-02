@@ -4,7 +4,7 @@ title: Localization
 
 ## Choosing a language
 
-Filament uses Laravel's current locale. Set `APP_LOCALE=ar` for Arabic, or call `app()->setLocale('ar')` in [middleware](overview#protecting-a-panel) for each request, including form submissions and component calls.
+Filament uses Laravel's current locale. Set `APP_LOCALE=ar` for Arabic, or call `app()->setLocale('ar')` in [middleware](overview#adding-middleware) for each request, including form submissions and component calls.
 
 Filament includes English and Arabic. Laravel supplies its own validation messages from `lang/{locale}/validation.php`.
 

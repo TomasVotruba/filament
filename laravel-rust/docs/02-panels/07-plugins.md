@@ -128,7 +128,7 @@ AmountInput::new("amount")
 
 ## Setting up each request
 
-To run code on each request to a panel that uses the plugin, before the request is handled, add [middleware](overview#protecting-a-panel) in `register()`, passing it the plugin's settings. It runs only on that panel's routes, including its resource API after authentication:
+To run code on each request to a panel that uses the plugin, before the request is handled, add [middleware](overview#adding-middleware) in `register()`, passing it the plugin's settings. It runs only on that panel's routes, including its resource API after authentication:
 
 ```rust
 use filament::{Panel, Plugin};

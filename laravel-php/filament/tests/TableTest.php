@@ -43,7 +43,7 @@ it('renders record actions in their disabled parent and nested state scope', fun
         ->modifyUngroupedRecordActionsUsing(static fn (Table $table, Action $button): Action => $button->label(static fn (Get $get): string => $get('title') ?? 'Missing'))
         ->recordActions([Action::make('inspect')->url('/inspect')])->recordAction('inspect');
     $section = Section::make('Details')->key('details')->statePath('details')->disabled(! $disabledForm)->schema([TextInput::make('title')->default('Inspect'), $table]);
-    Panel::make('admin')->pages([Page::make('overview')->content([Form::make('edit')->disabled($disabledForm)->schema([$section])])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([Form::make('edit')->disabled($disabledForm)->schema([$section])])])->register();
     $this->postJson('/admin/overview', ['component' => 'edit.details.table', 'form' => 'edit', 'method' => 'getRecords', 'state' => ['details' => ['title' => 'Inspect']]])
         ->assertOk()->assertJsonPath('result.records.0.recordActions.0.props.label', 'Inspect')
         ->assertJsonPath('result.records.0.recordActions.0.props.disabled', true)
@@ -56,7 +56,7 @@ it('keeps the row target when a form expression can enable it without a request'
             ->hidden(Expression::state('title')->is('Hidden'))
             ->disabled(Expression::state('title')->is('Locked'))])
         ->recordAction('inspect');
-    Panel::make('admin')->pages([Page::make('overview')->content([Form::make('edit')->schema([TextInput::make('title'), $table])])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([Form::make('edit')->schema([TextInput::make('title'), $table])])])->register();
     $this->postJson('/admin/overview', ['component' => 'edit.table', 'form' => 'edit', 'method' => 'getRecords', 'state' => ['title' => $title]])
         ->assertOk()->assertJsonPath('result.records.0.recordAction', 'edit.table.recordActions-7037.inspect');
 })->with(['Hidden', 'Locked']);
@@ -71,7 +71,7 @@ it('resolves `refreshForm()` from record actions against their enclosing and sib
         ->schema([TextInput::make('title'), (clone $table)->recordActions([Action::make('refresh')->refreshForm()])])
         ->submitUsing(static fn (): never => throw new RuntimeException('Unexpected submission'));
 
-    Panel::make('admin')->pages([Page::make('overview')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([
         $table->recordActions([Action::make('refresh')->refreshForm('editor')]),
         $editor,
     ])])->register();
@@ -97,7 +97,7 @@ it('allows a record action to remove its own row from a table inside a form', fu
                     return $record->attributes['name'];
                 }),
         ]);
-    Panel::make('admin')->pages([Page::make('overview')->content([Form::make('edit')->schema([$table])])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([Form::make('edit')->schema([$table])])])->register();
     $this->get('/admin/overview', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.schema.0.schema.0.props.records.0.recordActions.0.props.label', 'Archive Oak');
     $request = [
@@ -118,7 +118,7 @@ it('passes the applied searches and split words to `records()`', function (): vo
 
         return [];
     });
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
     $this->postJson('/admin/overview', ['component' => 'table', 'method' => 'getRecords', 'arguments' => [
         'search' => '  Oak tree ', 'columnSearches' => ['name' => '0 "New York"', 'unknown' => 'x'],
     ]])->assertUnprocessable();
@@ -138,7 +138,7 @@ it('remembers applied columns only for the same user and table and reconciles th
         ->deferColumnManager(false)
         ->persistColumnsInSession(static fn (): bool => ! request()->hasHeader('X-Temporary'))
         ->records(static fn (): array => [['name' => 'Oak', 'status' => 'Open', 'team' => 'Design']]);
-    Panel::make('admin')->pages([Page::make('overview')->content([$table('first'), $table('second')])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table('first'), $table('second')])])->register();
     $first = new GenericUser(['id' => 1]);
     $this->actingAs($first);
     $request = ['component' => 'first', 'method' => 'getRecords'];
@@ -165,7 +165,7 @@ it('refreshes a table or a parent containing it with `poll()`', function (bool $
     $table = Table::make()->columns([TextColumn::make('name')])->records(static fn (): array => [['id' => 1, 'name' => 'Oak']]);
     $target = $onParent ? Section::make('Projects')->key('projects')->schema([$table]) : $table->key('projects');
 
-    Panel::make('admin')->pages([Page::make('overview')->content([$target->poll('10s')])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$target->poll('10s')])])->register();
     $this->postJson('/admin/overview', ['component' => 'projects', 'method' => 'filament:refresh'])
         ->assertOk()->assertJsonPath('result.key', 'projects')->assertJsonPath('result.pollingInterval', 10000);
 })->with([true, false]);
@@ -181,7 +181,7 @@ it('requires one standalone data source and can clear `query()` before using `re
         });
 
     expect(fn () => $table->validate())->toThrow(LogicException::class, 'A table needs columns and either a query or custom records.');
-    Panel::make('admin')->pages([Page::make('overview')->content([$table->query(null)])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table->query(null)])])->register();
     $this->get('/admin/overview', ['X-Inertia' => 'true'])->assertOk()->assertJsonPath('props.page.schema.0.props.records', []);
 });
 
@@ -199,7 +199,7 @@ it('resolves a customized empty state and dispatches its footer methods without 
             Text::make('Help')->key('help')->methods(['instructions' => Method::make(static fn (): string => 'Add a project.')]),
         ));
 
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
 
     $this->get('/admin/overview', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.schema.0.schema.0.schema.0.props.heading', 'Empty table');
@@ -214,7 +214,7 @@ it('refreshes the empty state with current form values when loading an empty pag
         ->emptyStateHeading(static fn (Get $get): string => 'No projects for ' . $get('team'))
         ->emptyState(static fn (EmptyState $default, Get $get): EmptyState => $default->description($get('team')));
 
-    Panel::make('admin')->pages([Page::make('overview')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([
         Form::make('edit')->schema([TextInput::make('team'), $table]),
     ])])->register();
 
@@ -231,7 +231,7 @@ it('rejects an inline empty state form inside another form', function (bool $dyn
     $table = Table::make()->columns([TextColumn::make('name')])->records(static fn (): array => [])
         ->emptyState($dynamic ? static fn (): Form => $create : $create);
 
-    Panel::make('admin')->pages([Page::make('overview')->content([Form::make('edit')->schema([$table])])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([Form::make('edit')->schema([$table])])])->register();
     $this->get('/admin/overview', ['X-Inertia' => 'true']);
 })->with([false, true])->throws(LogicException::class, 'This slot cannot nest a form inside another form.');
 
@@ -241,7 +241,7 @@ it('rejects fields that would participate in a surrounding form even when the ta
     $table = Table::make()->columns([TextColumn::make('name')])->records(static fn (): array => [['name' => 'Oak']])
         ->emptyState($dynamic ? static fn (): EmptyState => $emptyState : $emptyState);
 
-    Panel::make('admin')->pages([Page::make('overview')->content([Form::make('edit')->schema([$table])])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([Form::make('edit')->schema([$table])])])->register();
     $this->get('/admin/overview', ['X-Inertia' => 'true']);
 })->with([false, true])->throws(LogicException::class, 'This slot cannot contain fields bound to the surrounding form.');
 
@@ -256,7 +256,7 @@ it('resolves the filter layout and visibility for each table read', function ():
         ->deferFilters(static fn (): bool => false)
         ->hiddenFilterIndicators(static fn (): bool => true);
 
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
     $this->postJson('/admin/overview', ['component' => 'table', 'method' => 'getRecords'])->assertOk()
         ->assertJsonPath('result.filtersLayout', 'above_content')
         ->assertJsonPath('result.filtersFormColumns', ['md' => 2, 'xl' => 3])
@@ -275,7 +275,7 @@ it('customizes the filters trigger and modal without replacing the filters', fun
             ->modal(Modal::make()->slideOver()->cancelAction(static fn (): never => throw new LogicException('The table owns the footer.'))))
         ->records(static fn (): array => []);
 
-    Panel::make('admin')->pages([Page::make('overview')->content([Form::make('edit')->schema([TextInput::make('title'), $table])])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([Form::make('edit')->schema([TextInput::make('title'), $table])])])->register();
     $this->postJson('/admin/overview', ['component' => 'edit.table', 'form' => 'edit', 'method' => 'getRecords', 'state' => ['title' => 'Locked']])->assertOk()
         ->assertJsonPath('result.filtersTriggerAction.props.label', 'Refine')
         ->assertJsonPath('result.filtersTriggerAction.props.trigger', 'button')
@@ -301,7 +301,7 @@ it('passes validated filter defaults to `records()` on initial load and reset on
             return [];
         });
 
-    Panel::make('admin')->pages([Page::make('overview')->content([$table->key('orders')])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table->key('orders')])])->register();
     $page = page($this, '/admin/overview')->assertOk()
         ->assertSchemaComponentExists('orders', checkComponentUsing: static fn (array $props): bool => $props['appliedFilters']['cost']['from'] === 0);
     $request = ['component' => 'orders', 'method' => 'getRecords'];
@@ -330,7 +330,7 @@ it('passes only validated rule settings and resolved attributes to `records()`',
 
             return [];
         });
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
     $read = fn (string $length) => $this->postJson('/admin/overview', [
         'component' => 'table', 'method' => 'getRecords', 'arguments' => ['filters' => ['queryBuilder' => [
             'boolean' => 'or', 'rules' => [['constraint' => 'title', 'operator' => 'longerThan', 'settings' => ['length' => $length]]],
@@ -355,7 +355,7 @@ it('displays native dates in `TextColumn` and passes them unchanged to `formatSt
         ])
         ->records(static fn (): array => [['published_at' => $published]]);
 
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
 
     $this->get('/admin/overview', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.schema.0.props.records.0.cells.0.props.state', '2026-03-04 05:06:07')
@@ -376,7 +376,7 @@ it('passes only validated provider cursors to custom `records()`', function (): 
         });
     $open = Section::make('Open')->key('open')->schema([$table]);
     $closed = Section::make('Closed')->key('closed')->schema([clone $table]);
-    Panel::make('admin')->pages([Page::make('overview')->content([$open, $closed]), Page::make('archive')->content([clone $open])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$open, $closed]), Page::make('archive')->content([clone $open])])->register();
     $read = ['component' => 'open.table', 'method' => 'getRecords'];
     $cursor = $this->get('/admin/overview', ['X-Inertia' => 'true'])->assertOk()->json('props.page.schema.0.schema.0.props.nextCursor');
     expect($cursor)->toBeString();
@@ -395,7 +395,7 @@ it('passes the effective named order to `records()` without executing the query'
         ->columns([TextColumn::make('name')->sortable(query: static fn (): never => throw new LogicException)])
         ->sort('urgent')->defaultSort('urgent', 'desc')
         ->records(static fn (string $sortColumn, string $sortDirection): array => [1 => ['name' => "{$sortColumn}:{$sortDirection}"]]);
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
 
     foreach (['urgent:desc' => [], 'name:asc' => ['sort' => 'name']] as $order => $arguments) {
         $this->postJson('/admin/overview', ['component' => 'table', 'method' => 'getRecords', 'arguments' => (object) $arguments])
@@ -417,7 +417,7 @@ it('keeps table reads separate from the surrounding form and preserves large int
             return new LengthAwarePaginator([9007199254740993 => ['name' => 'Oak']], 2, 1, 2);
         });
 
-    Panel::make('admin')->pages([Page::make('overview')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([
         Form::make('edit')->schema([TextInput::make('name'), $table]),
     ])])->register();
 
@@ -433,7 +433,7 @@ it('rejects a cell action named like a record action of the same row', function 
     $table = Table::make()->columns([TextColumn::make('status')->action(Action::make('edit'))])
         ->records(static fn (): array => ['o1' => ['status' => 'Open']])
         ->recordActions([Action::make('edit')]);
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
 
     $this->withoutExceptionHandling()->get('/admin/overview', ['X-Inertia' => 'true']);
 })->throws(LogicException::class, 'More than one component has the key [table.recordActions-*.edit].');
@@ -463,7 +463,7 @@ it('resolves column layout settings once per table, with the column, group and t
         ])
         ->records(static fn (): array => []);
 
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
     $this->postJson('/admin/overview', ['component' => 'table', 'method' => 'getRecords'])->assertOk()
         ->assertJsonPath('result.columns', [
             ['name' => 'total', 'label' => 'Total', 'sortable' => false, 'alignment' => 'end', 'verticalAlignment' => 'end', 'width' => '80px', 'headerTooltip' => 'About total'],
@@ -481,7 +481,7 @@ it('passes no record to column heading settings inside a record form', function 
         ])
         ->records(static fn (): array => []);
 
-    Panel::make('admin')->pages([Page::make('overview')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([
         Form::make('edit')->subject(static fn (): Record => new Record('p8', ['name' => 'Pine']))->schema([$table]),
     ])])->register();
     $this->postJson('/admin/overview', ['component' => 'edit.table', 'form' => 'edit', 'method' => 'getRecords'])->assertOk()
@@ -497,7 +497,7 @@ it('lists the columns of a group without its heading in a columns layout', funct
         ])
         ->records(static fn (): array => ['a' => ['number' => 'A-1', 'total' => 5]]);
 
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
     $this->postJson('/admin/overview', ['component' => 'table', 'method' => 'getRecords'])->assertOk()
         ->assertJsonPath('result.columns.1', ['name' => 'total', 'label' => 'Total', 'sortable' => false])
         ->assertJsonMissingPath('result.columnGroups')
@@ -519,7 +519,7 @@ it('styles a query row from the attribute of a hidden column', function (): void
         ->columns([TextColumn::make('name'), TextColumn::make('status')->hidden()])
         ->defaultSort('name')
         ->recordColor(static fn (Record $record): ?string => $record->attributes['status'] === 'overdue' ? 'danger' : null);
-    Panel::make('admin')->pages([Page::make('overview')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('overview')->content([$table])])->register();
 
     $records = $this->postJson('/admin/overview', ['component' => 'tasks', 'method' => 'getRecords'])->assertOk()->json('result.records');
 

@@ -422,7 +422,7 @@ it('distinguishes the authenticated user from the user being edited', function (
     if ($panelLogin) {
         $panel->login()->canAccessPanel(true);
     } else {
-        $panel->middleware(['auth']);
+        $panel->middleware(['auth'])->canAccessPanel(true);
     }
 
     $panel->pages([Page::make('people')->content([

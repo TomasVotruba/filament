@@ -27,6 +27,7 @@ func Panel() *filament.Panel {
 		})
 
 	return filament.NewPanel("admin").
+		CanAccessPanel[models.User](true).
 		Resources(courses, lessons)
 }
 ```

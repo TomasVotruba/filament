@@ -34,6 +34,7 @@ async fn tabs_validate_keys_badge_values_and_server_side_timing_at_startup() {
         ),
     ] {
         let error = common::app([Panel::new("admin")
+            .guest_access(true)
             .pages([Page::new("settings").content([Tabs::default().tabs([tab])])])])
         .boot()
         .await

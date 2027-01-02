@@ -161,7 +161,7 @@ func TestTenantMenuSortsBuiltInLinksWithinTheirGroupsAndHonorsReplacements(t *te
 
 func TestTenantMenuRejectsNonURLActionsAtStartup(t *testing.T) {
 	for _, item := range []*actions.Action{actions.NewAction("submit").Submit(), actions.NewAction("modal").URL("/link").Modal(func(*filament.Modal) {})} {
-		if err := startupError(filament.NewPanel("app").TenantMenuItems(item)); err == nil || !strings.Contains(err.Error(), "URL actions") {
+		if err := startupError(filament.NewPanel("app").GuestAccess().TenantMenuItems(item)); err == nil || !strings.Contains(err.Error(), "URL actions") {
 			t.Fatalf("got %v, want a URL action error", err)
 		}
 	}

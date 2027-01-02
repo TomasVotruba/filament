@@ -111,7 +111,7 @@ it('describes date rules to `records()` as resolved ranges and months', function
 
             return [];
         });
-    Panel::make('admin')->pages([Page::make('orders')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('orders')->content([$table])])->register();
     $rules = [
         ['constraint' => 'placed_at', 'operator' => 'isDate', 'settings' => ['date' => '2026-03-01']],
         ['constraint' => 'placed_on', 'operator' => 'isBefore.inverse', 'settings' => ['mode' => 'relative', 'preset' => 'past_month']],
@@ -157,7 +157,7 @@ it('keeps the date in the summary of a relabelled date operator', function (): v
             DateConstraint::make('placed_on')->pushOperators([IsAfterOperator::make()->label('Since'), IsMonthOperator::make()->label('In')]),
         ])])
         ->records(static fn (): array => []);
-    Panel::make('admin')->pages([Page::make('orders')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('orders')->content([$table])])->register();
     $rules = [
         ['constraint' => 'placed_on', 'operator' => 'isAfter', 'settings' => ['date' => '2026-03-01']],
         ['constraint' => 'placed_on', 'operator' => 'isMonth', 'settings' => ['month' => '2']],

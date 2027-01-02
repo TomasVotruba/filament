@@ -40,7 +40,7 @@ fn app(resource: Resource<Project, User>, create: &CreateAction<Project>) -> App
     let resource = resource.actions([create]);
     let button = resource.action("create").unwrap();
     let form = create.get_form(&resource).unwrap();
-    table_app(Panel::new("studio").resources([resource]).pages([
+    table_app(Panel::new("studio").guest_access(true).resources([resource]).pages([
         Page::new("projects").content([button]),
         Page::new("new").content([form]),
     ]))
@@ -235,6 +235,7 @@ async fn a_retryable_dialog_creates_once_per_request_id_and_reports_the_receipt(
     );
     let button = resource.action("create").unwrap();
     let panel = Panel::new("studio")
+        .guest_access(true)
         .resources([resource])
         .pages([Page::new("projects").content([button])]);
     let app = common::without_test_transaction([panel])
@@ -301,7 +302,7 @@ async fn success_overrides_belong_to_the_placement_and_resolve_only_after_creati
             Ok(format!("{LIST}/{}", project.name))
         });
     let silent = button.clone().without_success_notification_title();
-    let app = table_app(Panel::new("studio").resources([resource]).pages([
+    let app = table_app(Panel::new("studio").guest_access(true).resources([resource]).pages([
         Page::new("projects").content([custom]),
         Page::new("silent").content([silent]),
         Page::new("original").content([button]),
@@ -364,7 +365,7 @@ async fn create_prefills_read_the_opening_parent_for_browser_bindings_and_server
     let lazy = button
         .fill_form(|context: Context| async move { Ok(json!({"name": context.get("title")})) });
     let owner = |action| Form::new("settings").schema((TextInput::new("title"), action));
-    let app = table_app(Panel::new("studio").resources([resource]).pages([
+    let app = table_app(Panel::new("studio").guest_access(true).resources([resource]).pages([
         Page::new("projects").content([owner(eager)]),
         Page::new("lazy").content([owner(lazy)]),
     ]));
@@ -401,7 +402,7 @@ async fn record_forms_reject_opening_argument_fills_at_startup() {
             .unwrap()
             .fill_form_from_argument("config");
         let app =
-            common::app([Panel::new("studio").pages([Page::new("projects").content([action])])]);
+            common::app([Panel::new("studio").guest_access(true).pages([Page::new("projects").content([action])])]);
         let error = app.boot().await.expect_err("unsupported record prefill");
         assert!(
             error.to_string().contains("fill_form_from_argument()"),
@@ -428,7 +429,7 @@ async fn create_placements_reject_hooks_and_conflicting_modal_handlers_at_startu
         button.modal(Modal::new().apply_using("form", |_, _: Value| async { Ok(()) })),
     ] {
         let app =
-            common::app([Panel::new("studio").pages([Page::new("projects").content([action])])]);
+            common::app([Panel::new("studio").guest_access(true).pages([Page::new("projects").content([action])])]);
         let error = app.boot().await.expect_err("invalid create placement");
         assert!(
             error
@@ -442,7 +443,7 @@ async fn create_placements_reject_hooks_and_conflicting_modal_handlers_at_startu
         .unwrap()
         .requires_confirmation(true);
     let app =
-        common::app([Panel::new("studio").pages([Page::new("projects").content([confirmed])])]);
+        common::app([Panel::new("studio").guest_access(true).pages([Page::new("projects").content([confirmed])])]);
     let error = app.boot().await.expect_err("confirmed create placement");
     assert!(
         error.to_string().contains("cannot require confirmation"),
@@ -460,6 +461,7 @@ async fn create_placement_limits_apply_after_validation_and_before_persistence()
         .rate_limit("create-project", Limit::per_minute(1));
     let app = table_app(
         Panel::new("studio")
+            .guest_access(true)
             .resources([resource])
             .pages([Page::new("projects").content([button])]),
     );
@@ -561,6 +563,7 @@ async fn a_slide_over_can_override_the_schema_and_use_the_default_insert() {
         .modal(Modal::new().slide_over(true));
     let app = table_app(
         Panel::new("studio")
+            .guest_access(true)
             .resources([resource])
             .pages([Page::new("projects").content([button])]),
     );
@@ -778,6 +781,7 @@ async fn full_page_and_direct_creation_share_validation_and_the_registered_write
         }));
     let app = table_app(
         Panel::new("studio")
+            .guest_access(true)
             .resources([projects])
             .pages([Page::new("new").content((form, direct))]),
     );

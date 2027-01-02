@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Lang;
 
 it('resolves wizard navigation and accessible step statuses in the request locale', function (): void {
     $form = Form::make('order')->schema([Wizard::make([Step::make('Project'), Step::make('Owner')])]);
-    Panel::make('admin')->pages([Page::make('orders')->content([$form])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('orders')->content([$form])])->register();
     app()->setLocale('ar');
     $this->get('/admin/orders', ['X-Inertia' => 'true'])->assertOk()
         ->assertJsonPath('props.page.schema.0.schema.0.schema.1.schema.0.props.label', 'الخطوة التالية');
@@ -50,7 +50,7 @@ it('can validate a section from a custom writing method without running submit c
             return true;
         })]),
     ]);
-    Panel::make('admin')->pages([Page::make('orders')->content([$form])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('orders')->content([$form])])->register();
 
     $check = fn (string $confirmation) => $this->postJson('/admin/orders', [
         'component' => 'order.billing', 'method' => 'check', 'arguments' => (object) [],
@@ -82,7 +82,7 @@ it('validates the accepted step even when `beforeValidation()` removes it', func
         ]),
         TextInput::make('owner')->default('Original')->disabled(static fn (Get $get): bool => $get('mode') === 'done'),
     ]);
-    Panel::make('admin')->pages([Page::make('orders')->content([$form])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('orders')->content([$form])])->register();
 
     $next = fn (string $name) => $this->postJson('/admin/orders', [
         'component' => 'order.wizard.nextAction.next', 'method' => 'action',
@@ -108,7 +108,7 @@ it('injects the validated draft into `afterValidation()` when a field becomes pr
             Step::make('Review')->schema([TextInput::make('mode'), TextInput::make('review')]),
         ]),
     ]);
-    Panel::make('admin')->pages([Page::make('orders')->content([$form])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('orders')->content([$form])])->register();
 
     $this->postJson('/admin/orders', [
         'component' => 'order.wizard.nextAction.next', 'method' => 'action',
@@ -127,7 +127,7 @@ it('rolls back excess items from a hook before validating the step', function ()
             Step::make('Review')->schema([Repeater::make('items')->defaultItems(0)]),
         ]),
     ]);
-    Panel::make('admin')->pages([Page::make('orders')->content([$form])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('orders')->content([$form])])->register();
 
     $this->postJson('/admin/orders', [
         'component' => 'order.wizard.nextAction.next', 'method' => 'action',
@@ -157,7 +157,7 @@ it('checks values after pending container updates and isolates the `skippable()`
             }, settleUpdates: true),
         ]),
     ]);
-    Panel::make('admin')->pages([Page::make('orders')->content([$form])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('orders')->content([$form])])->register();
 
     $this->postJson('/admin/orders', [
         'component' => 'order.wizard.nextAction.next', 'method' => 'action',
@@ -194,7 +194,7 @@ it('validates the selected repeater item and resolves new steps after a hook cha
             ]),
         ]),
     ]);
-    Panel::make('admin')->pages([Page::make('orders')->content([$form])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('orders')->content([$form])])->register();
 
     $check = fn (string $method) => $this->postJson('/admin/orders', [
         'component' => 'order.items.b.setup', 'method' => $method, 'arguments' => (object) [],

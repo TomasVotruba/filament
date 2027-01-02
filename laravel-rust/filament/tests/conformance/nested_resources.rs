@@ -127,6 +127,7 @@ fn panel(searchable: bool) -> Panel {
             ("edit", EditRecord::route("/{record}/edit")),
         ]);
     Panel::new("admin")
+        .guest_access(true)
         .open_api(true)
         .resources([courses])
         .resources([lessons])

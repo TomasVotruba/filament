@@ -80,7 +80,7 @@ type projectAccessKey struct{}
 
 func TestResourceRegistrationKeepsTheSameInstanceAndSlugAcrossPanels(t *testing.T) {
 	projects := filament.NewResource[project]().Slug("work")
-	staff := filament.NewPanel("staff").Resources(projects)
+	staff := filament.NewPanel("staff").GuestAccess().Resources(projects)
 	for _, change := range []func(){func() { projects.Slug("other") }, func() { projects.WithoutSlug() }} {
 		func() {
 			defer func() {
@@ -91,7 +91,7 @@ func TestResourceRegistrationKeepsTheSameInstanceAndSlugAcrossPanels(t *testing.
 			change()
 		}()
 	}
-	for _, panel := range []*filament.Panel{staff, filament.NewPanel("customer").Resources(projects)} {
+	for _, panel := range []*filament.Panel{staff, filament.NewPanel("customer").GuestAccess().Resources(projects)} {
 		if reader, err := panel.Resource("work"); err != nil || reader != projects {
 			t.Fatalf("got %p, %v, want registered resource %p", reader, err, projects)
 		}
@@ -295,8 +295,8 @@ func TestResourceReadsUseThePanelAndCallerForEachRequest(t *testing.T) {
 			return forTenant(ctx, query).WhereEq("status", "open")
 		}).Attributes([]filament.ResourceAttribute{filament.NewAttribute("name")})
 	panels := map[string]*filament.Panel{
-		"staff":    filament.NewPanel("staff").Pages().Resources(staff),
-		"customer": filament.NewPanel("customer").Pages().Resources(customer),
+		"staff":    filament.NewPanel("staff").GuestAccess().Pages().Resources(staff),
+		"customer": filament.NewPanel("customer").GuestAccess().Pages().Resources(customer),
 	}
 	client := newClient(t, panels["staff"], panels["customer"])
 	client.Get("/staff/projects").AssertNotFound()
@@ -361,7 +361,7 @@ func TestResourceReadsUseTheModelKeyForLookupAndOrderingAndCheckThePolicyIndepen
 		AuthorizeRecordUsing(func(_ context.Context, record *projectBrief) error {
 			return auth.Allow(record.Published)
 		}).List(filament.NewRecordList().Filters([]filament.ListFilter{filters.NewTextFilter("published")}))
-	panel := filament.NewPanel("staff").Resources(briefs)
+	panel := filament.NewPanel("staff").GuestAccess().Resources(briefs)
 	ctx := newClient(t, panel).Context()
 	if err := schema.Create(ctx, "project_briefs", func(columns *schema.Blueprint) {
 		columns.Temporary()
@@ -958,7 +958,7 @@ func TestResourceReadsPropagateErrorsAndReplaceEarlierSettings(t *testing.T) {
 	failure := errors.New("access unavailable")
 	projects := filament.NewResource[project]().Slug("work").Attributes([]filament.ResourceAttribute{filament.NewAttribute("name")}).
 		Attributes(func(context.Context) ([]filament.ResourceAttribute, error) { return nil, failure })
-	panel := filament.NewPanel("staff").Resources(filament.NewResource[project]().Slug("work").WithoutSlug()).Resources(projects)
+	panel := filament.NewPanel("staff").GuestAccess().Resources(filament.NewResource[project]().Slug("work").WithoutSlug()).Resources(projects)
 	if _, err := panel.Resource("projects"); err != nil {
 		t.Fatal(err)
 	}
@@ -1039,10 +1039,10 @@ func TestResourceReadsRejectNilDeclarationsFromCallbacks(t *testing.T) {
 func TestResourceDeclarationsRejectAmbiguousNamesAndInvalidSizes(t *testing.T) {
 	for _, test := range []func(){
 		func() {
-			filament.NewPanel("staff").Resources(filament.NewResource[project](), filament.NewResource[project]())
+			filament.NewPanel("staff").GuestAccess().Resources(filament.NewResource[project](), filament.NewResource[project]())
 		},
 		func() {
-			filament.NewPanel("staff").Resources(filament.NewResource[project]()).Resources(filament.NewResource[project]())
+			filament.NewPanel("staff").GuestAccess().Resources(filament.NewResource[project]()).Resources(filament.NewResource[project]())
 		},
 		func() {
 			filament.NewResource[project]().Lists(map[string]*filament.RecordList{"": filament.NewRecordList()})

@@ -22,7 +22,7 @@ it('sends ordered mention items and merge tag labels, not replacements or provid
         ->searchPrompt('Find someone')->searchingMessage('Looking…')
         ->url(static fn (string $id, string $label): string => "/users/{$id}");
     $content = RichContent::make()->mentions([$people])->mergeTags(['name' => 'Private value', '0' => 'Zero'])->mergeTagLabels(['name' => 'Customer']);
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('post')->schema([
             TextInput::make('format')->default('email'),
             RichEditor::make('body')->richContent($content)->mentions([])->mentions(null)->mergeTags([])->mergeTags(null)
@@ -77,7 +77,7 @@ it('rechecks current providers for exact triggers and batches only requested IDs
             return [0 => 'Zero', '00' => 'Double zero', 22 => 'Other user'];
         });
     $content = RichContent::make()->mentions([$people, MentionProvider::make('#')->items(['Issue'])]);
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('post')->schema([
             TextInput::make('mode')->default('public'),
             RichEditor::make('body')->richContent($content)->mentions(static fn (Get $get): ?array => $get('mode') === 'public' ? null : []),
@@ -115,7 +115,7 @@ it('does not authorize a mention from a previous search or label read', function
         ->getLabelsUsing(static function (array $ids) use (&$allowed): array {
             return $allowed ? [1 => 'Ada'] : [];
         });
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('post')->schema([RichEditor::make('body')->mentions([$people])])->submitUsing(static fn (): null => null),
     ])])->register();
 
@@ -137,7 +137,7 @@ it('does not authorize a mention from a previous search or label read', function
 
 it('rejects malformed or oversized reads before invoking provider callbacks', function (): void {
     $provider = MentionProvider::make('@')->items(static fn (): never => throw new LogicException('Unexpected read'));
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('post')->schema([RichEditor::make('body')->mentions([$provider])]),
     ])])->register();
     $request = ['component' => 'post.body', 'state' => ['body' => null]];
@@ -172,7 +172,7 @@ it('allows moving and removing unavailable mentions but rejects new IDs, trigger
     $archived = ['type' => 'mention', 'attrs' => ['id' => '01', 'char' => '@']];
     $body = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [$archived]]]];
     $provider = MentionProvider::make('@')->items([1 => 'Ada']);
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('post')->schema([
             TextInput::make('mode'),
             RichEditor::make('body')->json($json)->default($body)
@@ -213,7 +213,7 @@ it('checks submitted IDs in batches without resolving merge values or counting d
     }
 
     $document = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => $nodes]]];
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('post')->schema([RichEditor::make('body')->richContent($content)->default($document)->maxLength(400)])
             ->submitUsing(static function (array $data) use (&$saved): void {
                 $saved = $data['body'];

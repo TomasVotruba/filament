@@ -57,7 +57,7 @@ class CitationToolbarPlugin implements HasToolbarButtons, RichContentPlugin
 
 function registerToolbarEditor(RichEditor $editor): void
 {
-    Panel::make('admin')->pages([Page::make('dashboard')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('dashboard')->content([
         Form::make('post')->schema([TextInput::make('format')->default('essay'), $editor]),
     ])])->register();
 }

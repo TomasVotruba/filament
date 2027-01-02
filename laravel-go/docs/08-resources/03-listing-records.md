@@ -11,6 +11,8 @@ import (
 	"github.com/filamentphp/filament-laravel-go"
 	"github.com/filamentphp/filament-laravel-go/tables"
 	"go.laravel.com/auth"
+
+	"app/models"
 )
 
 type Project struct {
@@ -28,6 +30,7 @@ func AdminPanel() *filament.Panel {
 
 	return filament.NewPanel("admin").
 		Middleware(auth.Authenticate{}).
+		CanAccessPanel[models.User](true).
 		Resources(projects)
 }
 ```

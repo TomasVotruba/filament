@@ -57,8 +57,8 @@ it('receives a private upload using the actual bytes and resolves it through cac
     $this->app['env'] = 'local';
     $upload = Upload::make('documents')->scopeUsing(static fn (Request $request): ?string => $request->query('record') === '42' ? 'member:42' : null)
         ->acceptedFileTypes(['image/png'])->maxSize(586);
-    Panel::make('admin')->path('staff')->pages([uploadTestPage($upload)])->register();
-    Panel::make('account')->middleware(['auth'])->pages([uploadTestPage($upload)])->register();
+    Panel::make('admin')->guestAccess()->path('staff')->pages([uploadTestPage($upload)])->register();
+    Panel::make('account')->canAccessPanel(true)->middleware(['auth'])->pages([uploadTestPage($upload)])->register();
     $routes = Route::getRoutes();
 
     foreach ($routes as $route) {
@@ -96,7 +96,7 @@ it('receives a private upload using the actual bytes and resolves it through cac
 
 it('applies native CSRF protection to uploads and metadata lookups', function (): void {
     $this->app['env'] = 'local';
-    Panel::make('admin')->pages([uploadTestPage($this->upload)])->register();
+    Panel::make('admin')->guestAccess()->pages([uploadTestPage($this->upload)])->register();
     $response = $this->get('/admin')->assertRedirect('/admin/edit');
     $session = config('session.cookie');
     $token = $response->getCookie('XSRF-TOKEN', decrypt: false)->getValue();
@@ -127,7 +127,7 @@ it('applies native CSRF protection to uploads and metadata lookups', function ()
 it('allows large form state without increasing file, framing or method limits', function (): void {
     $state = ['notes' => str_repeat('a', 100 * 1024)];
     $policy = Upload::make('documents')->scopeUsing(static fn (Get $get): ?string => $get('notes') === $state['notes'] ? 'member' : null)->maxSize(1);
-    Panel::make('admin')->pages([Page::make('edit')->content([Form::make('files')->schema([
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([Form::make('files')->schema([
         TextInput::make('notes'),
         FileUpload::make('document')->upload($policy),
     ])])])->register();
@@ -150,7 +150,7 @@ it('allows large form state without increasing file, framing or method limits', 
 });
 
 it('requires the upload header, matching transport, component key and object state in the body', function (): void {
-    Panel::make('admin')->pages([uploadTestPage($this->upload)])->register();
+    Panel::make('admin')->guestAccess()->pages([uploadTestPage($this->upload)])->register();
     $file = UploadedFile::fake()->createWithContent('photo.png', $this->png);
     $url = $this->url . '?component=files.document';
     $this->post($url, $this->target + compact('file'), ['Content-Type' => 'multipart/form-data'])->assertStatus(415);
@@ -206,7 +206,7 @@ it('uses protected state and component context without invoking methods, hooks o
     $outer = Section::make('Content')->schema([$form])
         ->hidden(static fn (Request $request): bool => $request->has('hidden'))
         ->disabled(static fn (Request $request): bool => $request->has('disabled'));
-    Panel::make('admin')->pages([Page::make('edit')->content([$outer])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([$outer])])->register();
     Storage::disk('local')->put('saved.png', $this->png);
     $target = ['component' => 'files.article.editor', 'method' => 'save', 'updated' => ['mode', 'body']];
     $file = UploadedFile::fake()->createWithContent('photo.png', $this->png);
@@ -235,7 +235,7 @@ it('binds a custom page editor only while it declares an upload', function (): v
     $editor->key('editor')->upload($this->upload)->methods([
         'read' => Method::make(static fn (Context $context, array $arguments): string => base64_encode($context->upload()->contents($arguments['reference']))),
     ]);
-    Panel::make('admin')->pages([Page::make('edit')->content([$editor])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([$editor])])->register();
     $component = 'editor';
     $file = UploadedFile::fake()->createWithContent('photo.png', $this->png);
     $reference = $this->post($this->url, compact('component', 'file'), $this->multipart)->assertCreated()->json('reference');
@@ -246,7 +246,7 @@ it('binds a custom page editor only while it declares an upload', function (): v
 
 it('binds a dynamic upload to its resolved form even when a sibling has the same absolute field key', function (): void {
     $policy = $this->upload;
-    Panel::make('admin')->pages([Page::make('edit')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([
         Form::make('files')->schema([
             Section::make('Photos')->schema(static fn (): array => [
                 FileUpload::make('photo')->key('archive.photo')->upload($policy),
@@ -279,7 +279,7 @@ it('binds references to repeater component keys for validation, handoff and stor
         expect(static fn (): string => $other->store($reference))->toThrow(HttpResponseException::class);
         $saved = $context->upload('files.rows.first.photo')->store($reference);
     });
-    Panel::make('admin')->pages([Page::make('edit')->content([$form])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([$form])])->register();
     $component = 'files.rows.first.photo';
     $state = ['rows' => ['first', 'second'], 'rows.first.kind' => 'photo', 'rows.second.kind' => 'photo'];
     $file = UploadedFile::fake()->createWithContent('photo.png', $this->png);
@@ -318,7 +318,7 @@ it('stores a nested repeater upload in the field transform with the nearest item
     ])->submitUsing(static function (array $data) use (&$submitted): void {
         $submitted = $data;
     });
-    Panel::make('admin')->pages([Page::make('edit')->content([$form])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([$form])])->register();
     $component = 'files.expenses.travel.lines.taxi.receipt';
     $state = ['expenses' => ['travel'], 'expenses.travel.lines' => ['hotel', 'taxi']];
     $file = UploadedFile::fake()->createWithContent('photo.png', $this->png);
@@ -342,7 +342,7 @@ it('stores a nested repeater upload in the field transform with the nearest item
 
 it('accepts JPEG and PNG by default without enabling chunk operations', function (): void {
     $upload = Upload::make('documents')->scopeUsing(static fn (): string => 'member');
-    Panel::make('admin')->pages([uploadTestPage($upload)])->register();
+    Panel::make('admin')->guestAccess()->pages([uploadTestPage($upload)])->register();
     expect($upload->getAcceptedFileTypes())->toBe(['image/jpeg', 'image/png'])
         ->and($upload->getMaxSize())->toBe(12 * 1024)
         ->and($upload->getMinSize())->toBeNull()
@@ -371,7 +371,7 @@ describe('direct uploads', function (): void {
     });
 
     it('requires explicit opt-in even for private S3 disks and supports `direct(false)`', function (): void {
-        Panel::make('admin')->pages([uploadTestPage(
+        Panel::make('admin')->guestAccess()->pages([uploadTestPage(
             $this->upload->temporaryDisk('receipts'),
             Upload::make('images')->scopeUsing(static fn (): string => 'member')->maxSize(1)->direct()->direct(false),
         )])->register();
@@ -402,7 +402,7 @@ describe('direct uploads', function (): void {
         });
         $upload = $this->upload->direct()->temporaryDisk('receipts')->disk('receipts')
             ->getDownloadableFileUrlUsing(static fn (string $file): string => '/download/' . $file);
-        Panel::make('admin')->pages([uploadTestPage($upload)])->register();
+        Panel::make('admin')->guestAccess()->pages([uploadTestPage($upload)])->register();
         $headers = ['Sec-Fetch-Site' => 'same-origin'];
         $this->postJson($this->url, $this->target + compact('size'), $this->sign)->assertStatus(419);
         $signed = $this->postJson($this->url, $this->target + compact('size'), [...$this->sign, ...$headers])->assertOk();
@@ -446,8 +446,8 @@ describe('direct uploads', function (): void {
         $scope = static fn (Request $request): ?string => $request->query('record');
         $upload = Upload::make('documents')->scopeUsing($scope)->maxSize(1)->temporaryDisk('receipts')->direct();
         $images = Upload::make('images')->scopeUsing($scope)->maxSize(1)->temporaryDisk('receipts')->direct();
-        Panel::make('admin')->pages([uploadTestPage($upload, $images), uploadTestPage($upload, slug: 'create')])->register();
-        Panel::make('other')->pages([uploadTestPage($upload)])->register();
+        Panel::make('admin')->guestAccess()->pages([uploadTestPage($upload, $images), uploadTestPage($upload, slug: 'create')])->register();
+        Panel::make('other')->guestAccess()->pages([uploadTestPage($upload)])->register();
 
         $url = $this->url . '?record=42';
         $this->postJson($this->url, $this->target + ['size' => $this->size], $this->sign)->assertForbidden();
@@ -485,7 +485,7 @@ describe('direct uploads', function (): void {
             'options' => ['@http' => ['timeout' => 20]],
         ]]);
         $this->upload->temporaryDisk('receipts')->direct();
-        Panel::make('admin')->pages([uploadTestPage($this->upload)])->register();
+        Panel::make('admin')->guestAccess()->pages([uploadTestPage($this->upload)])->register();
         $signed = $this->postJson($this->url, $this->target + ['size' => $this->size], $this->sign)->assertOk();
         $path = ltrim(parse_url($signed->json('url'), PHP_URL_PATH), '/');
         $ticket = $signed->json('ticket');
@@ -505,7 +505,7 @@ describe('direct uploads', function (): void {
 
     it('rejects malformed requests and checks actual size, MIME and `acceptUsing()` before promotion', function (): void {
         $this->upload->temporaryDisk('receipts')->direct();
-        Panel::make('admin')->pages([uploadTestPage($this->upload)])->register();
+        Panel::make('admin')->guestAccess()->pages([uploadTestPage($this->upload)])->register();
 
         foreach ([null, 0, -1, 1.5, '1', true, []] as $size) {
             $this->postJson($this->url, $this->target + compact('size'), $this->sign)->assertUnprocessable();
@@ -537,7 +537,7 @@ describe('direct uploads', function (): void {
     it('counts signing separately and charges finishes and multipart to the same per-minute limit', function (): void {
         $this->freezeTime();
         $this->upload->temporaryDisk('receipts')->direct()->rateLimit(1)->metadataRateLimit(2);
-        Panel::make('admin')->pages([uploadTestPage($this->upload)])->register();
+        Panel::make('admin')->guestAccess()->pages([uploadTestPage($this->upload)])->register();
         $signed = $this->postJson($this->url, $this->target + ['size' => $this->size], $this->sign)->assertOk();
         $this->postJson($this->url . '?record=42', $this->target + ['size' => 1], $this->sign)->assertTooManyRequests()->assertHeader('Retry-After', '60');
         $this->disk->put(ltrim(parse_url($signed->json('url'), PHP_URL_PATH), '/'), $this->png);
@@ -587,7 +587,7 @@ describe('S3 multipart uploads', function (): void {
     it('signs parts for one private key, completes with S3 ETags and publishes only the inspected object', function (): void {
         $pdf = str_pad("%PDF-1.7\n", $this->chunk) . '%%EOF';
         $this->upload->acceptUsing(static fn (string $contents, string $mimeType): bool => $contents === $pdf && $mimeType === 'application/pdf');
-        Panel::make('admin')->pages([uploadTestPage($this->upload)])->register();
+        Panel::make('admin')->guestAccess()->pages([uploadTestPage($this->upload)])->register();
         $this->handler->append(new Result(['UploadId' => 's3/id+123']));
         $response = $this->postJson($this->url, $this->target + ['size' => $this->size], $this->start)->assertOk();
         $ticket = $response->json('ticket');
@@ -642,7 +642,7 @@ describe('S3 multipart uploads', function (): void {
     });
 
     it('recovers a lost completion response without extending the reference lifetime', function (): void {
-        Panel::make('admin')->pages([uploadTestPage($this->upload)])->register();
+        Panel::make('admin')->guestAccess()->pages([uploadTestPage($this->upload)])->register();
         $pdf = str_pad("%PDF-1.7\n", $this->chunk) . '%%EOF';
         $modified = now();
         $object = static fn (): Result => new Result(['Body' => Utils::streamFor($pdf), 'LastModified' => $modified]);
@@ -667,7 +667,7 @@ describe('S3 multipart uploads', function (): void {
     });
 
     it('distinguishes an aborted upload from a storage error on completion', function (): void {
-        Panel::make('admin')->pages([uploadTestPage($this->upload)])->register();
+        Panel::make('admin')->guestAccess()->pages([uploadTestPage($this->upload)])->register();
         $this->handler->append(new Result(['UploadId' => 'unique']), new Result);
         $ticket = $this->postJson($this->url, $this->target + ['size' => $this->size], $this->start)->assertOk()->json('ticket');
         $this->postJson($this->url, $this->target + compact('ticket'), $this->abort)->assertNoContent();
@@ -684,7 +684,7 @@ describe('S3 multipart uploads', function (): void {
 
     it('never publishes or stores a valid PDF prefix from an interrupted S3 read', function (): void {
         $upload = $this->upload;
-        Panel::make('admin')->pages([uploadTestPage($upload)])->register();
+        Panel::make('admin')->guestAccess()->pages([uploadTestPage($upload)])->register();
         $pdf = str_pad("%PDF-1.7\n", $this->chunk) . '%%EOF';
         $truncated = static fn (): Result => new Result([
             'Body' => Utils::streamFor(substr($pdf, 0, 1024)), 'ContentLength' => (string) strlen($pdf), 'LastModified' => now(),
@@ -716,7 +716,7 @@ describe('S3 multipart uploads', function (): void {
 
             return true;
         });
-        Panel::make('admin')->pages([uploadTestPage($this->upload)])->register();
+        Panel::make('admin')->guestAccess()->pages([uploadTestPage($this->upload)])->register();
         $pdf = str_pad("%PDF-1.7\n", $this->chunk) . '%%EOF';
         $this->handler->append(
             new Result(['UploadId' => 'unique']),
@@ -743,7 +743,7 @@ describe('S3 multipart uploads', function (): void {
                 $paths[] = $bound->store($reference);
                 $paths[] = $bound->move($reference);
             });
-        Panel::make('admin')->pages([Page::make('edit')->content([$form])])->register();
+        Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([$form])])->register();
         $source = tmpfile();
         fwrite($source, "%PDF-1.7\n");
         fseek($source, $size - 5);
@@ -782,7 +782,7 @@ describe('S3 multipart uploads', function (): void {
     });
 
     it('rejects incomplete, reordered, extra, incorrectly sized or untagged parts before completion', function (): void {
-        Panel::make('admin')->pages([uploadTestPage($this->upload)])->register();
+        Panel::make('admin')->guestAccess()->pages([uploadTestPage($this->upload)])->register();
         $this->handler->append(new Result(['UploadId' => 'unique']));
         $ticket = $this->postJson($this->url, $this->target + ['size' => $this->size], $this->start)->assertOk()->json('ticket');
         [$first, $last] = $this->parts;
@@ -806,7 +806,7 @@ describe('S3 multipart uploads', function (): void {
 
     it('checks the actual completed bytes and `acceptUsing()` before returning links', function (): void {
         $this->upload->previewUrlUsing(static fn (): never => throw new RuntimeException('Rejected object was published.'));
-        Panel::make('admin')->pages([uploadTestPage($this->upload)])->register();
+        Panel::make('admin')->guestAccess()->pages([uploadTestPage($this->upload)])->register();
         $pdf = str_pad("%PDF-1.7\n", $this->chunk) . '%%EOF';
 
         foreach ([substr($pdf, 0, -1), $pdf . 'x', str_pad($this->png, $this->size), $pdf] as $contents) {
@@ -822,8 +822,8 @@ describe('S3 multipart uploads', function (): void {
     it('reauthorizes the scoped ticket on every operation for one hour', function (): void {
         $otherUpload = Upload::make('images')->scopeUsing(static fn (): string => '42')->maxSize(2 * $this->chunk / 1024)->chunkSize($this->chunk / 1024)
             ->temporaryDisk('receipts')->direct();
-        Panel::make('admin')->pages([uploadTestPage($this->upload, $otherUpload), uploadTestPage($this->upload, slug: 'create')])->register();
-        Panel::make('other')->pages([uploadTestPage($this->upload)])->register();
+        Panel::make('admin')->guestAccess()->pages([uploadTestPage($this->upload, $otherUpload), uploadTestPage($this->upload, slug: 'create')])->register();
+        Panel::make('other')->guestAccess()->pages([uploadTestPage($this->upload)])->register();
         $this->handler->append(new Result(['UploadId' => 'unique']));
         $size = $this->size;
         $this->postJson('/admin/edit', $this->target + compact('size'), $this->start)->assertForbidden();
@@ -861,7 +861,7 @@ describe('S3 multipart uploads', function (): void {
     });
 
     it('rejects invalid sizes, part numbers and unsupported operations', function (): void {
-        Panel::make('admin')->pages([uploadTestPage($this->upload)])->register();
+        Panel::make('admin')->guestAccess()->pages([uploadTestPage($this->upload)])->register();
         $this->post($this->url, $this->target, [...$this->multipart, 'X-Filament-Upload' => 'part'])->assertNotFound();
         $this->postJson($this->url, $this->target, ['X-Filament-Upload' => 'assemble'])->assertNotFound();
         $this->postJson($this->url, $this->target + ['size' => 99], ['X-Filament-Upload' => 'sign'])->assertUnprocessable();
@@ -877,7 +877,7 @@ describe('S3 multipart uploads', function (): void {
     });
 
     it('charges starts and parts to signing and aborts and completions to intake', function (): void {
-        Panel::make('admin')->pages([uploadTestPage($this->upload->rateLimit(2))])->register();
+        Panel::make('admin')->guestAccess()->pages([uploadTestPage($this->upload->rateLimit(2))])->register();
         $this->handler->append(new Result(['UploadId' => 'unique']), new Result(['Parts' => []]), new Result);
         $ticket = $this->postJson($this->url, $this->target + ['size' => $this->size], $this->start)->assertOk()->json('ticket');
         $key = $this->handler->getLastCommand()['Key'];
@@ -899,7 +899,7 @@ describe('S3 multipart uploads', function (): void {
 
         $policy($maximum)->temporaryDisk('receipts')->direct()->validate();
         $upload = $policy($maximum + 1, $maximum)->temporaryDisk('receipts')->direct();
-        Panel::make('admin')->pages([uploadTestPage($upload)])->register();
+        Panel::make('admin')->guestAccess()->pages([uploadTestPage($upload)])->register();
         $this->postJson($this->url, $this->target + ['size' => $maximum * 1024], ['X-Filament-Upload' => 'sign'])->assertOk();
         $this->postJson($this->url, $this->target + ['size' => $maximum * 1024 + 1], ['X-Filament-Upload' => 'sign'])->assertStatus(413);
 
@@ -924,8 +924,8 @@ describe('S3 multipart uploads', function (): void {
 it('limits requests independently per client, panel and upload name, including failed attempts', function (): void {
     expect($this->upload->getRateLimit())->toBe(60)->and($this->upload->getMetadataRateLimit())->toBe(60);
     $this->upload->rateLimit(1);
-    Panel::make('admin')->pages([uploadTestPage($this->upload, Upload::make('images')->scopeUsing(static fn (): string => 'member')->maxSize(1)->rateLimit(1))])->register();
-    Panel::make('other')->pages([uploadTestPage($this->upload)])->register();
+    Panel::make('admin')->guestAccess()->pages([uploadTestPage($this->upload, Upload::make('images')->scopeUsing(static fn (): string => 'member')->maxSize(1)->rateLimit(1))])->register();
+    Panel::make('other')->guestAccess()->pages([uploadTestPage($this->upload)])->register();
     $this->post($this->url, $this->target, $this->multipart)->assertUnprocessable();
     $this->post($this->url, $this->target, $this->multipart)->assertTooManyRequests();
     $this->post($this->url, ['component' => 'files.sibling'], $this->multipart)->assertTooManyRequests();
@@ -943,7 +943,7 @@ it('omits preview, open, thumbnail and download keys when URL callbacks return n
         ->getOpenableFileUrlUsing(static fn (): ?string => $url)
         ->thumbnailUrlUsing(static fn (): ?string => $url)
         ->getDownloadableFileUrlUsing(static fn (): ?string => $url);
-    Panel::make('admin')->pages([uploadTestPage($upload)])->register();
+    Panel::make('admin')->guestAccess()->pages([uploadTestPage($upload)])->register();
     $file = UploadedFile::fake()->createWithContent('picture.png', $this->png);
     $response = $this->post($this->url, $this->target + compact('file'), $this->multipart)->assertCreated();
     $reference = $response->json('reference');
@@ -956,7 +956,7 @@ it('returns a thumbnail independently of the full preview and allows `thumbnailU
     $upload = $this->upload
         ->thumbnailUrlUsing(static fn (): never => throw new RuntimeException('Replaced callback ran.'))
         ->thumbnailUrlUsing(static fn (string $reference): string => '/thumbnail/' . $reference);
-    Panel::make('admin')->pages([uploadTestPage($upload)])->register();
+    Panel::make('admin')->guestAccess()->pages([uploadTestPage($upload)])->register();
     $file = UploadedFile::fake()->createWithContent('picture.png', $this->png);
     $response = $this->post($this->url, $this->target + compact('file'), $this->multipart)->assertCreated();
     $reference = $response->json('reference');
@@ -970,7 +970,7 @@ it('returns an independent `openUrl` from `getOpenableFileUrlUsing()` for checke
     $upload = $this->upload
         ->getOpenableFileUrlUsing(static fn (): never => throw new RuntimeException('Replaced callback ran.'))
         ->getOpenableFileUrlUsing(static fn (FileUpload $component, string $disk, string $file, string $reference, int $size, string $mimeType): string => "/{$component->getName()}/{$disk}/{$file}?reference={$reference}&size={$size}&type={$mimeType}");
-    Panel::make('admin')->pages([uploadTestPage($upload)])->register();
+    Panel::make('admin')->guestAccess()->pages([uploadTestPage($upload)])->register();
     $file = UploadedFile::fake()->createWithContent('picture.png', $this->png);
     $response = $this->post($this->url, $this->target + compact('file'), $this->multipart)->assertCreated();
     $reference = $response->json('reference');
@@ -990,8 +990,8 @@ it('keeps temporary references bound to the original scope, panel, name and expi
         return $member;
     };
     $upload = Upload::make('documents')->scopeUsing($scope)->maxSize(1)->expiresAfter(30);
-    Panel::make('admin')->pages([uploadTestPage($upload, Upload::make('images')->scopeUsing($scope)->maxSize(1)), uploadTestPage($upload, slug: 'create')])->register();
-    Panel::make('other')->pages([uploadTestPage($upload)])->register();
+    Panel::make('admin')->guestAccess()->pages([uploadTestPage($upload, Upload::make('images')->scopeUsing($scope)->maxSize(1)), uploadTestPage($upload, slug: 'create')])->register();
+    Panel::make('other')->guestAccess()->pages([uploadTestPage($upload)])->register();
 
     $file = UploadedFile::fake()->createWithContent('picture.png', $this->png);
     $reference = $this->post($this->url, $this->target + compact('file'), $this->multipart)->assertCreated()->json('reference');
@@ -1016,7 +1016,7 @@ it('keeps temporary references bound to the original scope, panel, name and expi
 });
 
 it('rejects missing, empty, misleading and oversized files before storage', function (): void {
-    Panel::make('admin')->pages([uploadTestPage($this->upload)])->register();
+    Panel::make('admin')->guestAccess()->pages([uploadTestPage($this->upload)])->register();
     $this->post($this->url, $this->target, $this->multipart)->assertUnprocessable();
     $this->post($this->url, $this->target + ['file' => [UploadedFile::fake()->create('test')]], $this->multipart)->assertUnprocessable();
     $this->post($this->url, $this->target + [
@@ -1042,7 +1042,7 @@ it('can retry after the temporary disk refuses a write without issuing a link', 
 
         return '/preview';
     });
-    Panel::make('admin')->pages([uploadTestPage($upload)])->register();
+    Panel::make('admin')->guestAccess()->pages([uploadTestPage($upload)])->register();
     $disk = Storage::disk('local');
     $failure = Mockery::mock(Filesystem::class);
     $failure->expects('exists')->andReturnFalse();
@@ -1066,7 +1066,7 @@ it('checks `acceptUsing()` before writing or linking temporary and existing file
             return $allowed && $mimeType === 'image/png' && $contents === $png;
         })
         ->resolveExistingUsing(static fn (): string => 'receipt.png');
-    Panel::make('admin')->pages([uploadTestPage($upload)])->register();
+    Panel::make('admin')->guestAccess()->pages([uploadTestPage($upload)])->register();
     $disk = Storage::disk('local');
     $file = UploadedFile::fake()->createWithContent('receipt.png', $png . 'extra');
     $this->post($this->url, $this->target + compact('file'), $this->multipart)->assertUnprocessable();
@@ -1087,7 +1087,7 @@ it('checks `acceptUsing()` before writing or linking temporary and existing file
 });
 
 it('copies only the bytes inspected by `store()` even if the temporary file changes', function (): void {
-    Panel::make('admin')->pages([uploadTestPage($this->upload)])->register();
+    Panel::make('admin')->guestAccess()->pages([uploadTestPage($this->upload)])->register();
     $file = UploadedFile::fake()->createWithContent('picture.png', $this->png);
     $reference = $this->post($this->url, $this->target + compact('file'), $this->multipart)->assertCreated()->json('reference');
     $bound = boundTestUpload();
@@ -1110,7 +1110,7 @@ it('uses detected extensions and the default disk, root directory and private vi
     $upload = Upload::make('documents')->scopeUsing(static fn (): string => 'member')->acceptedFileTypes([$mimeType])->maxSize(1)
         ->disk($replaced)->directory($replaced)->visibility($replaced)->getUploadedFileNameForStorageUsing($replaced)
         ->disk(null)->directory(null)->visibility(null)->getUploadedFileNameForStorageUsing(null);
-    Panel::make('admin')->pages([uploadTestPage($upload)])->register();
+    Panel::make('admin')->guestAccess()->pages([uploadTestPage($upload)])->register();
     $file = UploadedFile::fake()->createWithContent('original.php', $contents)->mimeType('image/png');
     $reference = $this->post($this->url, $this->target + compact('file'), $this->multipart)->assertCreated()->assertJsonPath('mimeType', $mimeType)->json('reference');
     $path = boundTestUpload()->store($reference);
@@ -1140,7 +1140,7 @@ it('uses `getUploadedFileNameForStorageUsing()` only for checked new copies and 
         })
         ->directory('albums')
         ->resolveExistingUsing(static fn (string $reference): ?string => $reference === 'prior' ? 'old.png' : null);
-    Panel::make('admin')->pages([uploadTestPage($upload)])->register();
+    Panel::make('admin')->guestAccess()->pages([uploadTestPage($upload)])->register();
     $disk = Storage::disk('local');
     $disk->put('old.png', $this->png);
     $file = UploadedFile::fake()->createWithContent('receipt.php', $this->png);
@@ -1166,7 +1166,7 @@ it('accepts only simple ASCII filename stems from `getUploadedFileNameForStorage
     $this->upload->getUploadedFileNameForStorageUsing(static function () use (&$name) {
         return $name;
     });
-    Panel::make('admin')->pages([uploadTestPage($this->upload)])->register();
+    Panel::make('admin')->guestAccess()->pages([uploadTestPage($this->upload)])->register();
     $file = UploadedFile::fake()->createWithContent('receipt.png', $this->png);
     $reference = $this->post($this->url, $this->target + compact('file'), $this->multipart)->assertCreated()->json('reference');
     $bound = boundTestUpload();
@@ -1192,7 +1192,7 @@ it('evaluates storage settings only when needed, defaults to public visibility o
             return $directory;
         })
         ->resolveExistingUsing(static fn (): string => 'existing.png');
-    Panel::make('admin')->pages([uploadTestPage($upload)])->register();
+    Panel::make('admin')->guestAccess()->pages([uploadTestPage($upload)])->register();
     $file = UploadedFile::fake()->createWithContent('photo.php', $this->png);
     $reference = $this->post($this->url . '?team=42', $this->target + compact('file'), $this->multipart)->assertCreated()->json('reference');
     $bound = boundTestUpload();
@@ -1230,7 +1230,7 @@ it('requires non-copying read-through disks before inspecting temporary or exist
     $upload = $this->upload->disk(static function () use (&$disk): string {
         return $disk;
     })->resolveExistingUsing($resolve)->acceptUsing(static fn (): bool => false);
-    Panel::make('admin')->pages([uploadTestPage($upload)])->register();
+    Panel::make('admin')->guestAccess()->pages([uploadTestPage($upload)])->register();
     $this->postJson($this->url, $this->target + ['reference' => 'saved'], $this->metadata)->assertServerError();
     $disk = 'safe';
     $this->postJson($this->url, $this->target + ['reference' => 'saved'], $this->metadata)->assertNotFound();
@@ -1250,7 +1250,7 @@ it('hands off a temporary file and retries a failed permanent copy on a subseque
         ->submitUsing(static function (Context $context, array $data) use (&$paths): void {
             $paths[] = $context->upload('form.picture')->store($data['picture']);
         });
-    Panel::make('admin')->pages([Page::make('edit')->content([$form])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([$form])])->register();
     $file = UploadedFile::fake()->createWithContent('photo.png', $this->png);
     $reference = $this->post($this->url, $this->target + compact('file'), $this->multipart)->assertCreated()->json('reference');
     $bound = boundTestUpload();
@@ -1285,7 +1285,7 @@ it('rechecks field access and file availability after a successful lookup before
     $this->target = ['component' => 'form.picture'];
     $form = Form::make('form')->schema([TextInput::make('picture')->upload($upload)->required()])
         ->submitUsing(static fn (Context $context, array $data): string => $context->upload('form.picture')->store($data['picture']));
-    Panel::make('admin')->pages([Page::make('edit')->content([$form])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('edit')->content([$form])])->register();
     $file = UploadedFile::fake()->createWithContent('picture.png', $this->png);
     $reference = $this->post($this->url, $this->target + compact('file'), $this->multipart)->assertCreated()->json('reference');
     $this->postJson($this->url, $this->target + compact('reference'), $this->metadata)->assertOk();
@@ -1325,7 +1325,7 @@ it('authorizes existing references before URLs and submission and never uses the
         })
         ->thumbnailUrlUsing(static fn (string $disk, string $file, int $size, string $mimeType): string => "/thumbnail/{$disk}/{$file}?size={$size}&type={$mimeType}")
         ->getDownloadableFileUrlUsing(static fn (string $reference): string => '/download/' . $reference);
-    Panel::make('admin')->pages([uploadTestPage($upload)])->register();
+    Panel::make('admin')->guestAccess()->pages([uploadTestPage($upload)])->register();
     Storage::disk('local')->put('records/logo.txt', $this->png);
     Storage::disk('local')->put('filament-uploads/private', $this->png);
 
@@ -1351,7 +1351,7 @@ it('authorizes existing references before URLs and submission and never uses the
 it('preserves significant whitespace in JSON references despite native input trimming', function (): void {
     $reference = '  receipt 42 ';
     $upload = $this->upload->resolveExistingUsing(static fn (string $reference): ?string => $reference === '  receipt 42 ' ? 'receipt' : null);
-    Panel::make('admin')->pages([uploadTestPage($upload)])->register();
+    Panel::make('admin')->guestAccess()->pages([uploadTestPage($upload)])->register();
     Storage::disk('local')->put('receipt', $this->png);
 
     $this->postJson($this->url, $this->target + compact('reference'), $this->metadata)->assertOk()->assertJsonPath('reference', $reference);
@@ -1360,8 +1360,8 @@ it('preserves significant whitespace in JSON references despite native input tri
 });
 
 it('leaves other panels free to use the former upload path in either order', function (bool $uploadFirst): void {
-    $uploads = Panel::make('admin')->pages([uploadTestPage($this->upload)]);
-    $pages = Panel::make('staff')->path('admin/uploads')->pages([Page::make('documents')]);
+    $uploads = Panel::make('admin')->guestAccess()->pages([uploadTestPage($this->upload)]);
+    $pages = Panel::make('staff')->guestAccess()->path('admin/uploads')->pages([Page::make('documents')]);
 
     ($uploadFirst ? $uploads : $pages)->register();
     ($uploadFirst ? $pages : $uploads)->register();
@@ -1400,15 +1400,15 @@ it('rejects invalid upload configurations before registration without reserving 
         $upload()->directory('../other'),
         $upload()->directory('filament-uploads/records'),
     ] as $invalid) {
-        expect(static fn () => Panel::make('admin')->pages([uploadTestPage($invalid)])->register())->toThrow(LogicException::class);
+        expect(static fn () => Panel::make('admin')->guestAccess()->pages([uploadTestPage($invalid)])->register())->toThrow(LogicException::class);
     }
 
     $this->postJson($this->url)->assertNotFound();
-    Panel::make('admin')->pages([uploadTestPage($this->upload), Page::make('uploads/documents')])->register();
+    Panel::make('admin')->guestAccess()->pages([uploadTestPage($this->upload), Page::make('uploads/documents')])->register();
     $this->postJson('/admin/uploads/documents', $this->target, $this->metadata)->assertNotFound();
     expect(Route::has('filament.admin.uploads.documents'))->toBeFalse();
 
     Route::post('/staff/uploads/documents', static fn (): string => 'original');
-    Panel::make('staff')->pages([uploadTestPage($this->upload)])->register();
+    Panel::make('staff')->guestAccess()->pages([uploadTestPage($this->upload)])->register();
     $this->postJson('/staff/uploads/documents')->assertOk()->assertContent('original');
 });

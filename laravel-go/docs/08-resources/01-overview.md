@@ -45,11 +45,14 @@ Use `Resources()` to add resources to a [panel](../panels/overview). For example
 import (
 	"github.com/filamentphp/filament-laravel-go"
 	"go.laravel.com/auth"
+
+	"app/models"
 )
 
 func StaffPanel(projects filament.ResourceReader) *filament.Panel {
 	return filament.NewPanel("staff").
 		Middleware(auth.Authenticate{}).
+		CanAccessPanel[models.User](true).
 		Resources(projects)
 }
 ```
@@ -149,7 +152,7 @@ Use `projects.AuthorizeViewAny(ctx)` to get the decision directly or `projects.C
 
 Use `ModifyQueryUsing()` to restrict both lookups and lists before Filament counts or loads records. Callbacks receive the request context you pass to the resource, so `auth.User[models.User](ctx)` returns the [signed-in user](../security/authorizing-users#reading-the-user-from-the-request). Use the `User` type configured for your Laravel authentication guard.
 
-For example, to restrict projects to one organization, have your [panel middleware](../panels/overview#protecting-a-panel) verify the user's membership and store it in the request context. Replace the earlier `Project` and `Projects()` declarations with these:
+For example, to restrict projects to one organization, have your [panel middleware](../panels/overview#adding-middleware) verify the user's membership and store it in the request context. Replace the earlier `Project` and `Projects()` declarations with these:
 
 ```go
 import (

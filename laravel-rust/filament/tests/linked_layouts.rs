@@ -86,7 +86,7 @@ fn form(layout: impl Into<Component>, edit: bool) -> Form {
 }
 
 fn app(form: Form) -> Application {
-    common::configure([Panel::new("admin").pages([Page::new("settings").content([form])])])
+    common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form])])])
         .with_migrations(migrations())
         .create()
 }
@@ -368,6 +368,7 @@ async fn create_and_edit_actions_keep_the_linked_save_with_custom_parent_savers(
         .actions([&create, &edit]);
     let page = Page::route("/{record}").content([orders.action("edit").unwrap()]);
     let panel = Panel::new("admin")
+        .guest_access(true)
         .pages([Page::new("new").content([orders.action("create").unwrap()])])
         .resources([orders.pages([("view", page)])]);
     let app = common::configure([panel])
@@ -446,7 +447,7 @@ async fn an_edit_action_cannot_read_a_buyer_without_both_link_columns() -> larav
             .form((TextInput::new(Order::title), section))
             .actions([&edit]);
         let page = Page::route("/{record}").content([orders.action("edit").unwrap()]);
-        let panel = Panel::new("admin").resources([orders.pages([("view", page)])]);
+        let panel = Panel::new("admin").guest_access(true).resources([orders.pages([("view", page)])]);
         let app = common::configure([panel])
             .with_auth(|auth, _| {
                 auth.session::<Users<User>>();
@@ -590,7 +591,7 @@ async fn silently_rejected_links_roll_back_both_inserts() -> laravel::Result<()>
         )
         .schema([TextInput::new(Individual::name)]);
     let app = common::configure([
-        Panel::new("admin").pages([Page::new("settings").content([form(layout, false)])])
+        Panel::new("admin").guest_access(true).pages([Page::new("settings").content([form(layout, false)])])
     ])
     .with_env("DATABASE_URL", "sqlite::memory:")
     .with_migrations(migrations())

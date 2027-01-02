@@ -201,7 +201,7 @@ func TestDateTimePickerResolvesLocalePerRequestAndReplacesEarlierSettings(t *tes
 	if field.AttributeCase() != orderCountry {
 		t.Fatal("the date picker lost its attribute case")
 	}
-	client := newClient(t, filament.NewPanel("admin").Middleware(locale).Pages(filament.NewPage("edit").Content(filament.NewSchema(
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Middleware(locale).Pages(filament.NewPage("edit").Content(filament.NewSchema(
 		forms.NewForm("form").Schema(filament.NewSchema(
 			field,
 			forms.NewDatePicker("fixed").Native(false).Default("2026-03-02").DisplayFormat("2 January").Locale("ar"),

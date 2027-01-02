@@ -19,7 +19,7 @@ use crate::common::PAGE;
 async fn malformed_batches_fail_before_rendering_and_limits_count_utf8_bytes() {
     let renders = Arc::new(AtomicUsize::new(0));
     let count = Arc::clone(&renders);
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
         Text::new(move |_| {
             count.fetch_add(1, Ordering::Relaxed);
             async { Ok("Revenue".to_owned()) }
@@ -138,7 +138,7 @@ async fn batches_preserve_native_statuses_and_application_mappings_without_error
         );
     }
     let app =
-        common::configure([Panel::new("admin").pages([Page::new("settings").content(components)])])
+        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content(components)])])
             .with_errors(move |errors, _| {
                 errors.status::<io::Error>(425).report_all(move |_| {
                     count.fetch_add(1, Ordering::Relaxed);
@@ -175,7 +175,7 @@ async fn batches_preserve_native_statuses_and_application_mappings_without_error
 async fn a_target_panic_does_not_discard_healthy_results_or_skip_later_access_refusals() {
     let reports = Arc::new(AtomicUsize::new(0));
     let count = Arc::clone(&reports);
-    let app = common::configure([Panel::new("admin").pages([Page::new("settings").content((
+    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content((
         Text::new("Revenue")
             .key("total")
             .poll(Duration::from_secs(1)),

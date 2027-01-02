@@ -309,7 +309,7 @@ func TestTableReorderingChecksTheLockedResourcePageAndRollsBackHookFailures(t *t
 	}).AuthorizeEditUsing(func(_ context.Context, record *tenantProject) error {
 		return auth.Allow(record.Name != "Locked" && record.ID != 13)
 	})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).ActingAs(&projectUser{ID: 1})
 	seedOrder(t, client, reorderingCases(t).Records)
 	arguments := map[string]any{"reordering": true, "page": 2}
 	read := call("projects", "getRecords", arguments, nil)
@@ -357,7 +357,7 @@ func TestTableReorderingChecksThePositionAttributeWhetherDisplayedOrNot(t *testi
 		Attributes([]filament.ResourceAttribute{filament.NewAttribute("name"), position}).
 		Table(tables.NewTable().Columns(tables.NewTextColumn("name")).Reorderable("position"))
 	visible := projects.GetTable().Key("visible").Columns(tables.NewTextColumn("name"), tables.NewTextColumn("position"))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable(), visible)))).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable(), visible)))).ActingAs(&projectUser{ID: 1})
 	seedOrder(t, client, reorderingCases(t).Records)
 	for _, key := range []string{"projects", "visible"} {
 		arguments := map[string]any{"reordering": true}
@@ -400,7 +400,7 @@ func TestTableReorderingChecksUnprojectedBindingsAndDeclaredAttributesBeforeSort
 	})
 	projects := filament.NewResource[tenantProject]().Slug("projects").Table(table).
 		Attributes([]filament.ResourceAttribute{position("resource")})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable())))).ActingAs(&projectUser{ID: 1})
 	seedOrder(t, client, reorderingCases(t).Records)
 	read := call("projects", "getRecords", map[string]any{"reordering": true}, nil)
 	token := reorderToken(t, client.PostJSON(methodsURL, read), "13", "15", "12", "11", "14")
@@ -474,7 +474,7 @@ func TestTableReorderingChecksCustomPositionAccessAndBothNeighboringPagesBeforeH
 		hooks++
 		return nil
 	})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(table)))).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(table)))).ActingAs(&projectUser{ID: 1})
 	read := call("table", "getRecords", map[string]any{"page": 2, "reordering": true}, nil)
 	client.WithHeader("Hide", "yes").PostJSON(methodsURL, read).AssertOK().AssertJSONMissingPath("result.reorderRecordsTriggerAction").AssertJSONMissingPath("result.reorderToken")
 	token := reorderToken(t, client.PostJSON(methodsURL, read), "3", "4")
@@ -537,7 +537,7 @@ func TestTableReorderingReusesTheRegisteredActionForCustomRecords(t *testing.T) 
 			action.Label("Done")
 		}
 	})
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(table)))).ActingAs(&projectUser{ID: 1})
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).Pages(filament.NewPage("edit").Content(filament.NewSchema(table)))).ActingAs(&projectUser{ID: 1})
 	client.Get(editPage).AssertOK().AssertProp("page.schema.0.props.reorderRecordsTriggerAction.props.label", "Prioritize").
 		AssertPropMissing("page.schema.0.props.reorderRecordsTriggerAction.props.icon")
 	arguments := map[string]any{"reordering": true}
@@ -657,7 +657,7 @@ func TestTableReorderingLocalizesTriggersAndRespectsDisabledAncestors(t *testing
 		schemas.NewSection("Locked").Disabled(true).Schema([]filament.Component{table().Key("locked")}),
 		tables.NewReorderRecordsTrigger(), tables.NewReorderingIndicator(),
 	))
-	client := newClient(t, filament.NewPanel("admin").Middleware(locale).Pages(page))
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Middleware(locale).Pages(page))
 	read := call("table", "getRecords", map[string]any{"reordering": true}, nil)
 	client.PostJSON(methodsURL, read).AssertOK().AssertJSONMissingPath("result.reorderRecordsTriggerAction")
 	client = client.ActingAs(&projectUser{ID: 1})

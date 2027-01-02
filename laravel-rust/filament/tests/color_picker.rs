@@ -142,6 +142,7 @@ async fn the_color_starts_empty_fills_numbers_as_text_and_submits_empty_text_as_
 #[laravel::test]
 async fn the_default_copy_message_follows_the_requests_locale() {
     let app = common::app([filament::Panel::new("admin")
+        .guest_access(true)
         .middleware(common::request_locale)
         .pages([
             filament::Page::new("settings").content([Submitted::default()

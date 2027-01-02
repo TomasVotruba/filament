@@ -268,7 +268,7 @@ async fn date_operators_with_custom_labels_keep_their_dates_in_summaries() {
             ])]),
         ])
         .records(|_, _| async { Ok(Vec::new()) });
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([table])])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([table])])]);
     let rules = json!([
         {"constraint":"placed_on","operator":"isAfter","settings":{"date":"2026-03-01"}},
         {"constraint":"placed_on","operator":"isMonth","settings":{"month":"2"}}
@@ -311,6 +311,7 @@ async fn date_constraints_describe_rules_to_records_providers_as_ranges_and_mont
             async { Ok(Vec::new()) }
         });
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .middleware(common::request_locale)
         .pages([Page::new("settings").content([table])])]);
     app.travel_to(NOW.parse::<Timestamp>().unwrap());

@@ -135,7 +135,7 @@ func TestHistoryOrdersTiesAcrossBatchesAndPagesAndRechecksAccessOnFocus(t *testi
 	timeline := schemas.NewTimeline().Subject(filament.NewSubject[persistedArticle]().ResolveUsing(func(*filament.Context) (*persistedArticle, error) {
 		return article, nil
 	})).Sources([]filament.TimelineSource{history.Record(posts)})
-	client := newClient(t, history.New().Observe(tracking), filament.NewPanel("admin").Resources(posts).Pages(filament.NewPage("edit").Content([]filament.Component{timeline})))
+	client := newClient(t, history.New().Observe(tracking), filament.NewPanel("admin").GuestAccess().Resources(posts).Pages(filament.NewPage("edit").Content([]filament.Component{timeline})))
 	ctx := client.Context()
 	if err := model.Create(ctx, article); err != nil {
 		t.Fatal(err)
@@ -324,7 +324,7 @@ func TestLiveHistorySignalsOnlyAfterItsEntryIsStoredAndRechecksTheViewerOnEveryJ
 	})})
 	// The model's own signal is queued first, so only the history signal can follow the stored entry.
 	client := newClient(t, realtime.New().Observe[persistedArticle](), history.New().Observe(history.NewTracking[persistedArticle]().Fields("title")),
-		filament.NewPanel("admin").Resources(posts).Pages(filament.NewPage("edit").Content([]filament.Component{timeline})))
+		filament.NewPanel("admin").GuestAccess().Resources(posts).Pages(filament.NewPage("edit").Content([]filament.Component{timeline})))
 	ctx := client.Context()
 	if err := model.Create(event.Muted(ctx), article); err != nil {
 		t.Fatal(err)

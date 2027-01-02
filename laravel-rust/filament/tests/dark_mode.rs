@@ -53,7 +53,7 @@ async fn each_panel_applies_its_appearance_before_the_first_paint() {
     let panels: Vec<Panel> = cases
         .iter()
         .enumerate()
-        .map(|(index, case)| configure(Panel::new(format!("case{index}")), case))
+        .map(|(index, case)| configure(Panel::new(format!("case{index}")).guest_access(true), case))
         .collect();
     let app = Application::configure()
         .for_testing(concat!(

@@ -76,7 +76,7 @@ fn archive_app(saved: Arc<Mutex<Vec<Value>>>) -> Application {
         }))
         .success_notification_title("Project archived")
         .success_redirect_url("https://example.com/admin");
-    common::app([Panel::new("admin").pages([Page::new("settings").header_actions([archive])])])
+    common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").header_actions([archive])])])
 }
 
 #[laravel::test]
@@ -86,7 +86,7 @@ async fn notification_assertions_use_the_language_of_the_rendered_page() {
             context.failure("")
         }));
     let app = common::configure([
-        Panel::new("admin").pages([Page::new("settings").header_actions([archive])])
+        Panel::new("admin").guest_access(true).pages([Page::new("settings").header_actions([archive])])
     ])
     .with_env("APP_LOCALE", "ar")
     .create();
@@ -168,7 +168,7 @@ fn redirect_app() -> Application {
     let archive = Action::new("archive")
         .action(Method::write(|_, _: IgnoredAny| async { Ok(()) }))
         .success_redirect_url("https://example.com/admin");
-    common::app([Panel::new("admin").pages([Page::new("settings").header_actions([archive])])])
+    common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").header_actions([archive])])])
 }
 
 #[laravel::test]
@@ -252,6 +252,7 @@ async fn a_nested_dialog_uses_live_edits_and_applies_changes_to_its_parent_draft
         Section::new("Details").key("details").schema([edit]),
     ));
     let app = common::app([Panel::new("admin")
+        .guest_access(true)
         .pages([Page::new("settings").content((Action::new("edit").url("/projects"), project))])]);
     let edit = TestAction::new("edit")
         .schema_component("details")
@@ -299,7 +300,7 @@ async fn dotted_names_are_literal_and_confirmation_arguments_reach_the_real_meth
             Ok(json!({"outcome":"failure"}))
         }));
     let app =
-        common::app([Panel::new("admin").pages([Page::new("settings").content((links, send))])]);
+        common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content((links, send))])]);
     page(&app, PAGE)
         .await
         .assert_action_exists_using("project.open", |props| props["label"] == "Open project")
@@ -342,7 +343,7 @@ async fn a_replacement_keeps_its_arguments_and_cancels_only_the_named_parent() {
     let edit = Action::new("edit")
         .schema([invite, review])
         .action(Method::write(|_, _: IgnoredAny| async { Ok(()) }));
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([edit])])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([edit])])]);
     page(&app, PAGE)
         .await
         .call_action([
@@ -460,7 +461,7 @@ async fn page_submitters_use_the_enclosing_or_named_form_and_pass_their_argument
         .submit_form("team")
         .success_notification_title("Button saved")
         .arguments([("source", "confirm")]);
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content((
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content((
         form("project"),
         form("team").without_success_notification(),
         confirm,

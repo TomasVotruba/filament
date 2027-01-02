@@ -32,7 +32,7 @@ func imageEntryClient(t *testing.T, content *filament.Schema) *laraveltest.Clien
 	configuration.Filesystems.Disks["archive"] = config.LocalDisk{Root: "storage/app/archive"}
 	client := laraveltest.New(t, laravel.Options{
 		Config:     configuration,
-		Packages:   []laravel.Package{filament.NewPanel("admin").Pages(filament.NewPage("edit").Content(content))},
+		Packages:   []laravel.Package{filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content(content))},
 		Middleware: func(stack *laravel.Middleware, _ *config.Config) { stack.Web.Append(inertia.Middleware{}) },
 		Views:      fstest.MapFS{"app.html": {Data: []byte(rootView)}},
 	}, laraveltest.FakeDisk("local", "public", "photos", "archive"))

@@ -72,7 +72,7 @@ func TestEachPanelAppliesItsAppearanceBeforeTheFirstPaint(t *testing.T) {
 	cases := themeModeCases(t)
 	packages := []laravel.Package{}
 	for index, test := range cases {
-		packages = append(packages, configureThemeMode(filament.NewPanel(fmt.Sprintf("case%d", index)), test))
+		packages = append(packages, configureThemeMode(filament.NewPanel(fmt.Sprintf("case%d", index)).GuestAccess(), test))
 	}
 	base := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(base, "public"), 0o755); err != nil {

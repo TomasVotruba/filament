@@ -132,7 +132,7 @@ func TestListSearchIsIndependentOfTableAndSparseFieldsAndCannotWidenExposure(t *
 		List(filament.NewRecordList().Searchable("status").IndividuallySearchable("name", "budget")).
 		API(filament.NewAPI().Only("name", "status").DefaultList(filament.NewRecordList().
 			Searchable("name", "status").IndividuallySearchable("name", "budget", "status")))
-	client := newClient(t, filament.NewPanel("staff").OpenAPI(true).Resources(projects)).ActingAs(&panelUser{ID: 1})
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().OpenAPI(true).Resources(projects)).ActingAs(&panelUser{ID: 1})
 	if err := model.Create(client.Context(), &project{ID: 1, Name: "Oak", Status: "open", Budget: 60}); err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +160,7 @@ func TestListSearchChecksAccessToSearchOnlyInputsAndKeepsThemOutOfResults(t *tes
 	projects := filament.NewResource[dataProject]().Slug("projects").Attributes(dataProjectAttributes).
 		Table(tables.NewTable().Columns(tables.NewTextColumn("name")).Searchable([]string{"budget"})).
 		List(filament.NewRecordList().Searchable("status").IndividuallySearchable("budget")).DataSource(true).API(true)
-	client := newClient(t, filament.NewPanel("admin").OpenAPI(true).Resources(projects).
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().OpenAPI(true).Resources(projects).
 		Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable()))))
 	if err := model.Create(client.Context(), &dataProject{ID: 1, Name: "Oak", Status: "open", Budget: 60}); err != nil {
 		t.Fatal(err)
@@ -185,7 +185,7 @@ func TestTableSearchAColumnCaseCannotGrantAccessDeniedByTheResource(t *testing.T
 	projects := filament.NewResource[dataProject]().Slug("projects").Attributes(dataProjectAttributes).
 		Table(tables.NewTable().Columns(tables.NewTextColumnFromAttribute(apiProjectBudget).Searchable(true)))
 	named := projects.GetTable().Key("named").Columns(tables.NewTextColumn("budget").Sortable(true))
-	client := newClient(t, filament.NewPanel("admin").Resources(projects).
+	client := newClient(t, filament.NewPanel("admin").GuestAccess().Resources(projects).
 		Pages(filament.NewPage("edit").Content(filament.NewSchema(projects.GetTable(), named))))
 	if err := model.Create(client.Context(), &dataProject{ID: 1, Name: "Oak", Status: "open", Budget: 60}); err != nil {
 		t.Fatal(err)

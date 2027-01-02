@@ -10,7 +10,7 @@ use Illuminate\Support\HtmlString;
 
 it('loads a single authorized snapshot for the plot, options and assistive content', function (): void {
     $report = (object) ['visible' => true, 'reads' => 0];
-    Panel::make('admin')->pages([Page::make('orders')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('orders')->content([
         Chart::make(static fn (): string => 'line')
             ->heading('Sales')->statePath('report')
             ->visible(static fn (): bool => $report->visible)

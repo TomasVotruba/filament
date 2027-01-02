@@ -15,6 +15,7 @@ const STATS: &str = "/admin/stats";
 
 fn stats_app(stats: impl Into<Schema>) -> laravel::Application {
     common::app([Panel::new("admin")
+        .guest_access(true)
         .middleware(common::request_locale)
         .pages([Page::new("stats").content(stats)])])
 }
@@ -321,7 +322,7 @@ async fn a_refreshed_stat_needs_a_stable_key_without_evaluating_its_label() {
     )
     .realtime(true);
     let error =
-        common::configure([Panel::new("admin").pages([Page::new("stats").content([stat])])])
+        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("stats").content([stat])])])
             .create()
             .boot()
             .await

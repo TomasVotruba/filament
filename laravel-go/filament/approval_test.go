@@ -418,7 +418,7 @@ func TestApprovalsRecheckMappedInputUnderLockAndOnReplayButNotOnResultReads(t *t
 		return f.refund(ctx, order, map[string]any{"amount": input.Amount})
 	}).AuthorizeResultUsing(func(context.Context, *approvalOrder, filament.ActionRequest[approvalRefundInput]) error { return nil })
 	orders := filament.NewResource[approvalOrder]().Slug("orders").API(true).Attributes([]filament.ResourceAttribute{filament.NewAttribute("refunded")}).Actions(refund)
-	client := newClient(t, filament.NewPanel("staff").Resources(orders))
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(orders))
 	f = newApprovalFixture(t, client)
 	requester := client.ActingAs(&approvalUser{ID: requesterID})
 	post := func(units any, id string) *webtest.Response {
@@ -548,7 +548,7 @@ func TestApprovalsDistinguishAHandlerConflictFromAnApprovalRefusalInTheAPI(t *te
 					return false, web.Errorf(http.StatusConflict, "A conflicting external update occurred.")
 				}).AuthorizeResultUsing(func(context.Context, *approvalOrder, filament.ActionRequest[struct{}]) error { return nil })
 			orders.Actions(sync, publish)
-			client := newClient(t, filament.NewPanel("staff").Resources(orders))
+			client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(orders))
 			newApprovalFixture(t, client)
 			requester := client.ActingAs(&approvalUser{ID: requesterID})
 			meta := map[string]any{"input": map[string]any{}}
@@ -594,7 +594,7 @@ func TestApprovalsCheckDirectPermissionForAPIRunsReplaysAndSuppliedRounds(t *tes
 		}).
 		AuthorizeResultUsing(func(context.Context, *approvalOrder, filament.ActionRequest[map[string]any]) error { return nil })
 	orders := filament.NewResource[approvalOrder]().Slug("orders").API(true).Attributes([]filament.ResourceAttribute{filament.NewAttribute("refunded")}).Actions(refund)
-	client := newClient(t, filament.NewPanel("staff").OpenAPI(true).Resources(orders))
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().OpenAPI(true).Resources(orders))
 	fixture = newApprovalFixture(t, client)
 	requester := client.ActingAs(&approvalUser{ID: requesterID})
 	document := requester.Get("/api/staff/openapi.json").AssertOK().JSON[map[string]any]()
@@ -1318,7 +1318,7 @@ func TestApprovalsRunAPageModalOnlyThroughTheApprovedRound(t *testing.T) {
 	) (any, error) {
 		return nil, refund.FindApproval(orders, arguments.ID).Approve(ctx)
 	}))
-	client := newClient(t, filament.NewPanel("staff").Resources(orders).Pages(filament.NewPage("support").Content([]filament.Component{button, decide, timeline})))
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(orders).Pages(filament.NewPage("support").Content([]filament.Component{button, decide, timeline})))
 	f = newApprovalFixture(t, client)
 	requester, reviewer := client.ActingAs(&approvalUser{ID: requesterID}), client.ActingAs(&approvalUser{ID: reviewerID})
 	requester.Get("/staff/support").AssertOK().AssertProp("page.schema.0.surfaces.modal.props.submitActionLabel", "Issue refund")
@@ -1396,7 +1396,7 @@ func TestApprovalsGuardRecordlessHandlersOnDirectRunsRetriesAndPageSubmits(t *te
 	) (any, error) {
 		return nil, adjust.FindApproval(orders, arguments.ID).Approve(ctx)
 	}))
-	client := newClient(t, filament.NewPanel("staff").Resources(orders).Pages(filament.NewPage("support").Content([]filament.Component{button, plain, decide})))
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(orders).Pages(filament.NewPage("support").Content([]filament.Component{button, plain, decide})))
 	f = newApprovalFixture(t, client)
 	input := f.Input
 
@@ -1504,7 +1504,7 @@ func TestApprovalsGuardDeleteActionsForTheApprovedRecordOnEveryPath(t *testing.T
 	) (any, error) {
 		return nil, remove.FindApproval(orders, arguments.ID).Approve(ctx)
 	}))
-	client := newClient(t, filament.NewPanel("staff").Resources(orders).Pages(filament.NewPage("support").Content([]filament.Component{button, decide, timeline})))
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(orders).Pages(filament.NewPage("support").Content([]filament.Component{button, decide, timeline})))
 	f = newApprovalFixture(t, client)
 	remaining := func() []int64 {
 		ids, err := db.Table("approval_orders").OrderBy("id").Pluck[int64](f.requester, "id")
@@ -1872,7 +1872,7 @@ func TestApprovalsRefuseADecisionOnYourOwnRequestFromTheTimeline(t *testing.T) {
 	}
 	button.Subject(order())
 	timeline := schemas.NewTimeline().Subject(order()).Sources([]filament.TimelineSource{filament.ApprovalsForRecord(orders)})
-	client := newClient(t, filament.NewPanel("staff").Resources(orders).Pages(filament.NewPage("support").Content([]filament.Component{button, timeline})))
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(orders).Pages(filament.NewPage("support").Content([]filament.Component{button, timeline})))
 	f = newApprovalFixture(t, client)
 	requester := client.ActingAs(&approvalUser{ID: requesterID})
 	assertApprovalRequested(t, requester.PostJSON("/staff/support", call("refund", "applySurface", map[string]any{
@@ -1918,7 +1918,7 @@ func TestApprovalsHideRequestsForAPageSubjectOutsideTheResourceQuery(t *testing.
 	}
 	button.Subject(order())
 	timeline := schemas.NewTimeline().Subject(order()).Sources([]filament.TimelineSource{actions.ApprovalsForRecord(orders)})
-	client := newClient(t, filament.NewPanel("staff").Resources(orders).Pages(filament.NewPage("support").Content([]filament.Component{button, timeline})))
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(orders).Pages(filament.NewPage("support").Content([]filament.Component{button, timeline})))
 	f = newApprovalFixture(t, client)
 	requester, reviewer := client.ActingAs(&approvalUser{ID: requesterID}), client.ActingAs(&approvalUser{ID: reviewerID})
 	assertApprovalRequested(t, requester.PostJSON("/staff/support", call("refund", "applySurface", map[string]any{
@@ -1957,7 +1957,7 @@ func TestApprovalsShowTheActionFailureInsteadOfTheDatabaseErrorWhenAnApprovedRun
 	) (any, error) {
 		return nil, remove.FindApproval(orders, arguments.ID).Approve(ctx)
 	}))
-	client := newClient(t, filament.NewPanel("staff").Resources(orders).Pages(filament.NewPage("support").Content([]filament.Component{button.Subject(subject), decide, timeline})))
+	client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(orders).Pages(filament.NewPage("support").Content([]filament.Component{button.Subject(subject), decide, timeline})))
 	config.From(client.Context()).App.Debug = false
 	f = newApprovalFixture(t, client)
 	requester, reviewer := client.ActingAs(&approvalUser{ID: requesterID}), client.ActingAs(&approvalUser{ID: reviewerID})
@@ -2048,7 +2048,7 @@ func TestApprovalsSettleWithTheMappedAPIOutcomeAndReuseTheApprovedRead(t *testin
 			decide := actions.NewAction("decide").Action(filament.NewMethod(func(ctx *filament.Context, _ struct{}) (any, error) {
 				return nil, sync.FindApproval(orders, fixture.pendingRound(t)).Approve(ctx)
 			}))
-			client := newClient(t, filament.NewPanel("staff").Resources(orders).Pages(filament.NewPage("support").Content([]filament.Component{request, decide})))
+			client := newClient(t, filament.NewPanel("staff").GuestAccess().Resources(orders).Pages(filament.NewPage("support").Content([]filament.Component{request, decide})))
 			fixture = newApprovalFixture(t, client)
 			requester, reviewer := client.ActingAs(&approvalUser{ID: requesterID}), client.ActingAs(&approvalUser{ID: reviewerID})
 			for _, outcome = range []string{"failure", "partialSuccess", "unknown", "error", "accepted"} {

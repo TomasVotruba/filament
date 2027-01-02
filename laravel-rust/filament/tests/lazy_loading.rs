@@ -59,7 +59,7 @@ async fn lazy_reads_recheck_visibility_and_conditions_before_resolving_only_the_
         .lazy_loading_placeholder(HtmlString::new("<div>Total</div>"))
         .without_lazy_loading_placeholder();
     let app = common::app([
-        Panel::new("admin").pages([Page::new("settings").content((reports, other, total))])
+        Panel::new("admin").guest_access(true).pages([Page::new("settings").content((reports, other, total))])
     ]);
     let page = app
         .get(PAGE)
@@ -208,7 +208,7 @@ async fn loaded_schema_keys_are_bounded_on_page_and_surface_requests() {
     let report = Text::new("Total").key("report").lazy_loaded(true);
     let action = Action::new("open").modal(Modal::new().schema([report.clone()]));
     let app =
-        common::app([Panel::new("admin").pages([Page::new("settings").content((report, action))])]);
+        common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content((report, action))])]);
     for (keys, status) in [
         (Value::Null, 200),
         (json!([]), 200),
@@ -251,7 +251,7 @@ async fn modal_reads_load_custom_components_in_the_mounted_form() {
     .lazy_loaded(|_: Context| async { Ok(true) });
     let action = Action::new("open")
         .modal(Modal::new().schema([Form::new("editor").schema((TextInput::new("name"), card))]));
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([action])])]);
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([action])])]);
     let response = app
         .post(PAGE)
         .json(json!({
@@ -318,7 +318,7 @@ async fn lazy_roots_are_rejected_before_their_conditions_run() {
         Schema::new([RepeatableEntry::new("reports").schema(schema)]),
     ] {
         let app =
-            common::app([Panel::new("admin").pages([Page::new("settings").content(content)])]);
+            common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content(content)])]);
         let error = app.boot().await.expect_err("invalid lazy root");
         assert!(error.to_string().contains("keyed owner"), "{error}");
     }
@@ -354,7 +354,7 @@ async fn lazy_loading_rejects_unaddressable_and_writable_targets_at_startup() {
     ];
     for component in invalid {
         let app =
-            common::app([Panel::new("admin").pages([Page::new("settings").content([component])])]);
+            common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([component])])]);
         let error = app.boot().await.expect_err("invalid lazy target");
         assert!(error.to_string().contains("lazy"), "{error}");
     }
@@ -427,7 +427,7 @@ async fn a_group_loads_entries_across_rows_once_and_rejects_hidden_or_replaced_r
         },
     );
     let (source, shown) = (Arc::clone(&projects), Arc::clone(&visible));
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
         RepeatableEntry::new("projects")
             .visible(move |_: Context| {
                 let shown = shown.load(Ordering::Relaxed);
@@ -498,7 +498,7 @@ async fn a_group_rejects_ambiguous_and_missing_result_keys() {
     for (key, error) in [("score", "more than one"), ("rank", "did not return")] {
         let metrics = LazyLoadedStateGroup::new("metrics")
             .state(|_: Context, _: BTreeMap<String, Context>| async { Ok(json!({ "score": 0 })) });
-        let app = common::app([Panel::new("admin").pages([Page::new("settings").content((
+        let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content((
             TextEntry::new("score").lazy_loaded_state_group(metrics.clone()),
             TextEntry::new("rank")
                 .lazy_loaded_state_group(metrics)
@@ -525,7 +525,7 @@ async fn a_group_rejects_ambiguous_and_missing_result_keys() {
 
 #[laravel::test]
 async fn entries_infer_keys_only_when_needed_and_respect_overrides() {
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content((
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content((
         TextEntry::new("plain"),
         TextEntry::new("slotted").below_label("Note"),
         TextEntry::new("named")
@@ -562,7 +562,7 @@ async fn grouped_state_loads_only_with_its_group_and_a_poll_reads_it_through_the
             async move { Ok(json!({ "score": 0, "flag": false, "keys": keys })) }
         },
     );
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content((
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content((
         TextEntry::new("score")
             .state(|_| async { Err(laravel::Error::msg("individual read")) })
             .lazy_loaded_state_group(metrics.clone())
@@ -660,7 +660,7 @@ async fn deferred_attributes_recheck_access_before_any_loader_runs() {
             async { Ok(json!({ "note": "Paid", "total": 12 })) }
         },
     );
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content((
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content((
         TextEntry::new("note").lazy_loaded_state_group(group.clone()),
         TextEntry::from_attribute(InvoiceAttribute::Total).lazy_loaded_state_group(group),
         TextEntry::from_attribute(InvoiceAttribute::Total)
@@ -710,7 +710,7 @@ async fn grouped_rows_recheck_access_to_the_collection_and_each_entry_before_rea
             async move { Ok(values) }
         },
     );
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
         RepeatableEntry::from_attribute(InvoiceAttribute::Lines)
             .state(json!([{"id": 1}, {"id": 2}]))
             .schema([TextEntry::from_attribute(InvoiceAttribute::Total)
@@ -760,7 +760,7 @@ async fn native_rows_bind_grouped_entries_to_their_result_keys() {
         },
     );
     let source = Arc::clone(&projects);
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
         RepeatableEntry::new("projects")
             .state(move |_: Context| {
                 let ids = source.lock().expect("projects").clone();
@@ -797,7 +797,7 @@ async fn native_rows_bind_grouped_entries_to_their_result_keys() {
 async fn lazy_loaded_entry_state_requires_an_ordinary_form_and_resolves_to_null() {
     let entry = TextEntry::new("score").state(4).lazy_loaded_state(true);
     let (deferred, eager) = (entry.clone(), entry.clone().lazy_loaded_state(false));
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
         Text::new(move |context: Context| {
             let (deferred, eager) = (deferred.clone(), eager.clone());
             async move {
@@ -815,7 +815,7 @@ async fn lazy_loaded_entry_state_requires_an_ordinary_form_and_resolves_to_null(
 
     let direct = |schema: Vec<Component>| {
         common::app([
-            Panel::new("admin").pages([Page::new("settings")
+            Panel::new("admin").guest_access(true).pages([Page::new("settings")
                 .content([Form::new("direct").submit_directly(true).schema(schema)])]),
         ])
     };
@@ -858,7 +858,7 @@ async fn a_collection_replaced_at_the_same_location_does_not_load_its_predecesso
                 .collect::<BTreeMap<_, _>>())
         },
     );
-    let app = common::app([Panel::new("admin").pages([Page::new("settings").content([
+    let app = common::app([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
         Section::new("Report").schema(move |context: Context| {
             let scores = scores.clone();
             async move {

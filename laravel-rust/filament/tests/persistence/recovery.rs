@@ -192,7 +192,7 @@ async fn late_database_and_custom_save_failures_roll_back_the_whole_tree_and_all
             )
         };
         let app =
-            common::configure([Panel::new("admin").pages([Page::new("settings").content([
+            common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
                 Form::new("edit")
                     .subject(Subject::of::<Article>().resolve_using(move |_| {
                         let selected = editing.load(Ordering::SeqCst);
@@ -246,7 +246,7 @@ async fn a_reused_persistent_form_rejects_stale_related_selectors_after_switchin
     let editing = Arc::clone(&selected);
     let after_save = Arc::new(AtomicU64::new(0));
     let continuation = Arc::clone(&after_save);
-    let app = common::configure([Panel::new("admin").pages([Page::new("settings").content([
+    let app = common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content([
         Form::new("edit")
             .subject(Subject::of::<Article>().resolve_using(move |_| {
                 let selected = editing.load(Ordering::SeqCst);

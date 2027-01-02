@@ -18,7 +18,7 @@ import (
 
 func TestPollingRejectsInvalidFixedDurationsAtStartup(t *testing.T) {
 	for _, interval := range []time.Duration{0, -time.Second, time.Microsecond, time.Millisecond + time.Nanosecond, 2147483648 * time.Millisecond} {
-		err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{
+		err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{
 			schemas.NewText("Revenue").Key("total").Poll(interval),
 		})))
 		if err == nil || !strings.Contains(err.Error(), "whole milliseconds between 1 and 2147483647") {
@@ -44,7 +44,7 @@ func TestPollingRequiresAKeyedReadOnlySubtreeBeforeEvaluatingCallbacks(t *testin
 		schemas.NewText("Modal owner").Key("summary").Poll(interval).Surface("details", schemas.NewModal()),
 		forms.NewForm("draft").SubmitDirectly(true).Schema([]filament.Component{schemas.NewText("Summary").Key("summary").Poll(interval)}),
 	} {
-		err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{component})))
+		err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{component})))
 		if err == nil || !strings.Contains(err.Error(), "polling requires a keyed, read-only component") {
 			t.Errorf("component %T: got %v, want an invalid polling target error", component, err)
 		}
@@ -130,7 +130,7 @@ func TestPollingRejectsIndividualDisplayItemsAtStartupAndAtRuntime(t *testing.T)
 	})
 	entry := infolists.NewRepeatableEntry("projects").Key("projects").State([]struct{}{{}}).Poll(time.Second).
 		Schema([]filament.Component{child})
-	err := startupError(filament.NewPanel("admin").Pages(filament.NewPage("edit").Content([]filament.Component{entry})))
+	err := startupError(filament.NewPanel("admin").GuestAccess().Pages(filament.NewPage("edit").Content([]filament.Component{entry})))
 	if err == nil || !strings.Contains(err.Error(), "poll the display collection instead of an individual display item") {
 		t.Fatalf("got %v, want an error about polling individual display items", err)
 	}

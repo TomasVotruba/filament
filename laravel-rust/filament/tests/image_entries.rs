@@ -25,7 +25,7 @@ use common::{METHODS, PAGE};
 /// files, and whose `archive` disk has no mount, so it can't sign URLs.
 async fn app(content: impl Into<Schema>) -> Application {
     let app =
-        common::configure([Panel::new("admin").pages([Page::new("settings").content(content)])])
+        common::configure([Panel::new("admin").guest_access(true).pages([Page::new("settings").content(content)])])
             .with_config(|config, _| {
                 config
                     .filesystems
@@ -374,7 +374,7 @@ async fn settings_the_server_resolves_for_each_image_reject_expressions() {
         ),
     ] {
         let page = Page::new("settings").content(Schema::new([entry]));
-        let error = common::configure([Panel::new("admin").pages([page])])
+        let error = common::configure([Panel::new("admin").guest_access(true).pages([page])])
             .create()
             .boot()
             .await

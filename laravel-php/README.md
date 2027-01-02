@@ -16,7 +16,7 @@ Follow the [installation guide](docs/01-introduction/02-installation.md) to add 
 - [Multi-factor authentication](docs/02-panels/09-multi-factor-authentication.md) with authenticator apps, recovery codes and application-provided email codes
 - [Tenancy](docs/02-panels/06-tenancy.md) with membership checks and tenant-scoped model queries
 - [Plugins](docs/02-panels/07-plugins.md) that bundle a package's resources, pages and components for the panels that enable them
-- [Schemas](docs/03-schemas/01-overview.md) with [sections](docs/03-schemas/03-sections.md), [tabs](docs/03-schemas/04-tabs.md), [empty states](docs/03-schemas/07-empty-states.md), [callouts](docs/03-schemas/09-callouts.md), [text, icons, images and lists](docs/03-schemas/04-primes.md), [custom components](docs/03-schemas/05-custom-components.md) and [expressions](docs/03-schemas/06-expressions.md)
+- [Schemas](docs/03-schemas/01-overview.md) with [sections](docs/03-schemas/03-sections.md), [tabs](docs/03-schemas/04-tabs.md), [empty states](docs/03-schemas/07-empty-states.md), [callouts](docs/03-schemas/09-callouts.md), [text, icons, images and lists](docs/03-schemas/04-primes.md), [charts](docs/03-schemas/12-charts.md), [stats](docs/03-schemas/13-stats.md), [custom components](docs/03-schemas/05-custom-components.md) and [expressions](docs/03-schemas/06-expressions.md)
 - [Forms](docs/04-forms/01-overview.md) with [text inputs](docs/04-forms/02-text-input.md), [textareas](docs/04-forms/15-textarea.md), [rich editors](docs/04-forms/16-rich-editor.md), [checkboxes](docs/04-forms/01-overview.md#adding-a-checkbox), [checkbox lists](docs/04-forms/03-checkbox-list.md), [toggles](docs/04-forms/03-toggle.md), [radio groups](docs/04-forms/03-radio.md), [toggle buttons](docs/04-forms/03-toggle-buttons.md), [color pickers](docs/04-forms/17-color-picker.md), [selects](docs/04-forms/03-select.md), [repeaters](docs/04-forms/04-repeater.md), [builders](docs/04-forms/13-builder.md), [key-value fields](docs/04-forms/04-key-value.md), [file uploads](docs/04-forms/10-file-upload.md), [custom fields](docs/04-forms/06-custom-fields.md) and [live updates](docs/04-forms/05-live-updates.md)
 - [Date and time pickers](docs/04-forms/08-date-time-picker.md) and [date range pickers](docs/04-forms/09-date-range-picker.md) with presets
 - [Subjects](docs/04-forms/07-subjects.md) and [Eloquent persistence](docs/04-forms/08-persistence.md) for records, owned relationships and linked records
@@ -52,7 +52,7 @@ Follow the [installation guide](docs/01-introduction/02-installation.md) to add 
 
 See [notifications](docs/10-notifications/01-overview.md) for popup messages and action feedback.
 
-Standard view pages, widgets, and belongs-to and many-to-many persistence aren't available yet.
+Dashboard widgets aren't available yet.
 
 ## Contributing
 

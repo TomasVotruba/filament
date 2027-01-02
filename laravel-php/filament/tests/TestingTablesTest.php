@@ -42,7 +42,7 @@ it('runs grouped header and toolbar actions without a row and refreshes the filt
                 expect($tableFilters)->toBeNull();
                 $projects = [];
             })]);
-    Panel::make('admin')->pages([Page::make('projects')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([$table])])->register();
 
     page($this, '/admin/projects')->filterTable('active')
         ->assertActionDoesNotExist(TestAction::make('removed')->table())
@@ -75,7 +75,7 @@ it('runs an action inside a custom table toolbar with the owning table filters',
                     }),
             ])];
         });
-    Panel::make('admin')->pages([Page::make('projects')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([$table])])->register();
 
     page($this, '/admin/projects')
         ->table('projects.header.tasks')->assertActionExists(TestAction::make('assign')->table())
@@ -112,7 +112,7 @@ it('targets the rendered record throughout an action dialog and refreshes the ta
                     }),
             ]),
         ]);
-    Panel::make('admin')->pages([Page::make('projects')->content([$table])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([$table])])->register();
 
     $edit = TestAction::make('edit')->table('p.7');
     page($this, '/admin/projects')
@@ -137,7 +137,7 @@ it('checks exact record keys and their relative order on the current page', func
         10 => ['name' => 'Review'],
     ]);
     $closed = Table::make()->key('closed')->columns([TextColumn::make('name')])->records(static fn (): array => []);
-    Panel::make('admin')->pages([Page::make('projects')->content([$table, $closed])])->register();
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([$table, $closed])])->register();
 
     $page = page($this, '/admin/projects');
     expect(fn (): TestPage => $page->assertCountTableRecords(0))->toThrow(AssertionFailedError::class);
@@ -180,7 +180,7 @@ it('distinguishes removing filters from restoring defaults inside a form', funct
 
         return $rows;
     });
-    Panel::make('admin')->pages([Page::make('projects')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([
         Form::make('edit')->schema([
             TextInput::make('name')->default('Launch')->live()->partiallyRenderComponentsAfterStateUpdated(['title']),
             TextInput::make('title')->live(),
@@ -215,7 +215,7 @@ it('keeps incomplete filter defaults in the draft when sorting', function (): vo
         Filter::make('active'),
         Filter::make('cost')->form([TextInput::make('from')->required(), TextInput::make('until')->default('30')]),
     ])->records(static fn (): array => [1 => ['name' => 'Launch']]);
-    Panel::make('admin')->pages([Page::make('projects')->content([
+    Panel::make('admin')->guestAccess()->pages([Page::make('projects')->content([
         Form::make('edit')->schema([TextInput::make('title')->live(), $table]),
     ])])->register();
 

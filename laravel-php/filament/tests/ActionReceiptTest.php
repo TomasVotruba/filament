@@ -148,7 +148,7 @@ it('requires retry opt-in and a guard', function (): void {
 it('replays a deliberate stop without running the handler', function (string $outcome, bool $transaction): void {
     $action = $this->refund->subject(Order::findOrFail(42))->databaseTransaction($transaction)
         ->before(static fn (Action $action) => $action->{$outcome}());
-    Panel::make('staff')->pages([Page::make('orders')->content([$action])])->register();
+    Panel::make('staff')->guestAccess()->pages([Page::make('orders')->content([$action])])->register();
     $submit = fn () => $this->postJson('/staff/orders', ['component' => 'refund', 'method' => 'action', 'arguments' => ['requestId' => $this->requestId]]);
     $submit()->assertOk()->assertJsonPath('outcome', $outcome);
     $submit()->assertOk()->assertJsonPath('outcome', $outcome);
@@ -166,7 +166,7 @@ it('keeps guarded results readable when retries are disabled', function (): void
     expect(fn () => $action->result($this->requestId))->toThrow(AuthorizationException::class);
     $this->user->approved = true;
 
-    Panel::make('staff')->pages([Page::make('orders')->content([$action->subject(Order::findOrFail(42))])])->register();
+    Panel::make('staff')->guestAccess()->pages([Page::make('orders')->content([$action->subject(Order::findOrFail(42))])])->register();
     $this->postJson('/staff/orders', ['component' => 'refund', 'method' => 'action', 'arguments' => ['requestId' => $this->requestId]])
         ->assertConflict();
     expect(DB::table('provider_calls')->count())->toBe(1);
@@ -238,7 +238,7 @@ it('checks the result of a lost modal submission without running the UI hooks ag
             $calls++;
             $context->replaceSubject(Order::findOrFail(43));
         });
-    Panel::make('staff')->pages([Page::make('orders')->content([$action])])->register();
+    Panel::make('staff')->guestAccess()->pages([Page::make('orders')->content([$action])])->register();
     $mount = $this->get('/staff/orders', ['X-Inertia' => 'true'])->assertOk()->json('props.page.schema.0.props.arguments') ?? [];
     $submit = fn () => $this->postJson('/staff/orders', [
         'component' => 'refund', 'method' => 'applySurface',
@@ -258,7 +258,7 @@ it('does not use a surrounding record as the target of a recordless action', fun
     $this->orders->actions([Action::make('sync')->retryable()->action(SyncOrders::class)
         ->authorizeResultUsing(static fn (?string $key): bool => $key === null)]);
     $action = $this->orders->getAction('sync')->subject(Order::findOrFail(42));
-    Panel::make('staff')->pages([Page::make('orders')->content([$action])])->register();
+    Panel::make('staff')->guestAccess()->pages([Page::make('orders')->content([$action])])->register();
 
     foreach ($this->case['pageChecks'] as $check) {
         $this->postJson('/staff/orders', ['component' => 'sync', 'method' => $check['method'], 'arguments' => (object) $check['arguments']])
@@ -273,7 +273,7 @@ it('does not use a surrounding record as the target of a recordless action', fun
 it('requires tenant context even without an action target', function (): void {
     $this->orders->actions([Action::make('sync')->retryable()->action(SyncOrders::class)
         ->authorizeResultUsing(static fn (): bool => true)]);
-    Panel::make('staff')->tenant(Order::class)->resources([$this->orders])->register();
+    Panel::make('staff')->canAccessPanel(true)->tenant(Order::class)->resources([$this->orders])->register();
     $action = $this->orders->getAction('sync');
     expect(fn () => $action->attempt(null, [], $this->requestId))->toThrow(fn (HttpException $exception) => expect($exception->getStatusCode())->toBe(403));
     $this->orders->scopeToTenant(false);
@@ -288,7 +288,7 @@ it('reports an unknown outcome when interrupted after an effect', function (stri
         ->after(static fn (Action $action) => $reason === 'validation'
             ? throw ValidationException::withMessages(['name' => 'Too late.'])
             : $action->{$reason}())]);
-    Panel::make('staff')->pages([Page::make('orders')->content([$this->orders->getAction('sync')])])->register();
+    Panel::make('staff')->guestAccess()->pages([Page::make('orders')->content([$this->orders->getAction('sync')])])->register();
     $submit = fn () => $this->postJson('/staff/orders', ['component' => 'sync', 'method' => 'action', 'arguments' => ['requestId' => $this->requestId]]);
     $submit()->assertOk()->assertJsonPath('outcome', 'unknown');
     $submit()->assertOk()->assertJsonPath('outcome', 'unknown');
@@ -299,7 +299,7 @@ it('never signals success when reconciliation already settled the receipt', func
     $this->orders->actions([Action::make('sync')->retryable()->action(SyncOrders::class)
         ->authorizeResultUsing(static fn (): bool => true)
         ->after(static fn () => app(ActionReceipts::class)->resolve(DB::table('provider_calls')->value('reference'), 'failure', 'provider-123'))]);
-    Panel::make('staff')->pages([Page::make('orders')->content([$this->orders->getAction('sync')])])->register();
+    Panel::make('staff')->guestAccess()->pages([Page::make('orders')->content([$this->orders->getAction('sync')])])->register();
     $this->postJson('/staff/orders', ['component' => 'sync', 'method' => 'action', 'arguments' => ['requestId' => $this->requestId]])
         ->assertOk()->assertJsonPath('outcome', 'unknown');
     $this->postJson('/staff/orders', ['component' => 'sync', 'method' => 'actionResult', 'arguments' => ['requestId' => $this->requestId]])

@@ -43,7 +43,7 @@ it('checks a standalone page delete against the current record', function (): vo
     $delete = DeleteAction::make()
         ->record(Project::findOrFail(1))
         ->authorize(static fn (Project $record): bool => $record->status === 'open');
-    Panel::make('app')->pages([\Filament\Page::make('overview')->content([$delete])])->register();
+    Panel::make('app')->guestAccess()->pages([\Filament\Page::make('overview')->content([$delete])])->register();
     $request = ['component' => 'delete', 'method' => 'action'];
 
     Project::query()->update(['status' => 'closed']);
@@ -58,7 +58,7 @@ it('checks a standalone page delete against the current record', function (): vo
 it('checks the registered delete policy again before deleting a table row', function (): void {
     $this->projects->authorizeDeleteUsing(static fn (Project $record): bool => $record->status === 'open')
         ->table(Table::make()->columns([TextColumn::make('status')])->recordActions([$this->projects->getAction('delete')]));
-    Panel::make('app')->resources([$this->projects])->pages([\Filament\Page::make('overview')->content([$this->projects->getTable()])])->register();
+    Panel::make('app')->guestAccess()->resources([$this->projects])->pages([\Filament\Page::make('overview')->content([$this->projects->getTable()])])->register();
     $read = $this->postJson('/app/overview', ['component' => 'projects', 'method' => 'getRecords'])->assertOk();
     $request = [
         'component' => $read->json('result.records.0.recordActions.0.key'), 'method' => 'action',
@@ -85,7 +85,7 @@ it('refuses a registered delete for the same key on another table connection', f
     $table = Table::make()->columns([TextColumn::make('status')])
         ->recordActions([$this->projects->getAction('delete')]);
     $this->projects->table($table);
-    Panel::make('app')->resources([$this->projects])->pages([\Filament\Page::make('overview')->content([
+    Panel::make('app')->guestAccess()->resources([$this->projects])->pages([\Filament\Page::make('overview')->content([
         $this->projects->getTable(),
         (clone $table)->query(Project::on('archive')),
     ])])->register();
@@ -115,7 +115,7 @@ it('recovers only the authorized receipt for a deleted table row', function (): 
     $this->projects->actions([DeleteAction::make()->retryable()->authorizeResultUsing(static function () use (&$authorized): bool {
         return $authorized;
     })])->table(Table::make()->columns([TextColumn::make('status')])->recordActions([$this->projects->getAction('delete')]));
-    Panel::make('app')->resources([$this->projects])->pages([\Filament\Page::make('overview')->content([$this->projects->getTable()])])->register();
+    Panel::make('app')->guestAccess()->resources([$this->projects])->pages([\Filament\Page::make('overview')->content([$this->projects->getTable()])])->register();
     $request = [
         'component' => 'projects.recordActions-31.delete', 'method' => 'actionResult', 'arguments' => ['requestId' => fake()->uuid()],
         'table' => ['component' => 'projects', 'key' => '1'],
@@ -161,7 +161,7 @@ it('replays a deliberate stop before deletion without touching the record', func
             ->authorizeResultUsing(static fn (): bool => true)
             ->before(static fn (DeleteAction $action) => $action->{$outcome}()),
     ])->pages(['view' => Page::route('/{record}')->headerActions([$this->projects->getAction('delete')])]);
-    Panel::make('app')->resources([$this->projects])->register();
+    Panel::make('app')->guestAccess()->resources([$this->projects])->register();
     $url = $this->get('/app/projects/1', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
     $request = ['component' => 'headerActions.delete', 'method' => 'action', 'arguments' => ['requestId' => fake()->uuid()]];
     $this->postJson($url, $request)->assertOk()->assertJsonPath('outcome', $outcome);
@@ -189,7 +189,7 @@ it('checks a lost page response with the receipt guard after the record is gone'
             })
             ->resultDataUsing(static fn (bool $result): array => ['deleted' => $result]),
     ])->pages(['view' => Page::route('/{record}')->headerActions([$this->projects->getAction('delete')])]);
-    Panel::make('app')->resources([$this->projects])->register();
+    Panel::make('app')->guestAccess()->resources([$this->projects])->register();
     $url = $this->get('/app/projects/1', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
     $request = ['component' => 'headerActions.delete', 'method' => 'actionResult', 'arguments' => ['requestId' => fake()->uuid()]];
     $this->postJson($url, [...$request, 'method' => 'action', 'arguments' => [...$request['arguments'], 'source' => 'header']])->assertOk();
@@ -215,7 +215,7 @@ it('uses the model’s soft delete and fires its events once', function (): void
 it('rejects a delete when access changes after rendering the page', function (): void {
     $this->projects->authorizeDeleteUsing(static fn (Project $record): bool => $record->status === 'open')
         ->pages(['view' => Page::route('/{record}')->headerActions([$this->projects->getAction('delete')])]);
-    Panel::make('app')->resources([$this->projects])->register();
+    Panel::make('app')->guestAccess()->resources([$this->projects])->register();
     $url = $this->get('/app/projects/1', ['X-Inertia' => 'true'])->assertOk()->json('props.page.methodsUrl');
     Project::query()->update(['status' => 'closed']);
 
@@ -272,7 +272,7 @@ it('rolls back a refused page deletion even when the replacement reports its own
         return false;
     });
     $this->projects->pages(['view' => Page::route('/{record}')->headerActions([$delete])]);
-    Panel::make('app')->resources([$this->projects])->register();
+    Panel::make('app')->guestAccess()->resources([$this->projects])->register();
     $page = $this->get('/app/projects/1', ['X-Inertia' => 'true'])->assertOk()->json('props.page');
     $this->postJson($page['methodsUrl'], ['component' => 'headerActions.delete', 'method' => 'action', 'arguments' => (object) []])
         ->assertOk()->assertJsonPath('outcome', 'failure')->assertJsonPath('message', 'Project in use.');
@@ -305,7 +305,7 @@ it('keeps the page when deleting a different subject and passes the fresh record
             $events[] = $record->exists;
         });
     $this->projects->pages(['view' => Page::route('/{record}')->headerActions([$delete])]);
-    Panel::make('app')->resources([$this->projects])->register();
+    Panel::make('app')->guestAccess()->resources([$this->projects])->register();
     $page = $this->get('/app/projects/1', ['X-Inertia' => 'true'])->assertOk()->json('props.page');
     expect($page['headerActions'][0]['props'])->not->toHaveKey('successRedirectUrl')
         ->toHaveKey('successNotificationTitle', 'Deleted project 2');
@@ -322,7 +322,7 @@ it('reports a blocked delete without leaking the database error', function (): v
     $this->projects->pages(['view' => Page::route('/{record}')->headerActions([
         $this->projects->getAction('delete')->successNotificationTitle(null),
     ])]);
-    Panel::make('app')->resources([$this->projects])->register();
+    Panel::make('app')->guestAccess()->resources([$this->projects])->register();
     $page = $this->get('/app/projects/1', ['X-Inertia' => 'true'])->assertOk()->json('props.page');
     expect($page['headerActions'][0]['props'])->not->toHaveKey('successNotificationTitle')
         ->toHaveKey('successRedirectUrl', '/app');
