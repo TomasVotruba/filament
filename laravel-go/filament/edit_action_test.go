@@ -108,8 +108,19 @@ func (p *brokenProject) Updating(ctx context.Context, values db.Values) error {
 }
 
 func TestEditActionChecksAccessAndOnlyConfirmsCommittedChanges(t *testing.T) {
+	testEditActionCases(t, false)
+}
+
+func TestEditActionKeepsTheFailureMessageForAUniqueIndexRefusalAndReportsIt(t *testing.T) {
 	// MySQL commits the test transaction at the unique index's DDL.
 	t.Setenv("DATABASE_URL", "sqlite::memory:")
+	testEditActionCases(t, true)
+}
+
+// testEditActionCases runs the edit action conformance cases. With taken, it
+// runs only the Taken cases, which need a unique index on the name.
+func testEditActionCases(t *testing.T, taken bool) {
+	t.Helper()
 	data, err := os.ReadFile("../../conformance/edit-action.json")
 	if err != nil {
 		t.Fatal(err)
@@ -156,12 +167,13 @@ func TestEditActionChecksAccessAndOnlyConfirmsCommittedChanges(t *testing.T) {
 	if err := model.Create(client.Context(), &brokenProject{ID: 1, Name: stored, Status: "Private"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(client.Context(), "create unique index projects_name on projects (name)"); err != nil {
-		t.Fatal(err)
-	}
-	taken := brokenProject{ID: 2, Name: "Taken", Status: "Private"}
-	if err := model.Create(client.Context(), &taken); err != nil {
-		t.Fatal(err)
+	if taken {
+		if _, err := db.Exec(client.Context(), "create unique index projects_name on projects (name)"); err != nil {
+			t.Fatal(err)
+		}
+		if err := model.Create(client.Context(), &brokenProject{ID: 2, Name: "Taken", Status: "Private"}); err != nil {
+			t.Fatal(err)
+		}
 	}
 	client.Get(editPage).AssertOK().AssertProp("page.schema.0.props.label", example.Label).
 		AssertProp("page.schema.0.surfaces.modal.props.heading", example.Heading).
@@ -171,6 +183,9 @@ func TestEditActionChecksAccessAndOnlyConfirmsCommittedChanges(t *testing.T) {
 	client.PostJSON(methodsURL, call("edit", "action", nil, nil)).AssertNotFound()
 	open := call("edit", "prepareSurface", map[string]any{"surface": "modal"}, nil)
 	for _, test := range example.Cases {
+		if (test.Name == "Taken") != taken {
+			continue
+		}
 		config.From(client.Context()).App.Debug = test.Debug
 		baseline := editActionBaseline(t, client.PostJSON(methodsURL, open).AssertOK().
 			AssertJSONPath("result.heading", "Edit "+stored).AssertJSONPath("result.schema.0.props.state.name", stored).
@@ -216,8 +231,8 @@ func TestEditActionChecksAccessAndOnlyConfirmsCommittedChanges(t *testing.T) {
 		stored = test.Stored
 		client.AssertDatabaseHas("projects", db.Values{"id": 1, "name": stored, "status": "Private"})
 	}
-	if err := model.Delete(client.Context(), &taken); err != nil {
-		t.Fatal(err)
+	if taken {
+		return
 	}
 	baseline := editActionBaseline(t, client.PostJSON(methodsURL, open))
 	save := saveEditAction("edit", baseline, map[string]any{"name": "Denied"})

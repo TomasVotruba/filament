@@ -196,11 +196,22 @@ async fn record_actions_check_the_resource_before_filling_a_query_row_modal() {
 }
 
 #[laravel::test]
+async fn editing_the_page_record_rechecks_access_and_confirms_only_committed_saves() {
+    run_edit_cases(false).await;
+}
+
+#[laravel::test]
+async fn a_save_refused_by_a_unique_index_keeps_the_failure_message_and_is_reported() {
+    run_edit_cases(true).await;
+}
+
+/// Runs the edit action conformance cases. With `taken`, runs only the `Taken` cases, on
+/// in-memory SQLite, because MySQL commits the test transaction at their unique index's DDL.
 #[expect(
     clippy::too_many_lines,
     reason = "the conformance cases run in order on one project across the debug and production apps"
 )]
-async fn editing_the_page_record_rechecks_access_and_confirms_only_committed_saves() {
+async fn run_edit_cases(taken: bool) {
     let fixture: Value =
         serde_json::from_str(include_str!("../../../../conformance/edit-action.json")).unwrap();
     let edit = EditAction::new()
@@ -220,9 +231,11 @@ async fn editing_the_page_record_rechecks_access_and_confirms_only_committed_sav
     let reports = Arc::new(AtomicUsize::new(0));
     let counting = |debug: &str| {
         let reports = Arc::clone(&reports);
-        app_builder(projects(), &edit)
-            // MySQL commits the test transaction at the unique index's DDL.
-            .with_env("DATABASE_URL", "sqlite::memory:")
+        let mut builder = app_builder(projects(), &edit);
+        if taken {
+            builder = builder.with_env("DATABASE_URL", "sqlite::memory:");
+        }
+        builder
             .with_env("APP_DEBUG", debug)
             .with_errors(move |errors, _| {
                 errors.report(move |_: &DatabaseError| {
@@ -238,11 +251,14 @@ async fn editing_the_page_record_rechecks_access_and_confirms_only_committed_sav
     for app in [&app, &debug] {
         app.scope(async || {
             project(1, stored.as_str().unwrap()).await?;
-            project(2, "Taken").await?;
-            db::default_connection()?
-                .query("CREATE UNIQUE INDEX projects_name ON projects (name)")
-                .statement()
-                .await
+            if taken {
+                project(2, "Taken").await?;
+                db::default_connection()?
+                    .query("CREATE UNIQUE INDEX projects_name ON projects (name)")
+                    .statement()
+                    .await?;
+            }
+            Ok::<_, laravel::Error>(())
         })
         .await
         .unwrap();
@@ -260,6 +276,9 @@ async fn editing_the_page_record_rechecks_access_and_confirms_only_committed_sav
         assert_eq!(modal["props"]["heading"], fixture["heading"]);
         assert_eq!(modal["props"]["submitActionLabel"], fixture["submit"]);
         for case in fixture["cases"].as_array().unwrap() {
+            if (case["name"] == "Taken") != taken {
+                continue;
+            }
             let app = if case["debug"] == true { &debug } else { &app };
             app.scope(async || {
                 // The other app's database may be behind the cases it didn't run.
@@ -309,7 +328,9 @@ async fn editing_the_page_record_rechecks_access_and_confirms_only_committed_sav
             .await?;
             stored = &case["stored"];
         }
-        Project::find_or_fail(2).await?.delete().await?;
+        if taken {
+            return Ok(());
+        }
         let content = prepare(&app, PAGE).await;
         let denied = u16::try_from(fixture["denied"].as_u64().unwrap()).unwrap();
         let deleted = u16::try_from(fixture["deleted"].as_u64().unwrap()).unwrap();
