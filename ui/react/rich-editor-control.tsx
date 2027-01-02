@@ -407,10 +407,13 @@ export function RichEditorControl(props: EditorProps) {
             },
         },
         onCreate: ({ editor }) => {
+            // Removing the focused placeholder drops focus to the page, or a dialog
+            // takes it back. Either way, no other control has it.
+            const active = document.activeElement
             if (
                 (props.autofocus || props.loadingFocused.current) &&
                 editable &&
-                document.activeElement === document.body
+                (active === document.body || active?.contains(editor.view.dom))
             )
                 editor.commands.focus()
         },

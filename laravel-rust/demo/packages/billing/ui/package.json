@@ -11,7 +11,7 @@
         "./amount-input.css": "./amount-input.css"
     },
     "peerDependencies": {
-        "@ui-sdk/react": "0.1.0-beta.24",
+        "@ui-sdk/react": "0.1.0-beta.25",
         "react": "^19.0.0"
     }
 }

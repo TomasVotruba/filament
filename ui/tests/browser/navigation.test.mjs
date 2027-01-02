@@ -91,8 +91,12 @@ test('marks the current child and its group and keeps custom links outside Inert
     await assertAccessible(page)
     await page.getByRole('menuitem', { name: 'Orders' }).hover()
     await expect(page.getByRole('tooltip')).toHaveText('Outstanding orders')
+    // Escape dismisses the tooltip first, then the menu.
     await page.keyboard.press('Escape')
     await expect(page.getByRole('tooltip')).toBeHidden()
+    await expect(page.getByRole('menu')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toBeHidden()
     await expect(sales).toBeFocused()
     await sales.click()
     await page.route('http://filament.test/export', (route) =>

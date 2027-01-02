@@ -91,6 +91,12 @@ export function FormReview({
     const t = useTranslations()
     const heading = useRef<HTMLHeadingElement>(null)
     const trigger = useRef<HTMLButtonElement>(null)
+    // A retry focuses the control that saves again before the dialog finishes closing,
+    // so the form can reopen the review if the save meets another change.
+    const retrying = useRef(false)
+    useEffect(() => {
+        if (open) retrying.current = false
+    }, [open])
     const description = useId()
     const labels = labelsFor(schema, values, t)
     const replaced = replacedItems(original, values, schema)
@@ -224,7 +230,12 @@ export function FormReview({
                     {t('filament-forms::review.actions.review.label')}
                 </Button>
             }
-            finalFocus={() => trigger.current}
+            finalFocus={() =>
+                retrying.current &&
+                document.activeElement instanceof HTMLElement
+                    ? document.activeElement
+                    : trigger.current
+            }
             props={{
                 heading: changed,
                 description: again
@@ -265,6 +276,7 @@ export function FormReview({
                     return true
                 },
                 submit: async () => {
+                    retrying.current = true
                     // Restore focus before validation or another dialog takes over.
                     flushSync(() => onOpenChange(false))
                     onRetry()

@@ -1234,7 +1234,9 @@ export function Form({
             activeElement === request.focused ||
             activeElement === request.trigger ||
             // A dialog disables its fields during submission and a step can hide the focused control.
-            (activeElement === body &&
+            // Focus then falls to the page, or the dialog takes it back.
+            ((activeElement === body ||
+                !!activeElement?.contains(element.current)) &&
                 request.focused !== null &&
                 (!request.focused.isConnected ||
                     !!request.focused.closest(

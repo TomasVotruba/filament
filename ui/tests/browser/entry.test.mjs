@@ -1728,12 +1728,18 @@ test('`KeyValueEntry` pairs each value with its key as plain text, keeping zero 
     const run = page.waitForRequest((request) => request.method() === 'POST')
     await options.click()
     assert.equal((await run).postDataJSON().component, 'options.@action.edit')
-    // A failed action's message stays below the table instead of covering it.
+    // A failed action's notification doesn't cover the table.
     const optionsTable = await page
         .getByRole('table', { name: 'Options' })
         .boundingBox()
-    const failure = await page.getByRole('alert').boundingBox()
-    assert.ok(failure.y >= optionsTable.y + optionsTable.height)
+    const failure = await page
+        .getByRole('region', { name: 'Notifications' })
+        .getByRole('listitem', { name: 'Not saved' })
+        .boundingBox()
+    assert.ok(
+        failure.y + failure.height <= optionsTable.y ||
+            failure.y >= optionsTable.y + optionsTable.height,
+    )
     assert.deepEqual(await options.boundingBox(), optionsTable)
 
     // A tooltip alone describes the table itself, so its text stays selectable.

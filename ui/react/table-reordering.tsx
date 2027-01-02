@@ -193,6 +193,9 @@ function ReorderHandle({
                             index + offset >= count
                         }
                         onClick={() => {
+                            // Close first, so focus is back on the handle and
+                            // follows the record to its new place.
+                            menu.close()
                             pickUp()
                             reorder.move(recordKey, index + offset)
                         }}
