@@ -1597,8 +1597,7 @@ async fn a_role_field_needs_a_related_action_that_allows_the_role_on_a_many_to_m
         "allow pivot attribute [pivot.role] on the action using `allow_pivot_attributes()`";
     let role = || Select::from_pivot_attribute(MembershipAttribute::Role);
     let create = CreateAction::new().schema((TextInput::new(Member::name), role()));
-    let attach = AttachAction::<Team, Member>::new()
-        .relationship(Team::members, Member::name);
+    let attach = AttachAction::<Team, Member>::new().relationship(Team::members, Member::name);
     let picker = attach.get_record_select();
     let attach = attach.schema([picker, role()]);
     let teams = Arc::new(Resource::<_, Editor>::new(Team::query).actions([&attach]));

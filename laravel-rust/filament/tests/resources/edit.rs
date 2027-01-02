@@ -17,9 +17,7 @@ use laravel::testing::prelude::*;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use super::{
-    Project, User, common, editor, member, scoped_projects, table_app, table_app_builder,
-};
+use super::{Project, User, common, editor, member, scoped_projects, table_app, table_app_builder};
 
 const PAGE: &str = "/studio/projects/1";
 
@@ -53,7 +51,10 @@ fn app(resource: Resource<Project, User>, edit: &EditAction<Project>) -> Applica
     app_builder(resource, edit).create()
 }
 
-fn app_builder(resource: Resource<Project, User>, edit: &EditAction<Project>) -> ApplicationBuilder {
+fn app_builder(
+    resource: Resource<Project, User>,
+    edit: &EditAction<Project>,
+) -> ApplicationBuilder {
     let resource = resource.actions([edit]);
     let page = Page::route("/{record}").content([resource.action("edit").unwrap()]);
     table_app_builder(Panel::new("studio").resources([resource.pages([("view", page)])]))

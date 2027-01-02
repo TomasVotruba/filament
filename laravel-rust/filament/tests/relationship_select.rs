@@ -1617,9 +1617,8 @@ async fn a_live_change_updates_search_and_options_together_without_a_browser_exp
 #[laravel::test]
 async fn a_persisted_belongs_to_requires_the_matching_typed_foreign_key() {
     for field in [Select::new("author_id"), Select::new(Post::parent_id)] {
-        let app = edit_app(
-            Form::new("settings").schema([field.relationship(Post::author, "name")]),
-        );
+        let app =
+            edit_app(Form::new("settings").schema([field.relationship(Post::author, "name")]));
         app.scope(async || {
             seed().await.unwrap();
             Post::create().author_id(1).await.unwrap();

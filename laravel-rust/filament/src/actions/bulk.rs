@@ -126,7 +126,9 @@ fn is_write_refusal(error: &laravel::Error) -> bool {
         // SQLSTATE classes 22 and 23 are data and integrity constraint violations.
         5 => code.starts_with("22") || code.starts_with("23"),
         // SQLite's extended codes for `SQLITE_TOOBIG` and `SQLITE_CONSTRAINT`, such as a trigger's `RAISE()`.
-        _ => code.parse::<i32>().is_ok_and(|code| matches!(code & 0xff, 18 | 19)),
+        _ => code
+            .parse::<i32>()
+            .is_ok_and(|code| matches!(code & 0xff, 18 | 19)),
     })
 }
 

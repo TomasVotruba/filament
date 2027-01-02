@@ -89,7 +89,9 @@ impl Hooks for Project {
     // The database rejects the update for a reason other than its data.
     async fn updating(&mut self, _: &Changes<Self>) -> laravel::Result<()> {
         if self.name == "Broken" {
-            db::table("projects").update(values! {missing: true}).await?;
+            db::table("projects")
+                .update(values! {missing: true})
+                .await?;
         }
         Ok(())
     }

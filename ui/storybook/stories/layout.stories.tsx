@@ -260,7 +260,11 @@ export const UnavailableComponent: Story = {
                     [
                         section({ heading: 'Project' }, [
                             textInput('name', 'Name'),
-                            { type: 'rating-v2', key: 'form.rating', props: {} },
+                            {
+                                type: 'rating-v2',
+                                key: 'form.rating',
+                                props: {},
+                            },
                             textInput('code', 'Code'),
                         ]),
                     ],
